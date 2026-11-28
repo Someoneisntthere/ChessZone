@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ChessZone — Play. Learn. Improve.</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div id="welcome" class="welcome-screen">
+    <div class="welcome-card">
+      <div class="brand-mark">♞</div>
+      <p class="eyebrow">YOUR NEXT MOVE STARTS HERE</p>
+      <h1>CHESS<span>ZONE</span></h1>
+      <p class="muted">Choose the username your friends will find you by.</p>
+      <form id="usernameForm">
+        <label for="usernameInput">Username</label>
+        <input id="usernameInput" minlength="3" maxlength="18" pattern="[A-Za-z0-9_]+" placeholder="e.g. KnightMaster" required>
+        <button class="primary wide" type="submit">ENTER CHESSZONE</button>
+      </form>
+      <p class="tiny muted">Use 3–18 letters, numbers or underscores.</p>
+    </div>
+  </div>
+
+  <div id="app" class="app-shell" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="#" data-page="play"><span class="brand-mark small">♞</span><span>CHESS<span>ZONE</span></span></a>
+      <div class="profile-mini">
+        <div class="avatar" id="avatar">C</div>
+        <div><strong id="sideUsername">Player</strong><small>ChessZone player</small></div>
+      </div>
+      <nav>
+        <button class="nav-link active" data-page="play">♟ <span>Play</span></button>
+        <button class="nav-link" data-page="puzzles">◈ <span>Puzzles</span></button>
+        <button class="nav-link" data-page="learn">▤ <span>Learn</span></button>
+        <button class="nav-link" data-page="profile">♙ <span>Profile</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <span class="live-dot"></span><span id="connectionLabel">Connecting…</span>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div><p class="eyebrow">WELCOME BACK</p><h2 id="pageTitle">Play chess</h2></div>
+        <div class="top-user"><span id="topUsername">Player</span><div class="avatar small-avatar" id="topAvatar">P</div></div>
+      </header>
+
+      <section id="page-play" class="page active">
+        <div class="play-layout">
+          <div class="board-column">
+            <div class="player-strip"><div class="avatar">♚</div><div><strong id="opponentName">ChessZone Bot</strong><small id="opponentInfo">Computer opponent</small></div><span class="turn-pill" id="opponentTurn">BLACK</span></div>
+            <div id="chessboard" class="chessboard" aria-label="Chess board"></div>
+            <div class="player-strip bottom-player"><div class="avatar red-avatar">♔</div><div><strong id="myBoardName">Player</strong><small id="myBoardInfo">White pieces</small></div><span class="turn-pill red-pill" id="myTurn">WHITE</span></div>
+            <div class="board-actions"><button class="secondary" id="newGameBtn">New game</button><button class="secondary" id="undoBtn">Undo</button><button class="secondary" id="flipBtn">Flip board</button></div>
+            <p class="status-line" id="gameStatus">White to move</p>
+          </div>
+
+          <aside class="side-panel">
+            <div class="panel-card">
+              <div class="panel-heading"><div><p class="eyebrow">GAME MODE</p><h3>Choose how to play</h3></div></div>
+              <div class="mode-tabs">
+                <button class="mode-tab selected" data-mode="computer">Computer</button>
+                <button class="mode-tab" data-mode="local">Same device</button>
+                <button class="mode-tab" data-mode="online">Online</button>
+              </div>
+              <div id="computerControls" class="mode-content">
+                <label for="botLevel">Difficulty</label>
+                <select id="botLevel"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select>
+                <button class="primary wide" id="startComputer">Start computer game</button>
+              </div>
+              <div id="localControls" class="mode-content" hidden>
+                <p class="muted small-text">Take turns on the same board. White moves first.</p>
+                <button class="primary wide" id="startLocal">Start local game</button>
+              </div>
+              <div id="onlineControls" class="mode-content" hidden>
+                <label for="inviteUsername">Challenge a friend by username</label>
+                <input id="inviteUsername" placeholder="Friend's username">
+                <label for="inviteColor">Your colour</label>
+                <select id="inviteColor"><option value="w">White</option><option value="b">Black</option><option value="random">Random</option></select>
+                <button class="primary wide" id="sendInvite">Send challenge</button>
+                <div class="divider"></div>
+                <label for="roomCodeInput">Or join with a room code</label>
+                <input id="roomCodeInput" maxlength="6" placeholder="6-character code">
+                <button class="secondary wide" id="joinRoom">Join game</button>
+                <p class="tiny muted" id="onlineMessage">Sign in with your saved username to challenge friends.</p>
+              </div>
+            </div>
+            <div class="panel-card">
+              <div class="panel-heading"><div><p class="eyebrow">MOVE HISTORY</p><h3>Moves</h3></div><span class="count-badge" id="moveCount">0</span></div>
+              <div id="moveHistory" class="move-history"><p class="muted small-text">Your moves will appear here.</p></div>
+              <button class="text-button" id="leaveGame" hidden>Leave online game</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="page-puzzles" class="page">
+        <div class="section-intro"><p class="eyebrow">TACTICS TRAINING</p><h2>Find the winning move.</h2><p class="muted">Study the position, choose a move and check your answer.</p></div>
+        <div class="training-layout">
+          <div class="training-board-wrap"><div class="training-topline"><span class="tag">PUZZLE OF THE DAY</span><span class="tag" id="puzzleLevelTag">BEGINNER</span></div><div id="puzzleBoard" class="chessboard training-board"></div><div class="board-actions"><button class="secondary" id="puzzleReset">Reset puzzle</button><button class="secondary" id="puzzleHint">Hint</button><button class="primary" id="puzzleNext">Next puzzle</button></div></div>
+          <div class="panel-card training-info"><p class="eyebrow">YOUR CHALLENGE</p><h3 id="puzzleTitle">Checkmate in one</h3><p id="puzzleDescription" class="muted">Find the move that checkmates Black.</p><label for="puzzleDifficulty">Difficulty</label><select id="puzzleDifficulty"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select><div id="puzzleFeedback" class="feedback">Select a piece, then its destination.</div><div class="stat-row"><span>Correct answers</span><strong id="puzzleScore">0</strong></div></div>
+        </div>
+      </section>
+
+      <section id="page-learn" class="page">
+        <div class="section-intro"><p class="eyebrow">CHESS ACADEMY</p><h2>Learn openings and master the board.</h2><p class="muted">Choose a lesson or opening variation to explore its moves.</p></div>
+        <div class="learn-layout">
+          <aside class="panel-card opening-list">
+            <p class="eyebrow">OPENING LIBRARY</p><h3>Openings & variations</h3>
+            <div id="openingTree"></div>
+          </aside>
+          <div class="panel-card lesson-panel">
+            <div class="lesson-heading"><div><p class="eyebrow">INTERACTIVE LESSON</p><h3 id="lessonTitle">Closed Sicilian</h3><p class="muted" id="lessonSubtitle">Sicilian Defence · Beginner</p></div><span class="tag">GUIDED</span></div>
+            <div id="lessonBoard" class="chessboard lesson-board"></div>
+            <div class="lesson-controls"><button class="secondary" id="lessonBack">Back</button><button class="primary" id="lessonNext">Next move</button><button class="secondary" id="lessonRestart">Restart</button></div>
+            <p id="lessonExplanation" class="feedback">Follow the moves and read the explanation.</p>
+            <div class="difficulty-row"><span>Lesson level</span><select id="lessonDifficulty"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-profile" class="page">
+        <div class="section-intro"><p class="eyebrow">YOUR CHESSZONE</p><h2>Your profile</h2><p class="muted">Your username and progress.</p></div>
+        <div class="profile-grid">
+          <div class="panel-card profile-card"><div class="avatar large-avatar" id="profileAvatar">P</div><h3 id="profileUsername">Player</h3><p class="muted">ChessZone player</p><label for="changeUsername">Change username</label><input id="changeUsername" maxlength="18"><button class="primary" id="saveUsername">Save username</button><p class="tiny muted" id="profileMessage"></p></div>
+          <div class="panel-card"><p class="eyebrow">YOUR PROGRESS</p><h3>Training stats</h3><div class="stats-grid"><div><strong id="statWins">0</strong><span>Wins</span></div><div><strong id="statPuzzles">0</strong><span>Puzzles solved</span></div><div><strong id="statXP">0</strong><span>XP</span></div></div></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="inviteToast" class="invite-toast" hidden>
+    <div class="toast-top"><span class="live-dot"></span><span>NEW CHALLENGE</span><button id="dismissInvite" aria-label="Dismiss">×</button></div>
+    <div class="toast-body"><div class="avatar">♞</div><div><strong id="incomingName">A friend</strong><p>wants to play against you!</p><small id="incomingColor">You will play Black</small></div></div>
+    <div class="toast-actions"><button class="secondary" id="declineInvite">Decline</button><button class="primary" id="acceptInvite">Accept</button></div>
+  </div>
+  <div id="globalMessage" class="global-message" role="status"></div>
+  <script src="script.js"></script>
+</body>
+</html>
