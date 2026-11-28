@@ -259,6 +259,7 @@ function multiplayerClickSquare(square) {
   }
 
   function showRoom(room) {
+     alert("SHOWROOM IS RUNNING");
     roomId = room.id;
     $("room-details").hidden = false;
     $("roomCodeDisplay").textContent = room.id;
