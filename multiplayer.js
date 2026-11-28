@@ -162,6 +162,9 @@ async function sendOnlineMove() {
   const movedColor = game.turn() === "w" ? "b" : "w";
 
   try {
+     const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+console.log("RPC AUTH USER:", authData?.user?.id, authError);
+console.log("WHITE PLAYER:", whitePlayer);
     const { error } = await supabaseClient.rpc("make_chess_move", {
       p_room_id: roomId,
       p_fen: game.fen(),
