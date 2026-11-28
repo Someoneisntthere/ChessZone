@@ -66,9 +66,11 @@ function clickMain(sq) {
 
   // Only allow the player to move their own colour online.
   if (mode === "online" && onlineColor !== game.turn()) {
-  msg("Waiting for your opponent to move.");
+  msg("DEBUG: Your colour = " + onlineColor +
+      " | Current turn = " + game.turn());
   return;
 }
+
 
     msg("Waiting for your opponent to move.");
     return;
