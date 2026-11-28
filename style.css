@@ -5,3 +5,10 @@
 [hidden] {
   display: none !important;
 }
+.welcome-screen[hidden] {
+  display: none !important;
+}
+
+.app-shell[hidden] {
+  display: none !important;
+}
