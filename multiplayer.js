@@ -264,6 +264,12 @@ function multiplayerClickSquare(square) {
     $("roomCodeDisplay").textContent = room.id;
     $("roomCode").value = room.id;
     playerColor = room.player_color || room.color || playerColor;
+    console.log("CHESSZONE CHECK:", {
+  myPlayerId: chessPlayerId,
+  myColor: playerColor,
+  whitePlayer: room.white_player,
+  blackPlayer: room.black_player
+});
     game.reset();
     if (room.pgn) game.load_pgn(room.pgn);
     else if (room.fen) game.load(room.fen);
