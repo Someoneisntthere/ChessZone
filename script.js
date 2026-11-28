@@ -54,7 +54,7 @@
   console.log("ONLINE CHECK:", mode, onlineColor, game.turn());
   
 function clickMain(sq) {
-  console.log("CLICK MAIN:", sq);
+  alert("CLICK MAIN WORKS: " + sq);
 
   if (game.game_over()) return;
 
