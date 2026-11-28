@@ -52,8 +52,61 @@
   function renderMoves(){const hist=game.history();$("moveCount").textContent=hist.length;$("moveHistory").innerHTML="";if(!hist.length){$("moveHistory").innerHTML='<p class="muted small-text">Your moves will appear here.</p>';return;}for(let i=0;i<hist.length;i+=2){const row=document.createElement("div");row.className="move-row";row.innerHTML=`<span class="move-num">${i/2+1}.</span><span>${hist[i]||""}</span><span>${hist[i+1]||""}</span>`;$("moveHistory").append(row);}}
   console.log("TURN CHECK:", {mode, onlineColor, gameTurn: game.turn()});
   console.log("ONLINE CHECK:", mode, onlineColor, game.turn());
-  function clickMain(sq){console.log("CLICK MAIN:", sq);if(game.game_over())return;if(mode==="online"&&onlineColor!==game.turn())return;const p=game.get(sq);if(selected&&legalTargets.includes(sq)){const move=game.move({from:selected,to:sq,promotion:"q"});selected=null;legalTargets=[];if(move){refreshBoard();if(mode==="computer"&&game.turn()==="b")setTimeout(botMove,350);if(mode==="online")sendOnlineMove();return;}}if(p&&p.color===game.turn()){selected=sq;legalTargets=game.moves({square:sq,verbose:true}).map(m=>m.to);}else{selected=null;legalTargets=[];}refreshBoard();}
-  function startComputerGame(){mode="computer";game.reset();flipped=false;onlineColor=null;$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
+  
+function clickMain(sq) {
+  console.log("CLICK MAIN:", sq);
+
+  if (game.game_over()) return;
+
+  const piece = game.get(sq);
+
+  // Only allow the player to move their own colour online.
+  if (mode === "online" && onlineColor !== game.turn()) {
+    msg("Waiting for your opponent to move.");
+    return;
+  }
+
+  // Move to a highlighted square.
+  if (selected && legalTargets.includes(sq)) {
+    const move = game.move({
+      from: selected,
+      to: sq,
+      promotion: "q"
+    });
+
+    selected = null;
+    legalTargets = [];
+
+    if (move) {
+      refreshBoard();
+
+      if (mode === "computer" && game.turn() === "b") {
+        setTimeout(botMove, 350);
+      }
+
+      if (mode === "online") {
+        sendOnlineMove();
+      }
+
+      return;
+    }
+  }
+
+  // Select one of your own pieces.
+  if (piece && piece.color === game.turn()) {
+    selected = sq;
+    legalTargets = game.moves({
+      square: sq,
+      verbose: true
+    }).map(move => move.to);
+  } else {
+    selected = null;
+    legalTargets = [];
+  }
+
+  refreshBoard();
+}
+ function startComputerGame(){mode="computer";game.reset();flipped=false;onlineColor=null;$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
   function startLocalGame(){mode="local";game.reset();flipped=false;onlineColor=null;$("opponentName").textContent="Local player";$("opponentInfo").textContent="Black pieces";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
   function botMove(){if(mode!=="computer"||game.turn()!=="b"||game.game_over())return;const moves=game.moves({verbose:true});if(!moves.length)return;const level=$("botLevel").value;let chosen=moves[Math.floor(Math.random()*moves.length)];if(level!=="Beginner"){const captures=moves.filter(m=>m.captured);if(captures.length)chosen=captures[Math.floor(Math.random()*captures.length)];}game.move(chosen);refreshBoard();}
   $("newGameBtn").onclick=()=>mode==="local"?startLocalGame():startComputerGame();$("startComputer").onclick=startComputerGame;$("startLocal").onclick=startLocalGame;$("undoBtn").onclick=()=>{game.undo();if(mode==="computer")game.undo();refreshBoard();};$("flipBtn").onclick=()=>{flipped=!flipped;refreshBoard();};
