@@ -171,8 +171,10 @@ async function sendOnlineMove() {
     });
 
     if (error) {
-      throw error;
-    }
+  console.error("MOVE SAVE ERROR:", error);
+  alert("MOVE ERROR: " + error.message + "\nDETAILS: " + (error.details || "") + "\nHINT: " + (error.hint || ""));
+  throw error;
+}
 
     setMessage("Move saved! Waiting for your friend.", "success");
   } catch (error) {
