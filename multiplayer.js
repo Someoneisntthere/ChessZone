@@ -151,59 +151,85 @@
     return promotion;
   }
 
-  async function sendOnlineMove() {
-    if (!roomId || syncing) return;
-    syncing = true;
-    onlineBusy = true;
-    setMessage("Sending your move…");
+  
+async function sendOnlineMove() {
+  if (!roomId || syncing) return;
+
+  syncing = true;
+  onlineBusy = true;
+  setMessage("Sending your move…");
+
+  const movedColor = game.turn() === "w" ? "b" : "w";
+
+  try {
     const { error } = await supabaseClient.rpc("make_chess_move", {
       p_room_id: roomId,
       p_fen: game.fen(),
       p_pgn: game.pgn(),
-      p_current_turn: game.turn(),
+      p_current_turn: movedColor,
       p_status: game.game_over() ? "finished" : "playing"
     });
+
+    if (error) {
+      throw error;
+    }
+
+    setMessage("Move saved! Waiting for your friend.", "success");
+  } catch (error) {
+    game.undo();
+    render();
+    setMessage("Move was not saved: " + error.message, "error");
+  } finally {
     syncing = false;
     onlineBusy = false;
-    if (error) {
-      game.undo();
+  }
+}
+
+function multiplayerClickSquare(square) {
+  if (mode === "computer") {
+    originalClickSquare(square);
+    return;
+  }
+
+  if (game.game_over() || onlineBusy) return;
+  if (mode === "online" && (!roomId || game.turn() !== playerColor)) return;
+
+  if (selected && targets.includes(square)) {
+    const piece = game.get(selected);
+    const promotion = finishPromotion(piece, square);
+    if (!promotion) return;
+
+    const move = game.move({
+      from: selected,
+      to: square,
+      promotion: promotion
+    });
+
+    clearSelection();
+
+    if (move) {
       render();
-      setMessage("Move was not saved: " + error.message, "error");
-    } else {
-      setMessage("Move sent. Waiting for your friend.", "success");
-    }
-  }
-
-  function multiplayerClickSquare(square) {
-    if (mode === "computer") {
-      originalClickSquare(square);
-      return;
-    }
-    if (game.game_over() || onlineBusy) return;
-    if (mode === "online" && (!roomId || game.turn() !== playerColor)) return;
-
-    if (selected && targets.includes(square)) {
-      const piece = game.get(selected);
-      const promotion = finishPromotion(piece, square);
-      if (!promotion) return;
-      const move = game.move({ from: selected, to: square, promotion });
-      clearSelection();
-      if (move) {
-        render();
-        if (mode === "online") sendOnlineMove();
+      if (mode === "online") {
+        sendOnlineMove();
       }
-      return;
     }
-
-    const piece = game.get(square);
-    if (piece && piece.color === game.turn()) {
-      selected = square;
-      targets = game.moves({ square, verbose: true }).map(move => move.to);
-    } else {
-      clearSelection();
-    }
-    render();
+    return;
   }
+
+  const piece = game.get(square);
+
+  if (piece && piece.color === game.turn()) {
+    selected = square;
+    targets = game.moves({
+      square: square,
+      verbose: true
+    }).map(move => move.to);
+  } else {
+    clearSelection();
+  }
+
+  render();
+}
 
   // Existing board click listeners resolve this function name at click time.
   clickSquare = multiplayerClickSquare;
