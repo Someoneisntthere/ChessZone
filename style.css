@@ -1388,3 +1388,6 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
 .study-rating button { flex:1; }
 @media(max-width:850px) { .study-layout { grid-template-columns:1fr; } .study-library { order:2; } .study-trainer { order:1; } }
 @media(max-width:480px) { .study-summary { gap:6px; } .study-summary > div { padding:10px; } .study-summary strong { font-size:18px; } .study-trainer-heading { align-items:flex-start; flex-direction:column; } }
+
+/* Profile now shows two stats after removing puzzles */
+.stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
