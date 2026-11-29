@@ -34,7 +34,7 @@
   async function syncProfile(){if(!supabase||!user||!username)return;const{error}=await supabase.from("cz_profiles").upsert({id:user.id,username,username_lower:username.toLowerCase(),updated_at:new Date().toISOString()},{onConflict:"id"});if(error)console.warn("Profile sync:",error.message);}
   function updateAvatarDisplay(){
     const saved=localStorage.getItem("cz_avatar_data");
-    ["avatar","topAvatar","profileAvatar"].forEach(id=>{
+    ["avatar","topAvatar","profileAvatar","myBoardAvatar"].forEach(id=>{
       const el=$(id);if(!el)return;
       el.innerHTML="";
       if(saved){const img=document.createElement("img");img.src=saved;img.alt="Profile picture";el.append(img);el.classList.add("has-photo");}
@@ -509,7 +509,7 @@ async function sendOnlineMove() {
     {name:"Queen wins a rook",tag:"DEVELOPING",description:"Use your queen to take the undefended rook.",fen:"3rk3/8/8/8/8/8/8/3QK3 w - - 0 1",solution:"d1d8",hint:"The d-file is open. Your queen can travel straight up it.",explain:"Your queen wins a rook. Check the value of the pieces before trading."},
     {name:"Find the free queen",tag:"DEVELOPING",description:"Your knight can capture the queen.",fen:"4k3/5q2/8/4N3/8/8/8/K7 w - - 0 1",solution:"e5f7",hint:"Knights jump in an L-shape. Look at f7.",explain:"You spotted a loose queen. Always scan for undefended pieces."},
     {name:"Back-rank mate",tag:"CHALLENGE",description:"Find the rook move that checkmates Black.",fen:"6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1",solution:"e1e8",hint:"The black king is trapped behind its own pawns. Use the open e-file.",explain:"Checkmate! The rook controls the eighth rank and the king has no escape."},
-    {name:"Queen checkmate",tag:"CHALLENGE",description:"Find the queen move that delivers checkmate.",fen:"6k1/5ppp/8/7Q/8/8/8/4KR2 w - - 0 1",solution:"h5f7",hint:"Capture the pawn beside the king. Your rook supports the queen.",explain:"Checkmate! The queen is protected by the rook and covers the king's escape squares."}
+    {name:"Queen checkmate",tag:"CHALLENGE",description:"Find the queen move that delivers checkmate.",fen:"6k1/5p1p/8/7Q/3B4/8/8/4KR2 w - - 0 1",solution:"h5f7",hint:"Capture the pawn beside the king. Your rook supports the queen.",explain:"Checkmate! The queen is protected by the rook and covers the king's escape squares."}
   ];
   let activePuzzle=0,puzzleGame=new Chess(),puzzleSelected=null,puzzleTargets=[],puzzleDone=JSON.parse(localStorage.getItem("cz_puzzle_levels")||"[]");
   function renderPuzzle(){
@@ -536,7 +536,7 @@ async function sendOnlineMove() {
     $("puzzleStage").textContent="LEVEL "+(index+1);
     $("puzzleTitle").textContent=p.name;$("puzzleDescription").textContent=p.description;$("puzzleDifficulty").textContent=p.tag;
     $("puzzleFeedback").textContent=valid?"Find the best move.":"This level needs a correction before it can be played.";
-    $("puzzleNext").disabled=!puzzleDone.includes(index+1);
+    $("puzzleNext").disabled=!puzzleDone.includes(index)||index===puzzleLevels.length-1;
     $("puzzleNext").textContent=index===puzzleLevels.length-1?"Journey complete":"Next level";
     renderPuzzlePath();renderPuzzle();
   }
