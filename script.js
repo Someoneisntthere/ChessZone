@@ -57,17 +57,44 @@
   console.log("ONLINE CHECK:", mode, onlineColor, game.turn());
   
 function clickMain(sq) {
-  alert("CLICK MAIN WORKS: " + sq);
-
   if (game.game_over()) return;
 
   const piece = game.get(sq);
 
-  // Only allow the player to move their own colour online.
   if (mode === "online" && onlineColor !== game.turn()) {
-  msg("DEBUG: Your colour = " + onlineColor +
-      " | Current turn = " + game.turn());
-  return;
+    msg("Waiting for your opponent to move.");
+    return;
+  }
+
+  if (selected && legalTargets.includes(sq)) {
+    const move = game.move({
+      from: selected,
+      to: sq,
+      promotion: "q"
+    });
+
+    selected = null;
+    legalTargets = [];
+
+    if (move) {
+      refreshBoard();
+      if (mode === "computer" && game.turn() === "b") {
+        setTimeout(botMove, 350);
+      }
+      if (mode === "online") sendOnlineMove();
+      return;
+    }
+  }
+
+  if (piece && piece.color === game.turn()) {
+    selected = sq;
+    legalTargets = game.moves({ square: sq, verbose: true }).map(move => move.to);
+  } else {
+    selected = null;
+    legalTargets = [];
+  }
+
+  refreshBoard();
 }
 
 
