@@ -193,7 +193,37 @@ async function enterOnlineGame(id, code, color) {
       (onlineColor === "w" ? "White" : "Black") + ".");
 }
 
-  async function sendOnlineMove(){if(!supabase||!roomId)return;const{error}=await supabase.rpc("cz_save_move",{game_id:roomId,new_fen:game.fen(),new_pgn:game.pgn(),next_turn:game.turn()});if(error){msg("Move was not saved: "+error.message);game.undo();refreshBoard();}}
+  
+async function sendOnlineMove() {
+  console.log("SENDING ONLINE MOVE", {
+    roomId,
+    user: user?.id,
+    color: onlineColor,
+    fen: game.fen(),
+    turn: game.turn()
+  });
+
+  if (!supabase || !roomId) {
+    console.error("Missing Supabase connection or room ID");
+    return;
+  }
+
+  const { data, error } = await supabase.rpc("cz_save_move", {
+    game_id: roomId,
+    new_fen: game.fen(),
+    new_pgn: game.pgn(),
+    next_turn: game.turn()
+  });
+
+  console.log("SUPABASE MOVE RESULT", { data, error });
+
+  if (error) {
+    msg("Move was not saved: " + error.message);
+    game.undo();
+    refreshBoard();
+  }
+}
+
   $("joinRoom").onclick=async()=>{if(!supabase||!user){msg("Online connection is unavailable.");return;}const code=$("roomCodeInput").value.trim().toUpperCase();const{data,error}=await supabase.rpc("cz_join_room",{room_code:code});if(error){msg(error.message);return;}enterOnlineGame(data.game_id,code,data.player_color);};
   $("leaveGame").onclick=async()=>{if(gameChannel)supabase.removeChannel(gameChannel);gameChannel=null;roomId=null;onlineColor=null;startComputerGame();msg("You left the online game.");};
   function renderOpeningTree(){const host=$("openingTree");host.innerHTML="";openings.forEach((group,gi)=>{const wrap=document.createElement("div");wrap.className="opening-group";const title=document.createElement("button");title.className="opening-main";title.innerHTML=`<span>${group.name}</span><span>＋</span>`;const list=document.createElement("div");list.className="variation-list";group.items.forEach((item,ii)=>{const b=document.createElement("button");b.className="variation";b.textContent=item.name+" · "+item.level;b.onclick=()=>loadLesson(gi,ii);list.append(b);});title.onclick=()=>list.hidden=!list.hidden;wrap.append(title,list);host.append(wrap);});}
