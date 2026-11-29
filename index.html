@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ChessZone — Play. Learn. Improve.</title>
-  <link rel="stylesheet" href="style.css?v=20261129listudy">
+  <link rel="stylesheet" href="style.css?v=20261129features1">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -34,6 +34,8 @@
       <nav>
         <button class="nav-link active" data-page="play">♟ <span>Play</span></button>
         <button class="nav-link" data-page="learn">▤ <span>Learn</span></button>
+        <button class="nav-link" data-page="puzzles">♞ <span>Puzzles</span></button>
+        <button class="nav-link" data-page="settings">⚙ <span>Settings</span></button>
         <button class="nav-link" data-page="profile">♙ <span>Profile</span></button>
       </nav>
       <div class="sidebar-bottom">
@@ -93,6 +95,20 @@
         </div>
       </section>
 
+      <section id="page-puzzles" class="page">
+        <div class="section-intro"><p class="eyebrow">TACTICS ACADEMY</p><h2>Puzzle journey</h2><p class="muted">Complete each level to unlock the next. Start by learning what every piece is worth.</p></div>
+        <div class="puzzle-progress"><div><strong id="puzzleLevelCount">0 / 10</strong><span>Levels completed</span></div><div><strong id="puzzleXp">0</strong><span>Puzzle XP</span></div></div>
+        <div class="puzzle-journey-layout">
+          <div class="panel-card puzzle-path-card"><p class="eyebrow">YOUR PATH</p><h3>Level map</h3><div id="puzzlePath" class="puzzle-path"></div></div>
+          <div class="panel-card puzzle-play-card">
+            <div class="puzzle-level-heading"><div><p class="eyebrow" id="puzzleStage">LEVEL 1</p><h3 id="puzzleTitle">Piece values</h3><p class="muted" id="puzzleDescription">Learn the value of the pieces.</p></div><span class="tag" id="puzzleDifficulty">STARTER</span></div>
+            <div id="puzzleBoard" class="chessboard training-board"></div>
+            <p id="puzzleFeedback" class="feedback">Find the best move.</p>
+            <div class="puzzle-actions"><button class="secondary" id="puzzleHint">Hint</button><button class="secondary" id="puzzleReset">Retry level</button><button class="primary" id="puzzleNext" disabled>Next level</button></div>
+          </div>
+        </div>
+      </section>
+
       <section id="page-learn" class="page">
         <div class="section-intro"><p class="eyebrow">CHESS STUDY</p><h2>Opening trainer</h2><p class="muted">Build your opening memory by playing the moves. Difficult lines return sooner.</p></div>
         <div class="study-summary">
@@ -113,9 +129,7 @@
           <div class="panel-card study-trainer">
             <div class="study-trainer-heading">
               <div><p class="eyebrow">PRACTICE</p><h3 id="lessonTitle">Closed Sicilian</h3><p class="muted" id="lessonSubtitle">Sicilian Defence · Beginner</p></div>
-              <label class="study-side">Play as
-                <select id="studyColor"><option value="w">White</option><option value="b">Black</option></select>
-              </label>
+
             </div>
             <div id="lessonBoard" class="chessboard lesson-board"></div>
             <p id="lessonExplanation" class="feedback">Play the moves from your selected opening. Your opponent will reply automatically.</p>
@@ -136,10 +150,36 @@
         </div>
       </section>
 
+      <section id="page-settings" class="page">
+        <div class="section-intro"><p class="eyebrow">PERSONALISE CHESSZONE</p><h2>Board & pieces</h2><p class="muted">Choose your board colours and piece style, then see the changes in the preview.</p></div>
+        <div class="settings-layout">
+          <div class="panel-card settings-controls">
+            <label for="boardTheme">Board theme</label>
+            <select id="boardTheme">
+              <option value="crimson">Crimson & black</option>
+              <option value="emerald">Forest green</option>
+              <option value="ocean">Ocean blue</option>
+              <option value="purple">Royal purple</option>
+            </select>
+            <label for="pieceSet">Piece style</label>
+            <select id="pieceSet">
+              <option value="chessnut">Chessnut</option>
+              <option value="classic">Classic symbols</option>
+            </select>
+            <p class="tiny muted">Your choices are saved on this device and used on the Play and Learn boards.</p>
+          </div>
+          <div class="panel-card settings-preview">
+            <p class="eyebrow">LIVE PREVIEW</p><h3>Board preview</h3>
+            <div id="boardPreview" class="board-preview" aria-label="Board theme preview"></div>
+            <p class="muted small-text">The preview updates as soon as you change a setting.</p>
+          </div>
+        </div>
+      </section>
+
       <section id="page-profile" class="page">
         <div class="section-intro"><p class="eyebrow">YOUR CHESSZONE</p><h2>Your profile</h2><p class="muted">Your username and progress.</p></div>
         <div class="profile-grid">
-          <div class="panel-card profile-card"><div class="avatar large-avatar" id="profileAvatar">P</div><h3 id="profileUsername">Player</h3><p class="muted">ChessZone player</p><label for="changeUsername">Change username</label><input id="changeUsername" maxlength="18"><button class="primary" id="saveUsername">Save username</button><p class="tiny muted" id="profileMessage"></p></div>
+          <div class="panel-card profile-card"><div class="avatar large-avatar" id="profileAvatar">P</div><h3 id="profileUsername">Player</h3><p class="muted">ChessZone player</p><label for="profilePhotoInput">Custom profile picture</label><input id="profilePhotoInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><p class="tiny muted" id="photoMessage">Choose an image up to 1 MB. Saved on this device.</p><label for="changeUsername">Change username</label><input id="changeUsername" maxlength="18"><button class="primary" id="saveUsername">Save username</button><p class="tiny muted" id="profileMessage"></p></div>
           <div class="panel-card"><p class="eyebrow">YOUR PROGRESS</p><h3>Training stats</h3><div class="stats-grid"><div><strong id="statWins">0</strong><span>Wins</span></div><div><strong id="statXP">0</strong><span>XP</span></div></div></div>
         </div>
       </section>
@@ -152,6 +192,6 @@
     <div class="toast-actions"><button class="secondary" id="declineInvite">Decline</button><button class="primary" id="acceptInvite">Accept</button></div>
   </div>
   <div id="globalMessage" class="global-message" role="status"></div>
-  <script src="script.js?v=20261129listudy"></script>
+  <script src="script.js?v=20261129features1"></script>
 </body>
 </html>
