@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ChessZone — Play. Learn. Improve.</title>
-  <link rel="stylesheet" href="style.css?v=20261129no-undo">
+  <link rel="stylesheet" href="style.css?v=20261129listudy">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -33,7 +33,6 @@
       </div>
       <nav>
         <button class="nav-link active" data-page="play">♟ <span>Play</span></button>
-        <button class="nav-link" data-page="puzzles">◈ <span>Puzzles</span></button>
         <button class="nav-link" data-page="learn">▤ <span>Learn</span></button>
         <button class="nav-link" data-page="profile">♙ <span>Profile</span></button>
       </nav>
@@ -94,14 +93,6 @@
         </div>
       </section>
 
-      <section id="page-puzzles" class="page">
-        <div class="section-intro"><p class="eyebrow">TACTICS TRAINING</p><h2>Find the winning move.</h2><p class="muted">Study the position, choose a move and check your answer.</p></div>
-        <div class="training-layout">
-          <div class="training-board-wrap"><div class="training-topline"><span class="tag">PUZZLE OF THE DAY</span><span class="tag" id="puzzleLevelTag">BEGINNER</span></div><div id="puzzleBoard" class="chessboard training-board"></div><div class="board-actions"><button class="secondary" id="puzzleReset">Reset puzzle</button><button class="secondary" id="puzzleHint">Hint</button><button class="primary" id="puzzleNext">Next puzzle</button></div></div>
-          <div class="panel-card training-info"><p class="eyebrow">YOUR CHALLENGE</p><h3 id="puzzleTitle">Checkmate in one</h3><p id="puzzleDescription" class="muted">Find the move that checkmates Black.</p><label for="puzzleDifficulty">Difficulty</label><select id="puzzleDifficulty"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select><div id="puzzleFeedback" class="feedback">Select a piece, then its destination.</div><div class="stat-row"><span>Correct answers</span><strong id="puzzleScore">0</strong></div></div>
-        </div>
-      </section>
-
       <section id="page-learn" class="page">
         <div class="section-intro"><p class="eyebrow">CHESS ACADEMY</p><h2>Learn openings and master the board.</h2><p class="muted">Choose a lesson or opening variation to explore its moves.</p></div>
         <div class="learn-layout">
@@ -114,7 +105,45 @@
             <div id="lessonBoard" class="chessboard lesson-board"></div>
             <div class="lesson-controls"><button class="secondary" id="lessonBack">Back</button><button class="primary" id="lessonNext">Next move</button><button class="secondary" id="lessonRestart">Restart</button></div>
             <p id="lessonExplanation" class="feedback">Follow the moves and read the explanation.</p>
-            <div class="difficulty-row"><span>Lesson level</span><select id="lessonDifficulty"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></div>
+            <div class="difficulty-row"><span>Lesson level</span><select id="lessonDifficulty"><option>Beginner</option><option>Intermediate</option><option>Adva      <section id="page-learn" class="page">
+        <div class="section-intro"><p class="eyebrow">CHESS STUDY</p><h2>Opening trainer</h2><p class="muted">Build your opening memory by playing the moves. Difficult lines return sooner.</p></div>
+        <div class="study-summary">
+          <div><strong id="studyDueCount">0</strong><span>Lines due</span></div>
+          <div><strong id="studyLearnedCount">0</strong><span>Lines reviewed</span></div>
+          <div><strong id="studyMoveCount">0</strong><span>Moves in this line</span></div>
+        </div>
+        <div class="study-layout">
+          <aside class="panel-card study-library">
+            <p class="eyebrow">YOUR REPERTOIRE</p><h3>Choose an opening</h3>
+            <div id="openingTree" class="study-line-list"></div>
+            <div class="study-import">
+              <label for="pgnImport">Import your own PGN</label>
+              <input id="pgnImport" type="file" accept=".pgn,text/plain">
+              <p class="tiny muted">Add a game or opening line from a PGN file to your personal study list.</p>
+            </div>
+          </aside>
+          <div class="panel-card study-trainer">
+            <div class="study-trainer-heading">
+              <div><p class="eyebrow">PRACTICE</p><h3 id="lessonTitle">Closed Sicilian</h3><p class="muted" id="lessonSubtitle">Sicilian Defence · Beginner</p></div>
+              <label class="study-side">Play as
+                <select id="studyColor"><option value="w">White</option><option value="b">Black</option></select>
+              </label>
+            </div>
+            <div id="lessonBoard" class="chessboard lesson-board"></div>
+            <p id="lessonExplanation" class="feedback">Play the moves from your selected opening. Your opponent will reply automatically.</p>
+            <div class="study-controls">
+              <button class="secondary" id="lessonRestart">Restart line</button>
+              <button class="secondary" id="lessonHint">Show hint</button>
+            </div>
+            <div id="studyReview" class="study-review" hidden>
+              <strong>Line complete. How well did you know it?</strong>
+              <p class="muted">Your answer sets when this line comes back for review.</p>
+              <div class="study-rating">
+                <button class="secondary" data-rating="again">Again</button>
+                <button class="secondary" data-rating="good">Good</button>
+                <button class="primary" data-rating="easy">Easy</button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -123,7 +152,7 @@
         <div class="section-intro"><p class="eyebrow">YOUR CHESSZONE</p><h2>Your profile</h2><p class="muted">Your username and progress.</p></div>
         <div class="profile-grid">
           <div class="panel-card profile-card"><div class="avatar large-avatar" id="profileAvatar">P</div><h3 id="profileUsername">Player</h3><p class="muted">ChessZone player</p><label for="changeUsername">Change username</label><input id="changeUsername" maxlength="18"><button class="primary" id="saveUsername">Save username</button><p class="tiny muted" id="profileMessage"></p></div>
-          <div class="panel-card"><p class="eyebrow">YOUR PROGRESS</p><h3>Training stats</h3><div class="stats-grid"><div><strong id="statWins">0</strong><span>Wins</span></div><div><strong id="statPuzzles">0</strong><span>Puzzles solved</span></div><div><strong id="statXP">0</strong><span>XP</span></div></div></div>
+          <div class="panel-card"><p class="eyebrow">YOUR PROGRESS</p><h3>Training stats</h3><div class="stats-grid"><div><strong id="statWins">0</strong><span>Wins</span></div><div><strong id="statXP">0</strong><span>XP</span></div></div></div>
         </div>
       </section>
     </main>
@@ -135,6 +164,6 @@
     <div class="toast-actions"><button class="secondary" id="declineInvite">Decline</button><button class="primary" id="acceptInvite">Accept</button></div>
   </div>
   <div id="globalMessage" class="global-message" role="status"></div>
-  <script src="script.js?v=20261129no-undo"></script>
+  <script src="script.js?v=20261129listudy"></script>
 </body>
 </html>
