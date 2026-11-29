@@ -1447,3 +1447,9 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
 .puzzle-node { position:relative; z-index:1; width:82%; }
 .puzzle-node:nth-child(odd) { align-self:flex-start; margin-left:2%; }
 .puzzle-node:nth-child(even) { align-self:flex-end; margin-right:2%; transform:none; }
+
+
+/* Player portraits beside the names above and below the online board */
+.player-strip .avatar { flex:0 0 42px; width:42px; height:42px; overflow:hidden; border-radius:9px; }
+.player-strip .avatar img { width:100%; height:100%; display:block; object-fit:cover; border-radius:inherit; }
+.player-strip .avatar.has-photo { padding:0; }
