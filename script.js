@@ -314,11 +314,19 @@ async function sendOnlineMove() {
 
   function buildTrainerItems() {
     trainerItems = [];
+    function addValidated(item) {
+      const test = new Chess();
+      for (const uci of item.line) {
+        const move = test.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"});
+        if (!move) { console.warn("Skipping invalid study line:", item.name, uci); return; }
+      }
+      trainerItems.push(item);
+    }
     openings.forEach((group, gi) => group.items.forEach((item, ii) => {
-      const blackSide = group.name === "Sicilian Defence" || item.name === "Berlin Defence" || item.name === "Slav Defence" || item.name === "Two Knights Defence" || item.name === "Queen\u2019s Gambit Declined";
-      trainerItems.push({id: "built-" + gi + "-" + ii, group: group.name, name: item.name, level: item.level, line: item.line, notes: item.notes, side: blackSide ? "b" : "w"});
+      const blackSide = group.name === "Sicilian Defence" || item.name === "Berlin Defence" || item.name === "Slav Defence" || item.name === "Two Knights Defence" || item.name === "Queen's Gambit Declined";
+      addValidated({id:"built-"+gi+"-"+ii,group:group.name,name:item.name,level:item.level,line:item.line,notes:item.notes,side:blackSide?"b":"w"});
     }));
-    customStudies.forEach((item, i) => trainerItems.push({id: item.id || "custom-" + i, group: "My PGN studies", name: item.name, level: "Imported", line: item.line, notes: item.notes || []}));
+    customStudies.forEach((item, i) => addValidated({id:item.id||"custom-"+i,group:"My PGN studies",name:item.name,level:"Imported",line:item.line,notes:item.notes||[],side:"w"}));
   }
   function progressFor(item) {
     return studyProgress[item.id] || {due: 0, interval: 0, reviews: 0, last: 0};
