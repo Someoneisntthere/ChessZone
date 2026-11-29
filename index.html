@@ -52,7 +52,7 @@
       <section id="page-play" class="page active">
         <div class="play-layout">
           <div class="board-column">
-            <div class="player-strip"><div class="avatar">♚</div><div><strong id="opponentName">ChessZone Bot</strong><small id="opponentInfo">Computer opponent</small></div><span class="turn-pill" id="opponentTurn">BLACK</span></div>
+            <div class="player-strip"><div class="avatar" id="opponentBoardAvatar">♚</div><div><strong id="opponentName">ChessZone Bot</strong><small id="opponentInfo">Computer opponent</small></div><span class="turn-pill" id="opponentTurn">BLACK</span></div>
             <div id="chessboard" class="chessboard" aria-label="Chess board"></div>
             <div id="gameResultOverlay" class="game-result-overlay" hidden><strong id="gameResultTitle">Game over</strong><span id="gameResultText"></span></div>
             <div class="player-strip bottom-player"><div class="avatar red-avatar" id="myBoardAvatar">♔</div><div><strong id="myBoardName">Player</strong><small id="myBoardInfo">White pieces</small></div><span class="turn-pill red-pill" id="myTurn">WHITE</span></div>
@@ -151,7 +151,7 @@
       </section>
 
       <section id="page-settings" class="page">
-        <div class="section-intro"><p class="eyebrow">PERSONALISE CHESSZONE</p><h2>Board & pieces</h2><p class="muted">Choose your board colours and piece style, then see the changes in the preview.</p></div>
+        <div class="section-intro"><p class="eyebrow">PERSONALISE CHESSZONE</p><h2>Board & pieces</h2><p class="muted">Choose your board colours and illustrated chess pieces, then see the changes in the preview.</p></div>
         <div class="settings-layout">
           <div class="panel-card settings-controls">
             <label for="boardTheme">Board theme</label>
@@ -164,7 +164,9 @@
             <label for="pieceSet">Piece style</label>
             <select id="pieceSet">
               <option value="chessnut">Chessnut</option>
-              <option value="classic">Classic symbols</option>
+              <option value="fantasy">Fantasy</option>
+              <option value="spatial">Spatial</option>
+              <option value="celtic">Celtic</option>
             </select>
             <p class="tiny muted">Your choices are saved on this device and used on the Play and Learn boards.</p>
           </div>
@@ -179,7 +181,7 @@
       <section id="page-profile" class="page">
         <div class="section-intro"><p class="eyebrow">YOUR CHESSZONE</p><h2>Your profile</h2><p class="muted">Your username and progress.</p></div>
         <div class="profile-grid">
-          <div class="panel-card profile-card"><div class="avatar large-avatar" id="profileAvatar">P</div><h3 id="profileUsername">Player</h3><p class="muted">ChessZone player</p><label for="profilePhotoInput">Custom profile picture</label><input id="profilePhotoInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><p class="tiny muted" id="photoMessage">Choose an image up to 1 MB. Saved on this device.</p><label for="changeUsername">Change username</label><input id="changeUsername" maxlength="18"><button class="primary" id="saveUsername">Save username</button><p class="tiny muted" id="profileMessage"></p></div>
+          <div class="panel-card profile-card"><div class="avatar large-avatar" id="profileAvatar">P</div><h3 id="profileUsername">Player</h3><p class="muted">ChessZone player</p><label for="profilePhotoInput">Custom profile picture</label><input id="profilePhotoInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><p class="tiny muted" id="photoMessage">Choose an image up to 1 MB. It will sync to your online ChessZone profile.</p><label for="changeUsername">Change username</label><input id="changeUsername" maxlength="18"><button class="primary" id="saveUsername">Save username</button><p class="tiny muted" id="profileMessage"></p></div>
           <div class="panel-card"><p class="eyebrow">YOUR PROGRESS</p><h3>Training stats</h3><div class="stats-grid"><div><strong id="statWins">0</strong><span>Wins</span></div><div><strong id="statXP">0</strong><span>XP</span></div></div></div>
         </div>
       </section>
