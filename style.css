@@ -1278,3 +1278,37 @@ h1 span,
   position: relative;
   z-index: 1;
 }
+
+
+/* CHESSZONE BLACK + DEEP RED VISUAL THEME */
+:root {
+  --bg:#050505; --panel:#0b0b0b; --panel2:#111111; --line:#39000d;
+  --text:#eeeeee; --muted:#999999; --red:#d00028; --red2:#650018;
+  --redglow:rgba(208,0,40,.25); --light:#090909; --dark:#650018;
+  --gold:#a00020; --gold-light:#e00030;
+}
+body { background:#050505; color:#eee; }
+.welcome-screen { background:radial-gradient(ellipse at 50% 35%,#26000b,#050505 65%); }
+.welcome-card,.panel-card,.training-board-wrap { background:#0b0b0b; border-color:#650018; }
+.brand-mark,.avatar,.primary,.mode-tab.selected { background:#a00020; border-color:#d00028; }
+.sidebar { background:#080808; border-color:#39000d; }
+.profile-mini,.stats-grid div,.player-strip { background:#101010; border-color:#39000d; }
+.nav-link.active,.nav-link:hover { background:#39000d; color:#fff; }
+.nav-link.active { box-shadow:inset 3px 0 #d00028; }
+.chessboard { border:4px solid #a00020; box-shadow:0 0 0 1px #650018,0 16px 45px #000; }
+.square.light { background:#090909; box-shadow:inset 0 0 0 1px #24000a; }
+.square.dark { background:#650018; box-shadow:inset 0 0 0 1px #3a000d; }
+.square.selected { box-shadow:inset 0 0 0 4px #e00030; }
+.square.legal:after { background:#e0003080; }
+.square.capture:after { border-color:#e00030; }
+.primary { background:#a00020; border-color:#d00028; }
+.primary:hover { background:#d00028; }
+.secondary,.mode-tabs,.variation { background:#101010; border-color:#39000d; color:#eee; }
+.secondary:hover,.variation.active,.variation:hover { background:#39000d; border-color:#a00020; }
+input,select,textarea,.welcome-card input,.mode-content input,.mode-content select,.profile-card input { background:#080808; color:#fff; border-color:#650018; }
+button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e00030; }
+.turn-pill,.tag,.count-badge,.red-pill { background:#39000d; color:#ffb5c3; border-color:#a00020; }
+.invite-toast,.global-message { background:#0b0b0b; border-color:#a00020; }
+.feedback { background:#170008; border-color:#650018; color:#eee; }
+.text-button,.stat-row strong,h1 span,.brand span span,.eyebrow { color:#e00030; }
+.square .chess-piece { display:block; width:84%; height:84%; object-fit:contain; pointer-events:none; position:relative; z-index:1; }
