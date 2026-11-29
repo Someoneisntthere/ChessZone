@@ -57,6 +57,7 @@
   console.log("ONLINE CHECK:", mode, onlineColor, game.turn());
   
 function clickMain(sq) {
+  console.log("ONLINE DEBUG:", {mode, onlineColor, turn: game.turn()});
   if (game.game_over()) return;
 
   const piece = game.get(sq);
