@@ -1335,3 +1335,26 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
     drop-shadow(0 1px 0 #e00030)
     drop-shadow(0 -1px 0 #e00030);
 }
+
+
+/* Online game presentation and result overlay */
+.board-column { position: relative; }
+.game-result-overlay {
+  position: absolute;
+  z-index: 8;
+  left: 8%;
+  right: 8%;
+  top: 42%;
+  display: grid;
+  gap: 7px;
+  justify-items: center;
+  padding: 20px 14px;
+  text-align: center;
+  background: rgba(5,5,5,.96);
+  border: 2px solid #d00028;
+  border-radius: 10px;
+  box-shadow: 0 12px 40px #000;
+}
+.game-result-overlay[hidden] { display: none !important; }
+.game-result-overlay strong { color: #e00030; font-size: clamp(22px,4vw,34px); }
+.game-result-overlay span { color: #eee; font-size: 13px; }
