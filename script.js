@@ -206,6 +206,10 @@ async function enterOnlineGame(id, code, color) {
   }
   $("myBoardInfo").textContent =
     onlineColor === "w" ? "White pieces" : "Black pieces";
+  $("matchIntroTitle").textContent = username + " vs " + $("opponentName").textContent;
+  $("matchIntro").hidden = false;
+  clearTimeout(window.czMatchIntroTimer);
+  window.czMatchIntroTimer = setTimeout(() => { $("matchIntro").hidden = true; }, 2600);
   $("leaveGame").hidden = false;
   $("gameModeCard").hidden = true;
   
