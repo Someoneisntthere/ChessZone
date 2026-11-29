@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ChessZone — Play. Learn. Improve.</title>
-  <link rel="stylesheet" href="style.css?v=20261129features3">
+  <link rel="stylesheet" href="style.css?v=20261129gameplay1">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -54,7 +54,7 @@
           <div class="board-column">
             <div class="player-strip"><div class="avatar" id="opponentBoardAvatar">♚</div><div><strong id="opponentName">ChessZone Bot</strong><small id="opponentInfo">Computer opponent</small></div><span class="turn-pill" id="opponentTurn">BLACK</span></div>
             <div id="chessboard" class="chessboard" aria-label="Chess board"></div>
-            <div id="gameResultOverlay" class="game-result-overlay" hidden><strong id="gameResultTitle">Game over</strong><span id="gameResultText"></span></div>
+            <div id="gameResultOverlay" class="game-result-overlay" hidden><strong id="gameResultTitle">Game over</strong><span id="gameResultText"></span></div><div id="matchIntro" class="match-intro" hidden><strong id="matchIntroTitle"></strong><span>ONLINE MATCH</span></div>
             <div class="player-strip bottom-player"><div class="avatar red-avatar" id="myBoardAvatar">♔</div><div><strong id="myBoardName">Player</strong><small id="myBoardInfo">White pieces</small></div><span class="turn-pill red-pill" id="myTurn">WHITE</span></div>
             <div class="board-actions"><button class="secondary" id="newGameBtn">New game</button><button class="secondary" id="flipBtn">Flip board</button></div>
             <p class="status-line" id="gameStatus">White to move</p>
@@ -70,7 +70,7 @@
               </div>
               <div id="computerControls" class="mode-content">
                 <label for="botLevel">Difficulty</label>
-                <select id="botLevel"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select>
+                <select id="botLevel"><option>Beginner</option><option>Easy</option><option>Intermediate</option><option>Advanced</option><option>Stockfish</option><option>Worstfish</option></select>
                 <button class="primary wide" id="startComputer">Start computer game</button>
               </div>
               <div id="localControls" class="mode-content" hidden>
