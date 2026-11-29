@@ -1312,3 +1312,26 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
 .feedback { background:#170008; border-color:#650018; color:#eee; }
 .text-button,.stat-row strong,h1 span,.brand span span,.eyebrow { color:#e00030; }
 .square .chess-piece { display:block; width:84%; height:84%; object-fit:contain; pointer-events:none; position:relative; z-index:1; }
+
+
+/* CHESSNUT PIECE CONTRAST FIX */
+.square .chess-piece {
+  width: 90%;
+  height: 90%;
+  max-width: 90%;
+  max-height: 90%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+.square.white-piece .chess-piece {
+  filter: brightness(0) saturate(100%) invert(12%) sepia(96%) saturate(5680%) hue-rotate(337deg) brightness(91%) contrast(112%);
+}
+.square.black-piece .chess-piece {
+  filter:
+    drop-shadow(1px 0 0 #e00030)
+    drop-shadow(-1px 0 0 #e00030)
+    drop-shadow(0 1px 0 #e00030)
+    drop-shadow(0 -1px 0 #e00030);
+}
