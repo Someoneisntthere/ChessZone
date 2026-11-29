@@ -60,9 +60,6 @@
 function clickMain(sq) {
   if (game.game_over()) return;
 
-  // In online games, only allow the current player's pieces.
-
-
   const piece = game.get(sq);
 
   if (selected && legalTargets.includes(sq)) {
@@ -83,9 +80,8 @@ function clickMain(sq) {
       }
 
       if (mode === "online") {
-  msg("ONLINE MOVE FUNCTION CALLED");
-  sendOnlineMove();
-}
+        sendOnlineMove();
+      }
       return;
     }
   }
