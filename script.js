@@ -4,7 +4,6 @@
   const SUPABASE_URL = "https://lltjxmtmnhggbcjgjomt.supabase.co";
   const SUPABASE_KEY = "sb_publishable_ANnW5ZEzuPm0TQQS0fR_zQ_Nwp1wa8f";
   const $ = id => document.getElementById(id);
-  const PIECES = {w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},b:{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}};
   let supabase = null, user = null, username = localStorage.getItem("cz_username") || "";
   let game = new Chess(), mode = "computer", selected = null, legalTargets = [], flipped = false, roomId = null, gameChannel = null, inviteChannel = null, pendingInvite = null, onlineColor = null;
   let puzzleIndex = 0, puzzleScore = Number(localStorage.getItem("cz_puzzles") || 0), puzzleGame = null, puzzleSelected = null, lessonIndex = 0, lessonGame = null, currentLesson = 0;
@@ -44,7 +43,15 @@
   if(username){showApp();}else{$("usernameInput").focus();}
   function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",puzzles:"Chess puzzles",learn:"Learn chess",profile:"Your profile"})[page];}
   document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
-  function boardHTML(el, g, opts={}){if(!el||!g)return;el.innerHTML="";console.log("BOARD REDRAW:", opts.onSquare, "MODE:", mode);const files=flipped?["h","g","f","e","d","c","b","a"]:["a","b","c","d","e","f","g","h"];const ranks=flipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];for(let ri=0;ri<8;ri++)for(let fi=0;fi<8;fi++){const sq=files[fi]+ranks[ri],piece=g.get(sq),color=piece?piece.color:null;const div=document.createElement("button");div.type="button";div.className="square "+(((ri+fi)%2===0)?"light":"dark");div.dataset.square=sq;if(piece){div.textContent=PIECES[color][piece.type];div.classList.add(color==="w"?"white-piece":"black-piece");}if(opts.selected===sq)div.classList.add("selected");if(opts.targets?.includes(sq))div.classList.add(piece?"capture":"legal");if(fi===0){const c=document.createElement("span");c.className="coord";c.textContent=ranks[ri];div.append(c);}div.onclick = function(e) {
+  function boardHTML(el, g, opts={}){if(!el||!g)return;el.innerHTML="";console.log("BOARD REDRAW:", opts.onSquare, "MODE:", mode);const files=flipped?["h","g","f","e","d","c","b","a"]:["a","b","c","d","e","f","g","h"];const ranks=flipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];for(let ri=0;ri<8;ri++)for(let fi=0;fi<8;fi++){const sq=files[fi]+ranks[ri],piece=g.get(sq),color=piece?piece.color:null;const div=document.createElement("button");div.type="button";div.className="square "+(((ri+fi)%2===0)?"light":"dark");div.dataset.square=sq;if (piece) {
+  const img = document.createElement("img");
+  img.className = "chess-piece";
+  img.src = "pieces/chessnut/" + piece.color + piece.type.toUpperCase() + ".svg";
+  img.alt = piece.color === "w" ? "White piece" : "Black piece";
+  img.draggable = false;
+  div.append(img);
+  div.classList.add(piece.color === "w" ? "white-piece" : "black-piece");
+}if(opts.selected===sq)div.classList.add("selected");if(opts.targets?.includes(sq))div.classList.add(piece?"capture":"legal");if(fi===0){const c=document.createElement("span");c.className="coord";c.textContent=ranks[ri];div.append(c);}div.onclick = function(e) {
   e.preventDefault();
   e.stopPropagation();
   if (typeof opts.onSquare === "function") {
