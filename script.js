@@ -6,7 +6,7 @@
   const $ = id => document.getElementById(id);
   let supabase = null, user = null, username = localStorage.getItem("cz_username") || "", movePending = false;
   let game = new Chess(), mode = "computer", selected = null, legalTargets = [], flipped = false, roomId = null, gameChannel = null, inviteChannel = null, pendingInvite = null, onlineColor = null;
-  let puzzleIndex = 0, puzzleScore = Number(localStorage.getItem("cz_puzzles") || 0), puzzleGame = null, puzzleSelected = null, lessonIndex = 0, lessonGame = null, currentLesson = 0;
+  let lessonIndex = 0, lessonGame = null, currentLesson = 0;
   let wins = Number(localStorage.getItem("cz_wins") || 0), xp = Number(localStorage.getItem("cz_xp") || 0);
   const openings = [
     {name:"Sicilian Defence",items:[
@@ -28,11 +28,6 @@
       {name:"Two Knights Defence",level:"Intermediate",line:["e2e4","e7e5","g1f3","b8c6","f1c4","g8f6"],notes:["White takes the centre.","Black mirrors.","White develops.","Black develops.","White aims at f7.","Black challenges e4 and develops."]}
     ]}
   ];
-  const puzzles = [
-    {title:"Checkmate in one",level:"Beginner",fen:"6k1/5ppp/8/8/8/8/5PPP/5RK1 w - - 0 1",moves:["f1e1"],description:"Find the move that checkmates Black."},
-    {title:"Win the queen",level:"Intermediate",fen:"r3k2r/ppp2ppp/2n1bn2/3qp3/3P4/2P1PN2/PP3PPP/RNBQKB1R w KQkq - 0 1",moves:["d4e5"],description:"Find a strong central capture."},
-    {title:"Develop with tempo",level:"Beginner",fen:"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",moves:["f3e5"],description:"Can you win the e5 pawn?"}
-  ];
   function msg(text){const el=$("globalMessage");el.textContent=text;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),3000);}
   function setConnection(text,ok=false){$("connectionLabel").textContent=text;$("connectionLabel").style.color=ok?"#65d99b":"#aaa";}
   function initSupabase(){if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){setConnection("Offline mode");return;}supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);supabase.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;await syncProfile();}else{const{data:d,error}=await supabase.auth.signInAnonymously();if(error){console.warn(error);setConnection("Offline mode");return;}user=d.user;await syncProfile();}setConnection("Connected",true);subscribeInvites();}).catch(e=>{console.warn(e);setConnection("Offline mode");});}
@@ -41,7 +36,7 @@
   function showApp(){ $("welcome").hidden=true;$("app").hidden=false;applyUsername(username);initSupabase();startComputerGame();}
   $("usernameForm").addEventListener("submit",e=>{e.preventDefault();const n=$("usernameInput").value.trim();if(!/^[A-Za-z0-9_]{3,18}$/.test(n)){msg("Use 3–18 letters, numbers or underscores.");return;}applyUsername(n);showApp();});
   if(username){showApp();}else{$("usernameInput").focus();}
-  function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",puzzles:"Chess puzzles",learn:"Learn chess",profile:"Your profile"})[page];}
+  function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",profile:"Your profile"})[page];}
   document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
   function boardHTML(el, g, opts={}){if(!el||!g)return;el.innerHTML="";console.log("BOARD REDRAW:", opts.onSquare, "MODE:", mode);const files=flipped?["h","g","f","e","d","c","b","a"]:["a","b","c","d","e","f","g","h"];const ranks=flipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];for(let ri=0;ri<8;ri++)for(let fi=0;fi<8;fi++){const sq=files[fi]+ranks[ri],piece=g.get(sq),color=piece?piece.color:null;const div=document.createElement("button");div.type="button";div.className="square "+(((ri+fi)%2===0)?"light":"dark");div.dataset.square=sq;if (piece) {
   const img = document.createElement("img");
@@ -288,16 +283,178 @@ async function sendOnlineMove() {
 }
 
   $("leaveGame").onclick=async()=>{if(gameChannel)supabase.removeChannel(gameChannel);gameChannel=null;roomId=null;onlineColor=null;$("gameModeCard").hidden=false;startComputerGame();msg("You left the online game.");};
-  function renderOpeningTree(){const host=$("openingTree");host.innerHTML="";openings.forEach((group,gi)=>{const wrap=document.createElement("div");wrap.className="opening-group";const title=document.createElement("button");title.className="opening-main";title.innerHTML=`<span>${group.name}</span><span>＋</span>`;const list=document.createElement("div");list.className="variation-list";group.items.forEach((item,ii)=>{const b=document.createElement("button");b.className="variation";b.textContent=item.name+" · "+item.level;b.onclick=()=>loadLesson(gi,ii);list.append(b);});title.onclick=()=>list.hidden=!list.hidden;wrap.append(title,list);host.append(wrap);});}
-  function loadLesson(gi,ii){currentLesson=gi;lessonIndex=0;const item=openings[gi].items[ii];$("lessonTitle").textContent=item.name;$("lessonSubtitle").textContent=openings[gi].name+" · "+item.level;$("lessonExplanation").textContent="Start the line, then use Next move to follow the variation.";lessonGame=new Chess();renderLesson();document.querySelectorAll(".variation").forEach(x=>x.classList.toggle("active",x.textContent.startsWith(item.name)));}
-  function currentLessonItem(){return openings[currentLesson].items.find(x=>x.name===$("lessonTitle").textContent)||openings[0].items[0];}
-  function renderLesson(){boardHTML($("lessonBoard"),lessonGame||new Chess());}
-  $("lessonNext").onclick=()=>{const item=currentLessonItem();if(lessonIndex>=item.line.length){$("lessonExplanation").textContent="Variation complete. Restart to study it again.";return;}const uci=item.line[lessonIndex];const move=lessonGame.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"});if(!move){$("lessonExplanation").textContent="This lesson line needs review.";return;}$("lessonExplanation").textContent=item.notes[lessonIndex]||"Develop your pieces and improve your position.";lessonIndex++;renderLesson();};$("lessonBack").onclick=()=>{if(lessonIndex>0){lessonGame=new Chess();const item=currentLessonItem();for(let i=0;i<lessonIndex-1;i++)lessonGame.move({from:item.line[i].slice(0,2),to:item.line[i].slice(2,4),promotion:"q"});lessonIndex--;renderLesson();$("lessonExplanation").textContent="Moved back one step.";}};$("lessonRestart").onclick=()=>{lessonGame=new Chess();lessonIndex=0;renderLesson();$("lessonExplanation").textContent="Lesson restarted.";};
-  renderOpeningTree();loadLesson(0,0);
-  function loadPuzzle(){const level=$("puzzleDifficulty").value;const candidates=puzzles.filter(p=>p.level===level);puzzleIndex=(puzzleIndex+1)%puzzles.length;let p=candidates.length?candidates[puzzleIndex%candidates.length]:puzzles[0];$("puzzleTitle").textContent=p.title;$("puzzleLevelTag").textContent=p.level.toUpperCase();$("puzzleDescription").textContent=p.description;$("puzzleFeedback").textContent="Find the best move.";puzzleGame=new Chess(p.fen);puzzleSelected=null;renderPuzzle();}
-  function renderPuzzle(){boardHTML($("puzzleBoard"),puzzleGame||new Chess(),{selected:puzzleSelected,onSquare:puzzleClick});}
-  function puzzleClick(sq){if(!puzzleGame)return;const p=puzzleGame.get(sq);if(puzzleSelected){const m=puzzleGame.move({from:puzzleSelected,to:sq,promotion:"q"});if(m){const expected=puzzles.find(x=>x.title===$("puzzleTitle").textContent)?.moves||[];if(expected.includes(m.from+m.to)){$("puzzleFeedback").textContent="Correct move! Great calculation.";puzzleScore++;localStorage.setItem("cz_puzzles",puzzleScore);xp+=10;localStorage.setItem("cz_xp",xp);$("puzzleScore").textContent=puzzleScore;$("statXP").textContent=xp;}else{$("puzzleFeedback").textContent="Not quite. Reset and try another idea.";puzzleGame.undo();}puzzleSelected=null;renderPuzzle();return;}}puzzleSelected=p?((p.color===puzzleGame.turn())?sq:null):null;renderPuzzle();}
-  $("puzzleReset").onclick=loadPuzzle;$("puzzleNext").onclick=loadPuzzle;$("puzzleHint").onclick=()=>{$("puzzleFeedback").textContent="Hint: look for checks, captures and immediate threats.";};$("puzzleDifficulty").onchange=loadPuzzle;loadPuzzle();$("puzzleScore").textContent=puzzleScore;
+  let trainerItems = [];
+  let trainerIndex = 0;
+  let trainerGame = new Chess();
+  let trainerMoveIndex = 0;
+  let trainerSelected = null;
+  let trainerTargets = [];
+  let trainerSide = "w";
+  let trainerMistakes = 0;
+  let customStudies = JSON.parse(localStorage.getItem("cz_custom_studies") || "[]");
+  let studyProgress = JSON.parse(localStorage.getItem("cz_study_progress") || "{}");
+
+  function buildTrainerItems() {
+    trainerItems = [];
+    openings.forEach((group, gi) => group.items.forEach((item, ii) => {
+      trainerItems.push({id: "built-" + gi + "-" + ii, group: group.name, name: item.name, level: item.level, line: item.line, notes: item.notes});
+    }));
+    customStudies.forEach((item, i) => trainerItems.push({id: item.id || "custom-" + i, group: "My PGN studies", name: item.name, level: "Imported", line: item.line, notes: item.notes || []}));
+  }
+  function progressFor(item) {
+    return studyProgress[item.id] || {due: 0, interval: 0, reviews: 0, last: 0};
+  }
+  function renderStudyStats() {
+    const now = Date.now();
+    $("studyDueCount").textContent = trainerItems.filter(item => progressFor(item).due <= now).length;
+    $("studyLearnedCount").textContent = trainerItems.filter(item => progressFor(item).reviews > 0).length;
+    $("studyMoveCount").textContent = trainerItems[trainerIndex]?.line.length || 0;
+  }
+  function renderOpeningTree() {
+    buildTrainerItems();
+    const host = $("openingTree");
+    host.innerHTML = "";
+    trainerItems.forEach((item, i) => {
+      const p = progressFor(item);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "study-line" + (i === trainerIndex ? " active" : "");
+      const due = p.due <= Date.now() ? "Due" : "Learned";
+      b.innerHTML = '<span class="study-line-name"></span><span class="study-line-meta"></span>';
+      b.querySelector(".study-line-name").textContent = item.name;
+      b.querySelector(".study-line-meta").textContent = item.group + " · " + item.level + " · " + due;
+      b.onclick = () => startTrainerLine(i);
+      host.append(b);
+    });
+    renderStudyStats();
+  }
+  function currentTrainerItem() { return trainerItems[trainerIndex] || trainerItems[0]; }
+  function renderLesson() {
+    boardHTML($("lessonBoard"), trainerGame, {selected: trainerSelected, targets: trainerTargets, onSquare: trainerClick});
+  }
+  function playOpponentMoves() {
+    const item = currentTrainerItem();
+    while (trainerMoveIndex < item.line.length) {
+      const uci = item.line[trainerMoveIndex];
+      const moveColor = trainerMoveIndex % 2 === 0 ? "w" : "b";
+      if (moveColor === trainerSide) break;
+      const move = trainerGame.move({from: uci.slice(0,2), to: uci.slice(2,4), promotion: uci[4] || "q"});
+      if (!move) break;
+      trainerMoveIndex++;
+    }
+    renderLesson();
+    if (trainerMoveIndex >= item.line.length) finishTrainerLine();
+    else $("lessonExplanation").textContent = (trainerSide === "w" ? "White" : "Black") + " to move. Play the next move in the line.";
+  }
+  function startTrainerLine(index) {
+    trainerIndex = index;
+    const item = currentTrainerItem();
+    trainerSide = $("studyColor").value;
+    trainerMoveIndex = 0;
+    trainerMistakes = 0;
+    trainerSelected = null;
+    trainerTargets = [];
+    trainerGame = new Chess();
+    $("lessonTitle").textContent = item.name;
+    $("lessonSubtitle").textContent = item.group + " · " + item.level;
+    $("studyReview").hidden = true;
+    document.querySelectorAll(".study-line").forEach((el,i) => el.classList.toggle("active", i === index));
+    renderStudyStats();
+    if (trainerSide === "b") playOpponentMoves();
+    else {
+      renderLesson();
+      $("lessonExplanation").textContent = "Your turn as White. Play the first move in the line.";
+    }
+  }
+  function trainerClick(square) {
+    const item = currentTrainerItem();
+    if (!item || trainerMoveIndex >= item.line.length || trainerMoveIndex % 2 !== (trainerSide === "w" ? 0 : 1)) return;
+    const piece = trainerGame.get(square);
+    if (trainerSelected && trainerTargets.includes(square)) {
+      const expected = item.line[trainerMoveIndex];
+      const from = trainerSelected;
+      trainerSelected = null;
+      trainerTargets = [];
+      if (from + square === expected.slice(0,4)) {
+        const move = trainerGame.move({from, to:square, promotion:expected[4] || "q"});
+        if (move) {
+          trainerMoveIndex++;
+          trainerMistakes = Math.max(0, trainerMistakes);
+          $("lessonExplanation").textContent = "Correct: " + move.san + ".";
+          renderLesson();
+          if (trainerMoveIndex >= item.line.length) finishTrainerLine();
+          else playOpponentMoves();
+          return;
+        }
+      } else {
+        trainerMistakes++;
+        $("lessonExplanation").textContent = "Not quite. Try another move.";
+      }
+    }
+    if (piece && piece.color === trainerSide && piece.color === trainerGame.turn()) {
+      trainerSelected = square;
+      trainerTargets = trainerGame.moves({square, verbose:true}).map(m => m.to);
+    } else {
+      trainerSelected = null;
+      trainerTargets = [];
+    }
+    renderLesson();
+  }
+  function finishTrainerLine() {
+    $("studyReview").hidden = false;
+    $("lessonExplanation").textContent = trainerMistakes ? "Line finished. Review the moves you found difficult." : "Excellent. You completed the line.";
+  }
+  $("lessonRestart").onclick = () => startTrainerLine(trainerIndex);
+  $("lessonHint").onclick = () => {
+    const item = currentTrainerItem();
+    if (!item || trainerMoveIndex >= item.line.length) return;
+    const uci = item.line[trainerMoveIndex];
+    const moves = trainerGame.moves({verbose:true});
+    const hint = moves.find(m => m.from + m.to === uci.slice(0,4));
+    $("lessonExplanation").textContent = hint ? "Hint: the move is " + hint.san + "." : "Look for a developing move.";
+  };
+  $("studyColor").onchange = () => startTrainerLine(trainerIndex);
+  document.querySelectorAll("[data-rating]").forEach(button => button.addEventListener("click", () => {
+    const item = currentTrainerItem();
+    if (!item) return;
+    const old = progressFor(item);
+    const days = button.dataset.rating === "again" ? 0 : button.dataset.rating === "good" ? Math.max(1, old.interval ? old.interval * 2 : 1) : Math.max(3, old.interval ? old.interval * 3 : 3);
+    studyProgress[item.id] = {interval:days, due:Date.now() + days * 86400000, reviews:old.reviews + 1, last:Date.now()};
+    localStorage.setItem("cz_study_progress", JSON.stringify(studyProgress));
+    $("studyReview").hidden = true;
+    renderOpeningTree();
+    const next = trainerItems.findIndex(x => progressFor(x).due <= Date.now());
+    startTrainerLine(next >= 0 ? next : trainerIndex);
+  }));
+  $("pgnImport").addEventListener("change", event => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const imported = new Chess();
+      if (!imported.load_pgn(String(reader.result))) {
+        msg("That PGN could not be read. Please choose a valid PGN file.");
+        return;
+      }
+      const history = imported.history({verbose:true});
+      if (!history.length) {
+        msg("No moves were found in that PGN.");
+        return;
+      }
+      const headers = imported.header();
+      const name = headers.Event || headers.Opening || file.name.replace(/\.pgn$/i, "");
+      const entry = {id:"pgn-" + Date.now(), name, group:"My PGN studies", level:"Imported", line:history.map(m => m.from + m.to + (m.promotion || "")), notes:[]};
+      customStudies.push(entry);
+      localStorage.setItem("cz_custom_studies", JSON.stringify(customStudies));
+      renderOpeningTree();
+      startTrainerLine(trainerItems.length - 1);
+      msg("PGN imported into your study list.");
+      event.target.value = "";
+    };
+    reader.readAsText(file);
+  });
+  renderOpeningTree();
+  startTrainerLine(0);
   $("saveUsername").onclick=async()=>{const n=$("changeUsername").value.trim();if(!/^[A-Za-z0-9_]{3,18}$/.test(n)){msg("Use 3–18 letters, numbers or underscores.");return;}applyUsername(n);await syncProfile();$("profileMessage").textContent="Username saved on this device and synced when online.";};
-  function updateStats(){$("statWins").textContent=wins;$("statPuzzles").textContent=puzzleScore;$("statXP").textContent=xp;}updateStats();
+  function updateStats(){$("statWins").textContent=wins;$("statXP").textContent=xp;}updateStats();
 })();
