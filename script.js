@@ -32,20 +32,38 @@
   function setConnection(text,ok=false){$("connectionLabel").textContent=text;$("connectionLabel").style.color=ok?"#65d99b":"#aaa";}
   function initSupabase(){if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){setConnection("Offline mode");return;}supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);supabase.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;await syncProfile();}else{const{data:d,error}=await supabase.auth.signInAnonymously();if(error){console.warn(error);setConnection("Offline mode");return;}user=d.user;await syncProfile();}setConnection("Connected",true);subscribeInvites();}).catch(e=>{console.warn(e);setConnection("Offline mode");});}
   async function syncProfile(){if(!supabase||!user||!username)return;const{error}=await supabase.from("cz_profiles").upsert({id:user.id,username,username_lower:username.toLowerCase(),updated_at:new Date().toISOString()},{onConflict:"id"});if(error)console.warn("Profile sync:",error.message);}
-  function applyUsername(name){username=name;localStorage.setItem("cz_username",name);$("sideUsername").textContent=name;$("topUsername").textContent=name;$("myBoardName").textContent=name;$("avatar").textContent=name[0].toUpperCase();$("topAvatar").textContent=name[0].toUpperCase();$("profileAvatar").textContent=name[0].toUpperCase();$("profileUsername").textContent=name;$("changeUsername").value=name;}
+  function updateAvatarDisplay(){
+    const saved=localStorage.getItem("cz_avatar_data");
+    ["avatar","topAvatar","profileAvatar"].forEach(id=>{
+      const el=$(id);if(!el)return;
+      el.innerHTML="";
+      if(saved){const img=document.createElement("img");img.src=saved;img.alt="Profile picture";el.append(img);el.classList.add("has-photo");}
+      else{el.classList.remove("has-photo");el.textContent=(username||"P")[0].toUpperCase();}
+    });
+  }
+  function applyUsername(name){username=name;localStorage.setItem("cz_username",name);$("sideUsername").textContent=name;$("topUsername").textContent=name;$("myBoardName").textContent=name;$("profileUsername").textContent=name;$("changeUsername").value=name;updateAvatarDisplay();}
   function showApp(){ $("welcome").hidden=true;$("app").hidden=false;applyUsername(username);initSupabase();startComputerGame();}
   $("usernameForm").addEventListener("submit",e=>{e.preventDefault();const n=$("usernameInput").value.trim();if(!/^[A-Za-z0-9_]{3,18}$/.test(n)){msg("Use 3–18 letters, numbers or underscores.");return;}applyUsername(n);showApp();});
   if(username){showApp();}else{$("usernameInput").focus();}
-  function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",profile:"Your profile"})[page];}
+  function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",puzzles:"Puzzle journey",settings:"Settings",profile:"Your profile"})[page];}
   document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
-  function boardHTML(el, g, opts={}){if(!el||!g)return;el.innerHTML="";console.log("BOARD REDRAW:", opts.onSquare, "MODE:", mode);const boardFlipped=opts.flipped??flipped;const files=boardFlipped?["h","g","f","e","d","c","b","a"]:["a","b","c","d","e","f","g","h"];const ranks=boardFlipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];for(let ri=0;ri<8;ri++)for(let fi=0;fi<8;fi++){const sq=files[fi]+ranks[ri],piece=g.get(sq),color=piece?piece.color:null;const div=document.createElement("button");div.type="button";div.className="square "+(((ri+fi)%2===0)?"light":"dark");div.dataset.square=sq;if (piece) {
-  const img = document.createElement("img");
-  img.className = "chess-piece";
-  img.src = "/ChessZone/pieces/chessnut/" + piece.color + piece.type.toUpperCase() + ".svg";
-  img.alt = piece.color === "w" ? "White piece" : "Black piece";
-  img.draggable = false;
-  div.append(img);
+  function boardHTML(el, g, opts={}){if(!el||!g)return;el.innerHTML="";el.dataset.theme=localStorage.getItem("cz_board_theme")||"crimson";el.dataset.pieceSet=localStorage.getItem("cz_piece_set")||"chessnut";const boardFlipped=opts.flipped??flipped;const files=boardFlipped?["h","g","f","e","d","c","b","a"]:["a","b","c","d","e","f","g","h"];const ranks=boardFlipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];for(let ri=0;ri<8;ri++)for(let fi=0;fi<8;fi++){const sq=files[fi]+ranks[ri],piece=g.get(sq),color=piece?piece.color:null;const div=document.createElement("button");div.type="button";div.className="square "+(((ri+fi)%2===0)?"light":"dark");div.dataset.square=sq;if (piece) {
+  const pieceSet = localStorage.getItem("cz_piece_set") || "chessnut";
   div.classList.add(piece.color === "w" ? "white-piece" : "black-piece");
+  if (pieceSet === "classic") {
+    const glyphs = {w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},b:{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟︎"}};
+    const mark = document.createElement("span");
+    mark.className = "chess-piece-glyph";
+    mark.textContent = glyphs[piece.color][piece.type];
+    div.append(mark);
+  } else {
+    const img = document.createElement("img");
+    img.className = "chess-piece";
+    img.src = "pieces/chessnut/" + piece.color + piece.type.toUpperCase() + ".svg";
+    img.alt = piece.color === "w" ? "White piece" : "Black piece";
+    img.draggable = false;
+    div.append(img);
+  }
 }if(opts.selected===sq)div.classList.add("selected");if(opts.targets?.includes(sq))div.classList.add(piece?"capture":"legal");if(fi===0){const c=document.createElement("span");c.className="coord";c.textContent=ranks[ri];div.append(c);}div.onclick = function(e) {
   e.preventDefault();
   e.stopPropagation();
@@ -297,7 +315,8 @@ async function sendOnlineMove() {
   function buildTrainerItems() {
     trainerItems = [];
     openings.forEach((group, gi) => group.items.forEach((item, ii) => {
-      trainerItems.push({id: "built-" + gi + "-" + ii, group: group.name, name: item.name, level: item.level, line: item.line, notes: item.notes});
+      const blackSide = group.name === "Sicilian Defence" || item.name === "Berlin Defence" || item.name === "Slav Defence" || item.name === "Two Knights Defence" || item.name === "Queen\u2019s Gambit Declined";
+      trainerItems.push({id: "built-" + gi + "-" + ii, group: group.name, name: item.name, level: item.level, line: item.line, notes: item.notes, side: blackSide ? "b" : "w"});
     }));
     customStudies.forEach((item, i) => trainerItems.push({id: item.id || "custom-" + i, group: "My PGN studies", name: item.name, level: "Imported", line: item.line, notes: item.notes || []}));
   }
@@ -349,14 +368,14 @@ async function sendOnlineMove() {
   function startTrainerLine(index) {
     trainerIndex = index;
     const item = currentTrainerItem();
-    trainerSide = $("studyColor").value;
+    trainerSide = item.side;
     trainerMoveIndex = 0;
     trainerMistakes = 0;
     trainerSelected = null;
     trainerTargets = [];
     trainerGame = new Chess();
     $("lessonTitle").textContent = item.name;
-    $("lessonSubtitle").textContent = item.group + " · " + item.level;
+    $("lessonSubtitle").textContent = item.group + " · " + item.level + " · Practise as " + (trainerSide === "b" ? "Black" : "White");
     $("studyReview").hidden = true;
     document.querySelectorAll(".study-line").forEach((el,i) => el.classList.toggle("active", i === index));
     renderStudyStats();
@@ -413,7 +432,7 @@ async function sendOnlineMove() {
     const hint = moves.find(m => m.from + m.to === uci.slice(0,4));
     $("lessonExplanation").textContent = hint ? "Hint: the move is " + hint.san + "." : "Look for a developing move.";
   };
-  $("studyColor").onchange = () => startTrainerLine(trainerIndex);
+  
   document.querySelectorAll("[data-rating]").forEach(button => button.addEventListener("click", () => {
     const item = currentTrainerItem();
     if (!item) return;
@@ -455,6 +474,113 @@ async function sendOnlineMove() {
   });
   renderOpeningTree();
   startTrainerLine(0);
+  // Board themes and piece previews.
+  function applyDisplayPrefs(){
+    const theme=localStorage.getItem("cz_board_theme")||"crimson";
+    const pieces=localStorage.getItem("cz_piece_set")||"chessnut";
+    if($("boardTheme"))$("boardTheme").value=theme;
+    if($("pieceSet"))$("pieceSet").value=pieces;
+    document.querySelectorAll(".chessboard").forEach(board=>{board.dataset.theme=theme;board.dataset.pieceSet=pieces;});
+    const preview=$("boardPreview");
+    if(preview){
+      preview.dataset.theme=theme;preview.dataset.pieceSet=pieces;preview.innerHTML="";
+      const sample=[["w","r"],["w","n"],["w","b"],["w","q"],["w","k"],["w","p"],["b","p"],["b","k"],["b","q"],["b","b"],["b","n"],["b","r"],["w","p"],["b","p"],["w","p"],["b","p"]];
+      sample.forEach((p,i)=>{
+        const cell=document.createElement("span");cell.className="preview-square "+(((Math.floor(i/4)+i%4)%2===0)?"light":"dark");
+        const glyphs={w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},b:{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟︎"}};
+        if(pieces==="classic"){cell.textContent=glyphs[p[0]][p[1]];cell.classList.add(p[0]==="w"?"white-piece":"black-piece");}
+        else{const img=document.createElement("img");img.src="pieces/chessnut/"+p[0]+p[1].toUpperCase()+".svg";img.alt="";img.className=p[0]==="w"?"preview-white":"preview-black";cell.append(img);}
+        preview.append(cell);
+      });
+    }
+  }
+  $("boardTheme").addEventListener("change",()=>{localStorage.setItem("cz_board_theme",$("boardTheme").value);applyDisplayPrefs();});
+  $("pieceSet").addEventListener("change",()=>{localStorage.setItem("cz_piece_set",$("pieceSet").value);applyDisplayPrefs();refreshBoard();renderLesson();if(typeof renderPuzzle==="function")renderPuzzle();});
+  applyDisplayPrefs();
+
+  // A Chess.com-style progressive puzzle path. Each level unlocks after the previous one.
+  const puzzleLevels=[
+    {name:"Piece values",tag:"STARTER",description:"A queen is worth about 9 points. Take the free queen.",fen:"3qk3/8/8/8/8/8/8/3RK2R w - - 0 1",solution:"d1d8",hint:"Your rook has a clear path up the d-file. The queen is undefended.",explain:"You won the queen. A queen is the most valuable piece: about 9 points."},
+    {name:"Rooks are powerful",tag:"STARTER",description:"Win the bishop with your rook.",fen:"b3k3/8/8/8/8/8/8/R3K3 w - - 0 1",solution:"a1a8",hint:"Look down the open a-file.",explain:"Your rook captured a bishop. A rook is worth about 5 points; a bishop about 3."},
+    {name:"Bishop takes bishop",tag:"STARTER",description:"Capture the loose bishop on f7.",fen:"4k3/5b2/8/8/2B5/8/8/4K3 w - - 0 1",solution:"c4f7",hint:"Your bishop travels diagonally from c4 to f7.",explain:"Correct. Bishops are worth about 3 points."},
+    {name:"Knight takes rook",tag:"STARTER",description:"Use your knight to capture the rook.",fen:"4k3/8/8/3r4/8/2N5/8/4K3 w - - 0 1",solution:"c3d5",hint:"Knights move in an L-shape. Can yours land on d5?",explain:"You won a rook. Rooks are worth about 5 points."},
+    {name:"The knight fork",tag:"DEVELOPING",description:"Move your knight to attack the king and rook at once.",fen:"8/1r6/8/8/2N1k3/8/8/K7 w - - 0 1",solution:"c4d6",hint:"Find a knight move that checks the king and attacks the rook.",explain:"A fork attacks two targets at once. The king must respond to check, so the rook can be won next."},
+    {name:"Promote your pawn",tag:"DEVELOPING",description:"Advance the pawn and promote it to a queen.",fen:"4k3/P7/8/8/8/8/8/4K3 w - - 0 1",solution:"a7a8q",hint:"A pawn reaching the last rank can become a queen.",explain:"Promotion turns your pawn into a queen. Always choose the strongest useful piece."},
+    {name:"Queen wins a rook",tag:"DEVELOPING",description:"Use your queen to take the undefended rook.",fen:"3rk3/8/8/8/8/8/8/3QK3 w - - 0 1",solution:"d1d8",hint:"The d-file is open. Your queen can travel straight up it.",explain:"Your queen wins a rook. Check the value of the pieces before trading."},
+    {name:"Find the free queen",tag:"DEVELOPING",description:"Your knight can capture the queen.",fen:"4k3/5q2/8/4N3/8/8/8/K7 w - - 0 1",solution:"e5f7",hint:"Knights jump in an L-shape. Look at f7.",explain:"You spotted a loose queen. Always scan for undefended pieces."},
+    {name:"Back-rank mate",tag:"CHALLENGE",description:"Find the rook move that checkmates Black.",fen:"6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1",solution:"e1e8",hint:"The black king is trapped behind its own pawns. Use the open e-file.",explain:"Checkmate! The rook controls the eighth rank and the king has no escape."},
+    {name:"Queen checkmate",tag:"CHALLENGE",description:"Find the queen move that delivers checkmate.",fen:"6k1/5ppp/8/7Q/8/8/8/4KR2 w - - 0 1",solution:"h5f7",hint:"Capture the pawn beside the king. Your rook supports the queen.",explain:"Checkmate! The queen is protected by the rook and covers the king's escape squares."}
+  ];
+  let activePuzzle=0,puzzleGame=new Chess(),puzzleSelected=null,puzzleTargets=[],puzzleDone=JSON.parse(localStorage.getItem("cz_puzzle_levels")||"[]");
+  function renderPuzzle(){
+    if(!$("puzzleBoard"))return;
+    boardHTML($("puzzleBoard"),puzzleGame,{selected:puzzleSelected,targets:puzzleTargets,onSquare:puzzleClick});
+  }
+  function renderPuzzlePath(){
+    const host=$("puzzlePath");if(!host)return;host.innerHTML="";
+    puzzleLevels.forEach((level,i)=>{
+      const unlocked=i===0||puzzleDone.includes(i-1),complete=puzzleDone.includes(i);
+      const b=document.createElement("button");b.type="button";b.className="puzzle-node"+(complete?" complete":"")+(i===activePuzzle?" active":"")+(unlocked?"":" locked");b.disabled=!unlocked;
+      const number=document.createElement("span");number.className="puzzle-node-number";number.textContent=complete?"✓":String(i+1);
+      const label=document.createElement("span");label.className="puzzle-node-label";label.textContent=level.name;
+      const sub=document.createElement("small");sub.textContent=complete?"Completed":unlocked?level.tag:"Locked";
+      b.append(number,label,sub);b.onclick=()=>loadPuzzle(i);host.append(b);
+    });
+    $("puzzleLevelCount").textContent=puzzleDone.length+" / "+puzzleLevels.length;
+    $("puzzleXp").textContent=String(puzzleDone.length*15);
+  }
+  function loadPuzzle(index){
+    activePuzzle=index;puzzleSelected=null;puzzleTargets=[];
+    const p=puzzleLevels[index];puzzleGame=new Chess(p.fen);
+    const valid=puzzleGame.moves({verbose:true}).some(m=>m.from+m.to+(m.promotion||"")===p.solution);
+    $("puzzleStage").textContent="LEVEL "+(index+1);
+    $("puzzleTitle").textContent=p.name;$("puzzleDescription").textContent=p.description;$("puzzleDifficulty").textContent=p.tag;
+    $("puzzleFeedback").textContent=valid?"Find the best move.":"This level needs a correction before it can be played.";
+    $("puzzleNext").disabled=!puzzleDone.includes(index+1);
+    $("puzzleNext").textContent=index===puzzleLevels.length-1?"Journey complete":"Next level";
+    renderPuzzlePath();renderPuzzle();
+  }
+  function puzzleClick(square){
+    if(puzzleDone.includes(activePuzzle))return;
+    const piece=puzzleGame.get(square);
+    if(puzzleSelected&&puzzleTargets.includes(square)){
+      const from=puzzleSelected,expected=puzzleLevels[activePuzzle].solution;
+      const attempted=from+square;
+      const move=puzzleGame.move({from,to:square,promotion:"q"});
+      puzzleSelected=null;puzzleTargets=[];
+      if(move&&attempted===expected.slice(0,4)&&(expected.length===4||move.promotion==="q")){
+        puzzleDone.push(activePuzzle);puzzleDone=[...new Set(puzzleDone)].sort((a,b)=>a-b);
+        localStorage.setItem("cz_puzzle_levels",JSON.stringify(puzzleDone));
+        xp+=15;localStorage.setItem("cz_xp",String(xp));$("statXP").textContent=xp;
+        $("puzzleFeedback").textContent=puzzleLevels[activePuzzle].explain;
+        $("puzzleNext").disabled=activePuzzle===puzzleLevels.length-1;
+        renderPuzzlePath();renderPuzzle();
+      }else{
+        if(move)puzzleGame.undo();
+        $("puzzleFeedback").textContent="Not quite. Try again. "+puzzleLevels[activePuzzle].hint;
+        renderPuzzle();
+      }
+      return;
+    }
+    if(piece&&piece.color===puzzleGame.turn()){
+      puzzleSelected=square;puzzleTargets=puzzleGame.moves({square,verbose:true}).map(m=>m.to);
+    }else{puzzleSelected=null;puzzleTargets=[];}
+    renderPuzzle();
+  }
+  $("puzzleHint").onclick=()=>{$("puzzleFeedback").textContent=puzzleLevels[activePuzzle].hint;};
+  $("puzzleReset").onclick=()=>loadPuzzle(activePuzzle);
+  $("puzzleNext").onclick=()=>{if(activePuzzle<puzzleLevels.length-1&&puzzleDone.includes(activePuzzle))loadPuzzle(activePuzzle+1);};
+  loadPuzzle(0);
+
+  // Upload a personal profile picture (kept in this browser).
+  $("profilePhotoInput").addEventListener("change",event=>{
+    const file=event.target.files&&event.target.files[0];if(!file)return;
+    if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type)||file.size>1024*1024){$("photoMessage").textContent="Choose a PNG, JPG, WEBP or GIF image under 1 MB.";event.target.value="";return;}
+    const reader=new FileReader();
+    reader.onload=()=>{localStorage.setItem("cz_avatar_data",String(reader.result));updateAvatarDisplay();$("photoMessage").textContent="Profile picture saved on this device.";};
+    reader.readAsDataURL(file);
+  });
+
   $("saveUsername").onclick=async()=>{const n=$("changeUsername").value.trim();if(!/^[A-Za-z0-9_]{3,18}$/.test(n)){msg("Use 3–18 letters, numbers or underscores.");return;}applyUsername(n);await syncProfile();$("profileMessage").textContent="Username saved on this device and synced when online.";};
   function updateStats(){$("statWins").textContent=wins;$("statXP").textContent=xp;}updateStats();
 })();
