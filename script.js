@@ -109,8 +109,80 @@ function clickMain(sq) {
   async function declineInvite(){if(!pendingInvite)return;await supabase.from("cz_invites").update({status:"declined"}).eq("id",pendingInvite.id);$("inviteToast").hidden=true;pendingInvite=null;}
   async function acceptInvite(){if(!pendingInvite)return;const{data,error}=await supabase.rpc("cz_accept_invite",{invite_id:pendingInvite.id});if(error){msg("Could not accept: "+error.message);return;}$("inviteToast").hidden=true;pendingInvite=null;enterOnlineGame(data.game_id,data.room_code,data.player_color);}
   $("declineInvite").onclick=declineInvite;$("dismissInvite").onclick=()=>{$("inviteToast").hidden=true;};$("acceptInvite").onclick=acceptInvite;
-  async function enterOnlineGame(id,code,color){selected = null;
-legalTargets = [];roomId=id;onlineColor=color;mode="online";game.reset();flipped=color==="b";$("opponentName").textContent="Online opponent";$("opponentInfo").textContent="Room "+code;$("myBoardInfo").textContent=color==="w"?"White pieces":"Black pieces";$("leaveGame").hidden=false;const{data,error}=await supabase.from("cz_games").select("*").eq("id",id).single();if(!error&&data?.fen)game.load(data.fen);refreshBoard();if(gameChannel)supabase.removeChannel(gameChannel);gameChannel=supabase.channel("cz-game-"+id).on("postgres_changes",{event:"UPDATE",schema:"public",table:"cz_games",filter:"id=eq."+id},payload=>{const row=payload.new;if(row.fen&&row.fen!==game.fen()){game.load(row.fen);refreshBoard();}}).subscribe();$("onlineMessage").textContent="Connected to room "+code+".";msg("Game joined!");}
+  
+async function enterOnlineGame(id, code, color) {
+  selected = null;
+  legalTargets = [];
+  roomId = id;
+  mode = "online";
+
+  const { data, error } = await supabase
+    .from("cz_games")
+    .select("*")
+    .eq("id", id)
+    .single();
+
+  if (error || !data) {
+    msg("Could not load online game: " + (error?.message || "Game not found."));
+    return;
+  }
+
+  // Determine the player's colour from their actual Supabase ID.
+  if (data.white_id === user.id) {
+    onlineColor = "w";
+  } else if (data.black_id === user.id) {
+    onlineColor = "b";
+  } else {
+    msg("Your account is not a player in this game.");
+    return;
+  }
+
+  game.reset();
+  if (data.fen && !game.load(data.fen)) {
+    msg("The saved chess position could not be loaded.");
+    return;
+  }
+
+  flipped = onlineColor === "b";
+
+  $("opponentName").textContent = "Online opponent";
+  $("opponentInfo").textContent = "Room " + code;
+  $("myBoardInfo").textContent =
+    onlineColor === "w" ? "White pieces" : "Black pieces";
+  $("leaveGame").hidden = false;
+
+  refreshBoard();
+
+  if (gameChannel) {
+    supabase.removeChannel(gameChannel);
+  }
+
+  gameChannel = supabase
+    .channel("cz-game-" + id)
+    .on(
+      "postgres_changes",
+      {
+        event: "UPDATE",
+        schema: "public",
+        table: "cz_games",
+        filter: "id=eq." + id
+      },
+      payload => {
+        const row = payload.new;
+        if (row.fen && row.fen !== game.fen()) {
+          game.load(row.fen);
+          selected = null;
+          legalTargets = [];
+          refreshBoard();
+        }
+      }
+    )
+    .subscribe();
+
+  $("onlineMessage").textContent = "Connected to room " + code + ".";
+  msg("Online game ready. You are " +
+      (onlineColor === "w" ? "White" : "Black") + ".");
+}
 
   async function sendOnlineMove(){if(!supabase||!roomId)return;const{error}=await supabase.rpc("cz_save_move",{game_id:roomId,new_fen:game.fen(),new_pgn:game.pgn(),next_turn:game.turn()});if(error){msg("Move was not saved: "+error.message);game.undo();refreshBoard();}}
   $("joinRoom").onclick=async()=>{if(!supabase||!user){msg("Online connection is unavailable.");return;}const code=$("roomCodeInput").value.trim().toUpperCase();const{data,error}=await supabase.rpc("cz_join_room",{room_code:code});if(error){msg(error.message);return;}enterOnlineGame(data.game_id,code,data.player_color);};
