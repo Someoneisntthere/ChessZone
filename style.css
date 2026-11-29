@@ -1440,3 +1440,10 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
 .puzzle-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
 @media(max-width:850px) { .settings-layout,.puzzle-journey-layout { grid-template-columns:1fr; } }
 @media(max-width:480px) { .puzzle-path { gap:8px 6px; } .puzzle-node { grid-template-columns:34px 1fr; padding:7px; } .puzzle-node-number { width:30px; height:30px; } }
+
+/* Zig-zag level route for the puzzle journey */
+.puzzle-path { display:flex; flex-direction:column; gap:14px; position:relative; }
+.puzzle-path::before { content:""; position:absolute; top:24px; bottom:24px; left:50%; border-left:3px dashed #650018; }
+.puzzle-node { position:relative; z-index:1; width:82%; }
+.puzzle-node:nth-child(odd) { align-self:flex-start; margin-left:2%; }
+.puzzle-node:nth-child(even) { align-self:flex-end; margin-right:2%; transform:none; }
