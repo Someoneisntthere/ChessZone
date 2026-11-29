@@ -61,10 +61,7 @@ function clickMain(sq) {
   if (game.game_over()) return;
 
   // In online games, only allow the current player's pieces.
-  if (mode === "online" && onlineColor !== game.turn()) {
-    msg("Waiting for your opponent to move.");
-    return;
-  }
+
 
   const piece = game.get(sq);
 
