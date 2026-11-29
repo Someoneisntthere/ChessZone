@@ -56,13 +56,17 @@
   console.log("TURN CHECK:", {mode, onlineColor, gameTurn: game.turn()});
   console.log("ONLINE CHECK:", mode, onlineColor, game.turn());
   
+
 function clickMain(sq) {
-  console.log("ONLINE DEBUG:", {mode, onlineColor, turn: game.turn()});
   if (game.game_over()) return;
 
-  const piece = game.get(sq);
+  // In online games, only allow the current player's pieces.
+  if (mode === "online" && onlineColor !== game.turn()) {
+    msg("Waiting for your opponent to move.");
+    return;
+  }
 
-  
+  const piece = game.get(sq);
 
   if (selected && legalTargets.includes(sq)) {
     const move = game.move({
@@ -76,17 +80,24 @@ function clickMain(sq) {
 
     if (move) {
       refreshBoard();
+
       if (mode === "computer" && game.turn() === "b") {
         setTimeout(botMove, 350);
       }
-      if (mode === "online") sendOnlineMove();
+
+      if (mode === "online") {
+        sendOnlineMove();
+      }
       return;
     }
   }
 
   if (piece && piece.color === game.turn()) {
     selected = sq;
-    legalTargets = game.moves({ square: sq, verbose: true }).map(move => move.to);
+    legalTargets = game.moves({
+      square: sq,
+      verbose: true
+    }).map(move => move.to);
   } else {
     selected = null;
     legalTargets = [];
@@ -94,6 +105,7 @@ function clickMain(sq) {
 
   refreshBoard();
 }
+
 
  function startComputerGame(){mode="computer";game.reset();flipped=false;onlineColor=null;$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
   function startLocalGame(){mode="local";game.reset();flipped=false;onlineColor=null;$("opponentName").textContent="Local player";$("opponentInfo").textContent="Black pieces";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
