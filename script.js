@@ -62,10 +62,7 @@ function clickMain(sq) {
 
   const piece = game.get(sq);
 
-  if (mode === "online" && onlineColor !== game.turn()) {
-    msg("Waiting for your opponent to move.");
-    return;
-  }
+  
 
   if (selected && legalTargets.includes(sq)) {
     const move = game.move({
