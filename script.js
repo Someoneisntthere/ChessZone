@@ -175,6 +175,28 @@ async function enterOnlineGame(id, code, color) {
   gameChannel = supabase
     .channel("cz-game-" + id)
     .on(
+      "broadcast",
+      { event: "chess_move" },
+      ({ payload }) => {
+        if (!payload || payload.player_id === user.id || !payload.uci) return;
+        const uci = payload.uci;
+        const received = game.move({
+          from: uci.slice(0, 2),
+          to: uci.slice(2, 4),
+          promotion: uci[4] || "q"
+        });
+        if (!received) {
+          console.error("Rejected online move:", uci);
+          $("onlineMessage").textContent = "Received an invalid move. Please rejoin the game.";
+          return;
+        }
+        selected = null;
+        legalTargets = [];
+        refreshBoard();
+        $("onlineMessage").textContent = "Opponent played " + received.san + ". Your turn.";
+      }
+    )
+    .on(
       "postgres_changes",
       {
         event: "UPDATE",
@@ -192,7 +214,14 @@ async function enterOnlineGame(id, code, color) {
         }
       }
     )
-    .subscribe();
+    .subscribe(status => {
+      console.log("ChessZone game channel:", status);
+      if (status === "SUBSCRIBED") {
+        $("onlineMessage").textContent = "Connected to room " + code + ". Waiting for moves.";
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        $("onlineMessage").textContent = "Live move connection failed. Please rejoin the game.";
+      }
+    });
 
   $("onlineMessage").textContent = "Connected to room " + code + ".";
   msg("Online game ready. You are " +
@@ -201,36 +230,52 @@ async function enterOnlineGame(id, code, color) {
 
   
 async function sendOnlineMove() {
-  if (movePending) return;
-  if (!supabase || !roomId || !user) {
-    msg("Online connection is missing. Your move was not saved.");
+  if (!supabase || !roomId || !user || !gameChannel) {
+    msg("Online move connection is missing. Please rejoin the room.");
     game.undo();
     refreshBoard();
     return;
   }
 
-  movePending = true;
-  $("onlineMessage").textContent = "Saving move…";
+  const history = game.history({ verbose: true });
+  const lastMove = history[history.length - 1];
+  if (!lastMove) return;
+  const uci = lastMove.from + lastMove.to + (lastMove.promotion || "");
+
+  $("onlineMessage").textContent = "Sending " + lastMove.san + " to opponent…";
 
   try {
+    const sent = await gameChannel.send({
+      type: "broadcast",
+      event: "chess_move",
+      payload: {
+        player_id: user.id,
+        uci,
+        san: lastMove.san
+      }
+    });
+
+    if (sent !== "ok") {
+      throw new Error("Live move message was not accepted (" + sent + ").");
+    }
+
+    $("onlineMessage").textContent = "You played " + lastMove.san + ". Waiting for opponent.";
+
+    // Save the current position as a backup for reconnects. Live play uses the
+    // move message above, so the opponent does not have to wait for this RPC.
     const { error } = await supabase.rpc("cz_save_move", {
       game_id: roomId,
       new_fen: game.fen(),
       new_pgn: game.pgn(),
       next_turn: game.turn()
     });
-
-    if (error) throw error;
-
-    $("onlineMessage").textContent = "Move saved. Waiting for opponent.";
+    if (error) console.warn("Move was broadcast but backup save failed:", error.message);
   } catch (error) {
-    console.error("ChessZone could not save online move:", error);
-    msg("Move not saved: " + (error.message || "Unknown server error"));
+    console.error("ChessZone could not send online move:", error);
+    msg("Move could not be sent: " + (error.message || "Unknown error"));
+    $("onlineMessage").textContent = "Move could not be sent. Please rejoin the room.";
     game.undo();
     refreshBoard();
-    $("onlineMessage").textContent = "Move failed to save. Please try again.";
-  } finally {
-    movePending = false;
   }
 }
 
