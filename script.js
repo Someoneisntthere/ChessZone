@@ -38,7 +38,7 @@
   if(username){showApp();}else{$("usernameInput").focus();}
   function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",profile:"Your profile"})[page];}
   document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
-  function boardHTML(el, g, opts={}){if(!el||!g)return;el.innerHTML="";console.log("BOARD REDRAW:", opts.onSquare, "MODE:", mode);const files=flipped?["h","g","f","e","d","c","b","a"]:["a","b","c","d","e","f","g","h"];const ranks=flipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];for(let ri=0;ri<8;ri++)for(let fi=0;fi<8;fi++){const sq=files[fi]+ranks[ri],piece=g.get(sq),color=piece?piece.color:null;const div=document.createElement("button");div.type="button";div.className="square "+(((ri+fi)%2===0)?"light":"dark");div.dataset.square=sq;if (piece) {
+  function boardHTML(el, g, opts={}){if(!el||!g)return;el.innerHTML="";console.log("BOARD REDRAW:", opts.onSquare, "MODE:", mode);const boardFlipped=opts.flipped??flipped;const files=boardFlipped?["h","g","f","e","d","c","b","a"]:["a","b","c","d","e","f","g","h"];const ranks=boardFlipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];for(let ri=0;ri<8;ri++)for(let fi=0;fi<8;fi++){const sq=files[fi]+ranks[ri],piece=g.get(sq),color=piece?piece.color:null;const div=document.createElement("button");div.type="button";div.className="square "+(((ri+fi)%2===0)?"light":"dark");div.dataset.square=sq;if (piece) {
   const img = document.createElement("img");
   img.className = "chess-piece";
   img.src = "/ChessZone/pieces/chessnut/" + piece.color + piece.type.toUpperCase() + ".svg";
@@ -330,7 +330,7 @@ async function sendOnlineMove() {
   }
   function currentTrainerItem() { return trainerItems[trainerIndex] || trainerItems[0]; }
   function renderLesson() {
-    boardHTML($("lessonBoard"), trainerGame, {selected: trainerSelected, targets: trainerTargets, onSquare: trainerClick});
+    boardHTML($("lessonBoard"), trainerGame, {selected: trainerSelected, targets: trainerTargets, onSquare: trainerClick, flipped: trainerSide === "b"});
   }
   function playOpponentMoves() {
     const item = currentTrainerItem();
