@@ -32,18 +32,20 @@
   function setConnection(text,ok=false){$("connectionLabel").textContent=text;$("connectionLabel").style.color=ok?"#65d99b":"#aaa";}
   function initSupabase(){if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){setConnection("Offline mode");return;}supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);supabase.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;await syncProfile();}else{const{data:d,error}=await supabase.auth.signInAnonymously();if(error){console.warn(error);setConnection("Offline mode");return;}user=d.user;await syncProfile();}setConnection("Connected",true);subscribeInvites();}).catch(e=>{console.warn(e);setConnection("Offline mode");});}
   async function syncProfile(){
-    if(!supabase||!user||!username)return;
+    if(!supabase||!user||!username)return false;
     const profile={id:user.id,username,username_lower:username.toLowerCase(),updated_at:new Date().toISOString()};
     const avatarData=localStorage.getItem("cz_avatar_data");
     if(avatarData)profile.avatar_data=avatarData;
+    let avatarSynced=!avatarData;
     let{error}=await supabase.from("cz_profiles").upsert(profile,{onConflict:"id"});
     if(error&&profile.avatar_data&&/avatar_data|column/i.test(error.message)){
       delete profile.avatar_data;
       const retry=await supabase.from("cz_profiles").upsert(profile,{onConflict:"id"});
       error=retry.error;
-      if(!retry.error)console.warn("Profile picture sync needs the avatar_data database column. Run the ChessZone avatar setup SQL.");
-    }
+      if(!retry.error)console.warn("Profile picture sync needs the avatar_data database column. Run supabase-avatar-setup.sql in the Supabase SQL Editor.");
+    }else if(!error&&avatarData){avatarSynced=true;}
     if(error)console.warn("Profile sync:",error.message);
+    return !error&&avatarSynced;
   }
   function paintAvatar(id,data,fallback){
     const el=$(id);if(!el)return;
@@ -61,8 +63,9 @@
   if(username){showApp();}else{$("usernameInput").focus();}
   function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",puzzles:"Puzzle journey",settings:"Settings",profile:"Your profile"})[page];}
   document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
-  function boardHTML(el, g, opts={}){if(!el||!g)return;el.innerHTML="";el.dataset.theme=localStorage.getItem("cz_board_theme")||"crimson";el.dataset.pieceSet=localStorage.getItem("cz_piece_set")||"chessnut";const boardFlipped=opts.flipped??flipped;const files=boardFlipped?["h","g","f","e","d","c","b","a"]:["a","b","c","d","e","f","g","h"];const ranks=boardFlipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];for(let ri=0;ri<8;ri++)for(let fi=0;fi<8;fi++){const sq=files[fi]+ranks[ri],piece=g.get(sq),color=piece?piece.color:null;const div=document.createElement("button");div.type="button";div.className="square "+(((ri+fi)%2===0)?"light":"dark");div.dataset.square=sq;if (piece) {
-  const pieceSet = localStorage.getItem("cz_piece_set") || "chessnut";
+  function getPieceSet(){const saved=localStorage.getItem("cz_piece_set")||"chessnut";return ["chessnut","fantasy","spatial","celtic"].includes(saved)?saved:"chessnut";}
+  function boardHTML(el, g, opts={}){if(!el||!g)return;el.innerHTML="";el.dataset.theme=localStorage.getItem("cz_board_theme")||"crimson";el.dataset.pieceSet=getPieceSet();const boardFlipped=opts.flipped??flipped;const files=boardFlipped?["h","g","f","e","d","c","b","a"]:["a","b","c","d","e","f","g","h"];const ranks=boardFlipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];for(let ri=0;ri<8;ri++)for(let fi=0;fi<8;fi++){const sq=files[fi]+ranks[ri],piece=g.get(sq),color=piece?piece.color:null;const div=document.createElement("button");div.type="button";div.className="square "+(((ri+fi)%2===0)?"light":"dark");div.dataset.square=sq;if (piece) {
+  const pieceSet = getPieceSet();
   div.classList.add(piece.color === "w" ? "white-piece" : "black-piece");
   const img = document.createElement("img");
   img.className = "chess-piece";
@@ -497,7 +500,7 @@ async function sendOnlineMove() {
   // Board themes and piece previews.
   function applyDisplayPrefs(){
     const theme=localStorage.getItem("cz_board_theme")||"crimson";
-    const pieces=localStorage.getItem("cz_piece_set")||"chessnut";
+    const pieces=getPieceSet();
     if($("boardTheme"))$("boardTheme").value=theme;
     if($("pieceSet"))$("pieceSet").value=pieces;
     document.querySelectorAll(".chessboard").forEach(board=>{board.dataset.theme=theme;board.dataset.pieceSet=pieces;});
@@ -605,7 +608,7 @@ async function sendOnlineMove() {
         const data=canvas.toDataURL("image/jpeg",0.78);
         localStorage.setItem("cz_avatar_data",data);updateAvatarDisplay();
         $("photoMessage").textContent="Picture saved. Syncing it to your online profile…";
-        syncProfile().then(()=>$("photoMessage").textContent="Picture saved and synced to your ChessZone profile.");
+        syncProfile().then(synced=>$("photoMessage").textContent=synced?"Picture saved and synced to your online profile.":"Picture saved on this device. Run the avatar setup SQL in Supabase to share it online.");
       };
       image.onerror=()=>$("photoMessage").textContent="That image could not be opened.";
       image.src=String(reader.result);
