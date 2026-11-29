@@ -31,15 +31,29 @@
   function msg(text){const el=$("globalMessage");el.textContent=text;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),3000);}
   function setConnection(text,ok=false){$("connectionLabel").textContent=text;$("connectionLabel").style.color=ok?"#65d99b":"#aaa";}
   function initSupabase(){if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){setConnection("Offline mode");return;}supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);supabase.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;await syncProfile();}else{const{data:d,error}=await supabase.auth.signInAnonymously();if(error){console.warn(error);setConnection("Offline mode");return;}user=d.user;await syncProfile();}setConnection("Connected",true);subscribeInvites();}).catch(e=>{console.warn(e);setConnection("Offline mode");});}
-  async function syncProfile(){if(!supabase||!user||!username)return;const{error}=await supabase.from("cz_profiles").upsert({id:user.id,username,username_lower:username.toLowerCase(),updated_at:new Date().toISOString()},{onConflict:"id"});if(error)console.warn("Profile sync:",error.message);}
+  async function syncProfile(){
+    if(!supabase||!user||!username)return;
+    const profile={id:user.id,username,username_lower:username.toLowerCase(),updated_at:new Date().toISOString()};
+    const avatarData=localStorage.getItem("cz_avatar_data");
+    if(avatarData)profile.avatar_data=avatarData;
+    let{error}=await supabase.from("cz_profiles").upsert(profile,{onConflict:"id"});
+    if(error&&profile.avatar_data&&/avatar_data|column/i.test(error.message)){
+      delete profile.avatar_data;
+      const retry=await supabase.from("cz_profiles").upsert(profile,{onConflict:"id"});
+      error=retry.error;
+      if(!retry.error)console.warn("Profile picture sync needs the avatar_data database column. Run the ChessZone avatar setup SQL.");
+    }
+    if(error)console.warn("Profile sync:",error.message);
+  }
+  function paintAvatar(id,data,fallback){
+    const el=$(id);if(!el)return;
+    el.innerHTML="";
+    if(data){const img=document.createElement("img");img.src=data;img.alt="Profile picture";el.append(img);el.classList.add("has-photo");}
+    else{el.classList.remove("has-photo");el.textContent=fallback||"P";}
+  }
   function updateAvatarDisplay(){
     const saved=localStorage.getItem("cz_avatar_data");
-    ["avatar","topAvatar","profileAvatar","myBoardAvatar"].forEach(id=>{
-      const el=$(id);if(!el)return;
-      el.innerHTML="";
-      if(saved){const img=document.createElement("img");img.src=saved;img.alt="Profile picture";el.append(img);el.classList.add("has-photo");}
-      else{el.classList.remove("has-photo");el.textContent=(username||"P")[0].toUpperCase();}
-    });
+    ["avatar","topAvatar","profileAvatar","myBoardAvatar"].forEach(id=>paintAvatar(id,saved,(username||"P")[0].toUpperCase()));
   }
   function applyUsername(name){username=name;localStorage.setItem("cz_username",name);$("sideUsername").textContent=name;$("topUsername").textContent=name;$("myBoardName").textContent=name;$("profileUsername").textContent=name;$("changeUsername").value=name;updateAvatarDisplay();}
   function showApp(){ $("welcome").hidden=true;$("app").hidden=false;applyUsername(username);initSupabase();startComputerGame();}
@@ -50,20 +64,14 @@
   function boardHTML(el, g, opts={}){if(!el||!g)return;el.innerHTML="";el.dataset.theme=localStorage.getItem("cz_board_theme")||"crimson";el.dataset.pieceSet=localStorage.getItem("cz_piece_set")||"chessnut";const boardFlipped=opts.flipped??flipped;const files=boardFlipped?["h","g","f","e","d","c","b","a"]:["a","b","c","d","e","f","g","h"];const ranks=boardFlipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];for(let ri=0;ri<8;ri++)for(let fi=0;fi<8;fi++){const sq=files[fi]+ranks[ri],piece=g.get(sq),color=piece?piece.color:null;const div=document.createElement("button");div.type="button";div.className="square "+(((ri+fi)%2===0)?"light":"dark");div.dataset.square=sq;if (piece) {
   const pieceSet = localStorage.getItem("cz_piece_set") || "chessnut";
   div.classList.add(piece.color === "w" ? "white-piece" : "black-piece");
-  if (pieceSet === "classic") {
-    const glyphs = {w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},b:{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟︎"}};
-    const mark = document.createElement("span");
-    mark.className = "chess-piece-glyph";
-    mark.textContent = glyphs[piece.color][piece.type];
-    div.append(mark);
-  } else {
-    const img = document.createElement("img");
-    img.className = "chess-piece";
-    img.src = "pieces/chessnut/" + piece.color + piece.type.toUpperCase() + ".svg";
-    img.alt = piece.color === "w" ? "White piece" : "Black piece";
-    img.draggable = false;
-    div.append(img);
-  }
+  const img = document.createElement("img");
+  img.className = "chess-piece";
+  img.src = pieceSet === "chessnut"
+    ? "pieces/chessnut/" + piece.color + piece.type.toUpperCase() + ".svg"
+    : "pieces/" + pieceSet + "/" + piece.type + ".svg";
+  img.alt = (piece.color === "w" ? "White " : "Black ") + piece.type;
+  img.draggable = false;
+  div.append(img);
 }if(opts.selected===sq)div.classList.add("selected");if(opts.targets?.includes(sq))div.classList.add(piece?"capture":"legal");if(fi===0){const c=document.createElement("span");c.className="coord";c.textContent=ranks[ri];div.append(c);}div.onclick = function(e) {
   e.preventDefault();
   e.stopPropagation();
@@ -126,8 +134,8 @@ function clickMain(sq) {
 }
 
 
- function startComputerGame(){$("gameModeCard").hidden=false;mode="computer";game.reset();flipped=false;onlineColor=null;$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
-  function startLocalGame(){$("gameModeCard").hidden=false;mode="local";game.reset();flipped=false;onlineColor=null;$("opponentName").textContent="Local player";$("opponentInfo").textContent="Black pieces";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
+ function startComputerGame(){$("gameModeCard").hidden=false;mode="computer";game.reset();flipped=false;onlineColor=null;paintAvatar("opponentBoardAvatar",null,"♚");$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
+  function startLocalGame(){$("gameModeCard").hidden=false;mode="local";game.reset();flipped=false;onlineColor=null;paintAvatar("opponentBoardAvatar",null,"♚");$("opponentName").textContent="Local player";$("opponentInfo").textContent="Black pieces";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
   function botMove(){if(mode!=="computer"||game.turn()!=="b"||game.game_over())return;const moves=game.moves({verbose:true});if(!moves.length)return;const level=$("botLevel").value;let chosen=moves[Math.floor(Math.random()*moves.length)];if(level!=="Beginner"){const captures=moves.filter(m=>m.captured);if(captures.length)chosen=captures[Math.floor(Math.random()*captures.length)];}game.move(chosen);refreshBoard();}
   $("newGameBtn").onclick=()=>mode==="local"?startLocalGame():startComputerGame();$("startComputer").onclick=startComputerGame;$("startLocal").onclick=startLocalGame;$("flipBtn").onclick=()=>{flipped=!flipped;refreshBoard();};
   document.querySelectorAll(".mode-tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mode-tab").forEach(x=>x.classList.toggle("selected",x===b));mode=b.dataset.mode;["computer","local","online"].forEach(x=>$((x==="computer"?"computerControls":x==="local"?"localControls":"onlineControls")).hidden=x!==mode);if(mode==="computer")startComputerGame();if(mode==="local")startLocalGame();if(mode==="online"){$("opponentName").textContent="Online opponent";$("opponentInfo").textContent="Waiting for invitation or room";}});
@@ -177,9 +185,13 @@ async function enterOnlineGame(id, code, color) {
   $("opponentInfo").textContent = "Online match";
   $("gameModeCard").hidden = true;
   const opponentId = onlineColor === "w" ? data.black_id : data.white_id;
+  paintAvatar("opponentBoardAvatar",null,"♚");
   if (opponentId) {
-    const { data: opponentProfile } = await supabase.from("cz_profiles").select("username").eq("id", opponentId).maybeSingle();
+    let opponentProfileResult = await supabase.from("cz_profiles").select("username,avatar_data").eq("id", opponentId).maybeSingle();
+    if(opponentProfileResult.error)opponentProfileResult=await supabase.from("cz_profiles").select("username").eq("id", opponentId).maybeSingle();
+    const opponentProfile=opponentProfileResult.data;
     if (opponentProfile?.username) $("opponentName").textContent = opponentProfile.username;
+    if (opponentProfile?.avatar_data) paintAvatar("opponentBoardAvatar",opponentProfile.avatar_data,(opponentProfile.username||"O")[0].toUpperCase());
   }
   $("myBoardInfo").textContent =
     onlineColor === "w" ? "White pieces" : "Black pieces";
@@ -495,9 +507,7 @@ async function sendOnlineMove() {
       const sample=[["w","r"],["w","n"],["w","b"],["w","q"],["w","k"],["w","p"],["b","p"],["b","k"],["b","q"],["b","b"],["b","n"],["b","r"],["w","p"],["b","p"],["w","p"],["b","p"]];
       sample.forEach((p,i)=>{
         const cell=document.createElement("span");cell.className="preview-square "+(((Math.floor(i/4)+i%4)%2===0)?"light":"dark");
-        const glyphs={w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},b:{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟︎"}};
-        if(pieces==="classic"){cell.textContent=glyphs[p[0]][p[1]];cell.classList.add(p[0]==="w"?"white-piece":"black-piece");}
-        else{const img=document.createElement("img");img.src="pieces/chessnut/"+p[0]+p[1].toUpperCase()+".svg";img.alt="";img.className=p[0]==="w"?"preview-white":"preview-black";cell.append(img);}
+        const img=document.createElement("img");img.src=pieces==="chessnut"?"pieces/chessnut/"+p[0]+p[1].toUpperCase()+".svg":"pieces/"+pieces+"/"+p[1]+".svg";img.alt="";img.className=p[0]==="w"?"preview-white":"preview-black";cell.append(img);
         preview.append(cell);
       });
     }
@@ -580,12 +590,26 @@ async function sendOnlineMove() {
   $("puzzleNext").onclick=()=>{if(activePuzzle<puzzleLevels.length-1&&puzzleDone.includes(activePuzzle))loadPuzzle(activePuzzle+1);};
   loadPuzzle(0);
 
-  // Upload a personal profile picture (kept in this browser).
+  // Resize uploaded pictures before syncing them to the player's online profile.
   $("profilePhotoInput").addEventListener("change",event=>{
     const file=event.target.files&&event.target.files[0];if(!file)return;
     if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type)||file.size>1024*1024){$("photoMessage").textContent="Choose a PNG, JPG, WEBP or GIF image under 1 MB.";event.target.value="";return;}
     const reader=new FileReader();
-    reader.onload=()=>{localStorage.setItem("cz_avatar_data",String(reader.result));updateAvatarDisplay();$("photoMessage").textContent="Profile picture saved on this device.";};
+    reader.onload=()=>{
+      const image=new Image();
+      image.onload=()=>{
+        const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+        const scale=Math.min(1,256/Math.max(image.width,image.height));
+        canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+        ctx.drawImage(image,0,0,canvas.width,canvas.height);
+        const data=canvas.toDataURL("image/jpeg",0.78);
+        localStorage.setItem("cz_avatar_data",data);updateAvatarDisplay();
+        $("photoMessage").textContent="Picture saved. Syncing it to your online profile…";
+        syncProfile().then(()=>$("photoMessage").textContent="Picture saved and synced to your ChessZone profile.");
+      };
+      image.onerror=()=>$("photoMessage").textContent="That image could not be opened.";
+      image.src=String(reader.result);
+    };
     reader.readAsDataURL(file);
   });
 
