@@ -113,12 +113,12 @@ function clickMain(sq) {
 }
 
 
- function startComputerGame(){mode="computer";game.reset();flipped=false;onlineColor=null;$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
-  function startLocalGame(){mode="local";game.reset();flipped=false;onlineColor=null;$("opponentName").textContent="Local player";$("opponentInfo").textContent="Black pieces";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
+ function startComputerGame(){$("gameModeCard").hidden=false;mode="computer";game.reset();flipped=false;onlineColor=null;$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
+  function startLocalGame(){$("gameModeCard").hidden=false;mode="local";game.reset();flipped=false;onlineColor=null;$("opponentName").textContent="Local player";$("opponentInfo").textContent="Black pieces";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
   function botMove(){if(mode!=="computer"||game.turn()!=="b"||game.game_over())return;const moves=game.moves({verbose:true});if(!moves.length)return;const level=$("botLevel").value;let chosen=moves[Math.floor(Math.random()*moves.length)];if(level!=="Beginner"){const captures=moves.filter(m=>m.captured);if(captures.length)chosen=captures[Math.floor(Math.random()*captures.length)];}game.move(chosen);refreshBoard();}
   $("newGameBtn").onclick=()=>mode==="local"?startLocalGame():startComputerGame();$("startComputer").onclick=startComputerGame;$("startLocal").onclick=startLocalGame;$("undoBtn").onclick=()=>{game.undo();if(mode==="computer")game.undo();refreshBoard();};$("flipBtn").onclick=()=>{flipped=!flipped;refreshBoard();};
   document.querySelectorAll(".mode-tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mode-tab").forEach(x=>x.classList.toggle("selected",x===b));mode=b.dataset.mode;["computer","local","online"].forEach(x=>$((x==="computer"?"computerControls":x==="local"?"localControls":"onlineControls")).hidden=x!==mode);if(mode==="computer")startComputerGame();if(mode==="local")startLocalGame();if(mode==="online"){$("opponentName").textContent="Online opponent";$("opponentInfo").textContent="Waiting for invitation or room";}});
-  function subscribeInvites(){if(!supabase||!user)return;inviteChannel=supabase.channel("cz-invites-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"cz_invites",filter:"to_id=eq."+user.id},async payload=>{const inv=payload.new;if(inv.status!=="pending")return;const{data:profile}=await supabase.from("cz_profiles").select("username").eq("id",inv.from_id).maybeSingle();pendingInvite=inv;$("incomingName").textContent=profile?.username||"A friend";$("incomingColor").textContent="You will play "+(inv.to_color==="w"?"White":"Black");$("inviteToast").hidden=false;}).subscribe();}
+  function subscribeInvites(){if(!supabase||!user)return;inviteChannel=supabase.channel("cz-invites-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"cz_invites",filter:"to_id=eq."+user.id},async payload=>{const inv=payload.new;if(inv.status!=="pending")return;const{data:profile}=await supabase.from("cz_profiles").select("username").eq("id",inv.from_id).maybeSingle();pendingInvite=inv;$("incomingName").textContent=profile?.username||"A friend";$("incomingColor").textContent="You will play "+(inv.to_color==="w"?"White":"Black");$("inviteToast").hidden=false;}).on("postgres_changes",{event:"INSERT",schema:"public",table:"cz_games",filter:"white_id=eq."+user.id},payload=>{const g=payload.new;if(g?.id&&!roomId)enterOnlineGame(g.id,g.room_code||"Online game","w");}).on("postgres_changes",{event:"INSERT",schema:"public",table:"cz_games",filter:"black_id=eq."+user.id},payload=>{const g=payload.new;if(g?.id&&!roomId)enterOnlineGame(g.id,g.room_code||"Online game","b");}).subscribe();}
   async function sendInvite(){if(!supabase||!user){msg("Online invitations need a Supabase connection.");return;}const target=$("inviteUsername").value.trim();if(!target){msg("Enter your friend's username.");return;}const{data:friend,error:findErr}=await supabase.from("cz_profiles").select("id,username").eq("username_lower",target.toLowerCase()).maybeSingle();if(findErr||!friend){msg("We couldn't find that username. They need to open ChessZone first.");return;}if(friend.id===user.id){msg("You can't challenge yourself.");return;}const choice=$("inviteColor").value;const color=choice==="random"?(Math.random()<.5?"w":"b"):choice;const{error}=await supabase.from("cz_invites").insert({from_id:user.id,to_id:friend.id,from_color:color,to_color:color==="w"?"b":"w",status:"pending"});if(error){msg("Invite could not be sent: "+error.message);return;}msg("Challenge sent to "+friend.username+"!");}
   $("sendInvite").onclick=sendInvite;
   async function declineInvite(){if(!pendingInvite)return;await supabase.from("cz_invites").update({status:"declined"}).eq("id",pendingInvite.id);$("inviteToast").hidden=true;pendingInvite=null;}
@@ -161,10 +161,17 @@ async function enterOnlineGame(id, code, color) {
   flipped = onlineColor === "b";
 
   $("opponentName").textContent = "Online opponent";
-  $("opponentInfo").textContent = "Room " + code;
+  $("opponentInfo").textContent = "Online match";
+  $("gameModeCard").hidden = true;
+  const opponentId = onlineColor === "w" ? data.black_id : data.white_id;
+  if (opponentId) {
+    const { data: opponentProfile } = await supabase.from("cz_profiles").select("username").eq("id", opponentId).maybeSingle();
+    if (opponentProfile?.username) $("opponentName").textContent = opponentProfile.username;
+  }
   $("myBoardInfo").textContent =
     onlineColor === "w" ? "White pieces" : "Black pieces";
   $("leaveGame").hidden = false;
+  $("gameModeCard").hidden = true;
 
   refreshBoard();
 
@@ -279,8 +286,7 @@ async function sendOnlineMove() {
   }
 }
 
-  $("joinRoom").onclick=async()=>{if(!supabase||!user){msg("Online connection is unavailable.");return;}const code=$("roomCodeInput").value.trim().toUpperCase();const{data,error}=await supabase.rpc("cz_join_room",{room_code:code});if(error){msg(error.message);return;}enterOnlineGame(data.game_id,code,data.player_color);};
-  $("leaveGame").onclick=async()=>{if(gameChannel)supabase.removeChannel(gameChannel);gameChannel=null;roomId=null;onlineColor=null;startComputerGame();msg("You left the online game.");};
+  $("leaveGame").onclick=async()=>{if(gameChannel)supabase.removeChannel(gameChannel);gameChannel=null;roomId=null;onlineColor=null;$("gameModeCard").hidden=false;startComputerGame();msg("You left the online game.");};
   function renderOpeningTree(){const host=$("openingTree");host.innerHTML="";openings.forEach((group,gi)=>{const wrap=document.createElement("div");wrap.className="opening-group";const title=document.createElement("button");title.className="opening-main";title.innerHTML=`<span>${group.name}</span><span>＋</span>`;const list=document.createElement("div");list.className="variation-list";group.items.forEach((item,ii)=>{const b=document.createElement("button");b.className="variation";b.textContent=item.name+" · "+item.level;b.onclick=()=>loadLesson(gi,ii);list.append(b);});title.onclick=()=>list.hidden=!list.hidden;wrap.append(title,list);host.append(wrap);});}
   function loadLesson(gi,ii){currentLesson=gi;lessonIndex=0;const item=openings[gi].items[ii];$("lessonTitle").textContent=item.name;$("lessonSubtitle").textContent=openings[gi].name+" · "+item.level;$("lessonExplanation").textContent="Start the line, then use Next move to follow the variation.";lessonGame=new Chess();renderLesson();document.querySelectorAll(".variation").forEach(x=>x.classList.toggle("active",x.textContent.startsWith(item.name)));}
   function currentLessonItem(){return openings[currentLesson].items.find(x=>x.name===$("lessonTitle").textContent)||openings[0].items[0];}
