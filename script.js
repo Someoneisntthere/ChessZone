@@ -46,7 +46,7 @@
   function boardHTML(el, g, opts={}){if(!el||!g)return;el.innerHTML="";console.log("BOARD REDRAW:", opts.onSquare, "MODE:", mode);const files=flipped?["h","g","f","e","d","c","b","a"]:["a","b","c","d","e","f","g","h"];const ranks=flipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];for(let ri=0;ri<8;ri++)for(let fi=0;fi<8;fi++){const sq=files[fi]+ranks[ri],piece=g.get(sq),color=piece?piece.color:null;const div=document.createElement("button");div.type="button";div.className="square "+(((ri+fi)%2===0)?"light":"dark");div.dataset.square=sq;if (piece) {
   const img = document.createElement("img");
   img.className = "chess-piece";
-  img.src = "pieces/chessnut/" + piece.color + piece.type.toUpperCase() + ".svg";
+  img.src = "/ChessZone/pieces/chessnut/" + piece.color + piece.type.toUpperCase() + ".svg";
   img.alt = piece.color === "w" ? "White piece" : "Black piece";
   img.draggable = false;
   div.append(img);
