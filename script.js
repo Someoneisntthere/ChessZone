@@ -4,7 +4,7 @@
   const SUPABASE_URL = "https://lltjxmtmnhggbcjgjomt.supabase.co";
   const SUPABASE_KEY = "sb_publishable_ANnW5ZEzuPm0TQQS0fR_zQ_Nwp1wa8f";
   const $ = id => document.getElementById(id);
-  let supabase = null, user = null, username = localStorage.getItem("cz_username") || "";
+  let supabase = null, user = null, username = localStorage.getItem("cz_username") || "", movePending = false;
   let game = new Chess(), mode = "computer", selected = null, legalTargets = [], flipped = false, roomId = null, gameChannel = null, inviteChannel = null, pendingInvite = null, onlineColor = null;
   let puzzleIndex = 0, puzzleScore = Number(localStorage.getItem("cz_puzzles") || 0), puzzleGame = null, puzzleSelected = null, lessonIndex = 0, lessonGame = null, currentLesson = 0;
   let wins = Number(localStorage.getItem("cz_wins") || 0), xp = Number(localStorage.getItem("cz_xp") || 0);
@@ -66,6 +66,11 @@
 
 function clickMain(sq) {
   if (game.game_over()) return;
+  if (mode === "online") {
+    if (!roomId) { msg("You are not connected to an online game."); return; }
+    if (movePending) { msg("Saving your move. Please wait."); return; }
+    if (onlineColor !== game.turn()) { msg("Waiting for your opponent to move."); return; }
+  }
 
   const piece = game.get(sq);
 
@@ -196,32 +201,36 @@ async function enterOnlineGame(id, code, color) {
 
   
 async function sendOnlineMove() {
-  console.log("SENDING ONLINE MOVE", {
-    roomId,
-    user: user?.id,
-    color: onlineColor,
-    fen: game.fen(),
-    turn: game.turn()
-  });
-
-  if (!supabase || !roomId) {
-    console.error("Missing Supabase connection or room ID");
+  if (movePending) return;
+  if (!supabase || !roomId || !user) {
+    msg("Online connection is missing. Your move was not saved.");
+    game.undo();
+    refreshBoard();
     return;
   }
 
-  const { data, error } = await supabase.rpc("cz_save_move", {
-    game_id: roomId,
-    new_fen: game.fen(),
-    new_pgn: game.pgn(),
-    next_turn: game.turn()
-  });
+  movePending = true;
+  $("onlineMessage").textContent = "Saving move…";
 
-  console.log("SUPABASE MOVE RESULT", { data, error });
+  try {
+    const { error } = await supabase.rpc("cz_save_move", {
+      game_id: roomId,
+      new_fen: game.fen(),
+      new_pgn: game.pgn(),
+      next_turn: game.turn()
+    });
 
-  if (error) {
-    msg("Move was not saved: " + error.message);
+    if (error) throw error;
+
+    $("onlineMessage").textContent = "Move saved. Waiting for opponent.";
+  } catch (error) {
+    console.error("ChessZone could not save online move:", error);
+    msg("Move not saved: " + (error.message || "Unknown server error"));
     game.undo();
     refreshBoard();
+    $("onlineMessage").textContent = "Move failed to save. Please try again.";
+  } finally {
+    movePending = false;
   }
 }
 
