@@ -113,8 +113,8 @@ function clickMain(sq) {
 }
 
 
- function startComputerGame(){$("gameModeCard").hidden=false;mode="computer";game.reset();flipped=false;onlineColor=null;$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
-  function startLocalGame(){$("gameModeCard").hidden=false;mode="local";game.reset();flipped=false;onlineColor=null;$("opponentName").textContent="Local player";$("opponentInfo").textContent="Black pieces";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
+ function startComputerGame(){$("gameModeCard").hidden=false;$("undoBtn").hidden=false;mode="computer";game.reset();flipped=false;onlineColor=null;$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
+  function startLocalGame(){$("gameModeCard").hidden=false;$("undoBtn").hidden=false;mode="local";game.reset();flipped=false;onlineColor=null;$("opponentName").textContent="Local player";$("opponentInfo").textContent="Black pieces";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
   function botMove(){if(mode!=="computer"||game.turn()!=="b"||game.game_over())return;const moves=game.moves({verbose:true});if(!moves.length)return;const level=$("botLevel").value;let chosen=moves[Math.floor(Math.random()*moves.length)];if(level!=="Beginner"){const captures=moves.filter(m=>m.captured);if(captures.length)chosen=captures[Math.floor(Math.random()*captures.length)];}game.move(chosen);refreshBoard();}
   $("newGameBtn").onclick=()=>mode==="local"?startLocalGame():startComputerGame();$("startComputer").onclick=startComputerGame;$("startLocal").onclick=startLocalGame;$("undoBtn").onclick=()=>{game.undo();if(mode==="computer")game.undo();refreshBoard();};$("flipBtn").onclick=()=>{flipped=!flipped;refreshBoard();};
   document.querySelectorAll(".mode-tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mode-tab").forEach(x=>x.classList.toggle("selected",x===b));mode=b.dataset.mode;["computer","local","online"].forEach(x=>$((x==="computer"?"computerControls":x==="local"?"localControls":"onlineControls")).hidden=x!==mode);if(mode==="computer")startComputerGame();if(mode==="local")startLocalGame();if(mode==="online"){$("opponentName").textContent="Online opponent";$("opponentInfo").textContent="Waiting for invitation or room";}});
@@ -172,6 +172,7 @@ async function enterOnlineGame(id, code, color) {
     onlineColor === "w" ? "White pieces" : "Black pieces";
   $("leaveGame").hidden = false;
   $("gameModeCard").hidden = true;
+  $("undoBtn").hidden = true;
 
   refreshBoard();
 
