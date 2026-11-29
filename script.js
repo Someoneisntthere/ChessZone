@@ -83,8 +83,9 @@ function clickMain(sq) {
       }
 
       if (mode === "online") {
-        sendOnlineMove();
-      }
+  msg("ONLINE MOVE FUNCTION CALLED");
+  sendOnlineMove();
+}
       return;
     }
   }
