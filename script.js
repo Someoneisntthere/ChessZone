@@ -625,6 +625,77 @@ async function sendOnlineMove() {
     ]]
   ];
   const courseLessons=courseChapters.flatMap((chapter,chapterIndex)=>chapter[1].map((lesson,lessonIndex)=>({chapter:chapter[0],chapterIndex,title:lesson[0],text:lesson[1],number:chapterIndex*10+lessonIndex})));
+  const courseStartFen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+  const courseExercises=[
+    {type:"select",title:"Know your king",prompt:"Tap your king on e1. The king is the piece you must protect.",hint:"Find the white king on the back rank, between the queen and bishop.",targets:["e1"],success:"Correct. The king is the most important piece: losing it means checkmate."},
+    {type:"select",title:"The queen is worth 9",prompt:"Tap your queen on d1. A queen is worth about 9 points.",hint:"The queen starts on her own colour: d1 for White.",targets:["d1"],success:"Correct. The queen is worth about 9 points because it combines rook and bishop movement."},
+    {type:"select",title:"Rooks are worth 5",prompt:"Tap either white rook. Each rook is worth about 5 points.",hint:"The rooks start in the two corners of the back rank.",targets:["a1","h1"],success:"Correct. A rook is worth about 5 points and is strongest on open files."},
+    {type:"select",title:"Bishops are worth 3",prompt:"Tap either white bishop. A bishop is worth about 3 points.",hint:"The bishops stand next to the knights.",targets:["c1","f1"],success:"Correct. A bishop is worth about 3 points and moves diagonally."},
+    {type:"select",title:"Knights are worth 3",prompt:"Tap either white knight. A knight is worth about 3 points.",hint:"Knights start beside the rooks.",targets:["b1","g1"],success:"Correct. A knight is worth about 3 points and moves in an L shape."},
+    {type:"select",title:"Pawns are worth 1",prompt:"Tap a white pawn. A pawn is worth about 1 point.",hint:"Choose one of the eight pieces in front of the back rank.",targets:["a2","b2","c2","d2","e2","f2","g2","h2"],success:"Correct. A pawn is worth about 1 point, but can promote if it reaches the last rank."},
+    {type:"move",title:"Control the centre",prompt:"Move a white centre pawn two squares: e2 to e4 or d2 to d4. Central squares help your pieces become active.",hint:"The two central pawns are on the d-file and e-file.",fen:courseStartFen,moves:["e2e4","d2d4"],success:"Well played. A central pawn move fights for space and opens lines for your pieces."},
+    {type:"move",title:"Develop a knight",prompt:"Move a knight toward the centre: g1 to f3 or b1 to c3.",hint:"Knights move in an L shape. Aim toward the four central squares.",fen:courseStartFen,moves:["g1f3","b1c3"],success:"Good development. A central knight controls more useful squares than one sitting on the edge."},
+    {type:"move",title:"Develop your bishop",prompt:"First open a diagonal, then move your f1 bishop to c4. Play e2-e4, then Bf1-c4.",hint:"The pawn in front of the bishop must move before the bishop can leave.",fen:courseStartFen,moves:["e2e4","f1c4"],success:"Correct. You opened the diagonal and developed the bishop to an active square."},
+    {type:"move",title:"Castle to safety",prompt:"Castle kingside or queenside. The king must move two squares toward its rook.",hint:"Both sides are clear and castling rights are available in this practice position.",fen:"r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",moves:["e1g1","e1c1"],success:"Nice. Castling moves your king toward safety and brings a rook toward the centre."},
+    {type:"move",title:"Capture the loose queen",prompt:"Use your rook to capture the undefended black queen on d8.",hint:"The d-file is open between your rook and the queen.",fen:"3q3k/8/8/8/8/8/8/3RK2R w - - 0 1",moves:["d1d8"],success:"You won the queen. Always scan for valuable pieces that are left undefended."},
+    {type:"move",title:"Promote a pawn",prompt:"Advance the a7 pawn to a8 and promote it to a queen.",hint:"A pawn reaching the final rank can become a queen, rook, bishop or knight.",fen:"4k3/P7/8/8/8/8/8/4K3 w - - 0 1",moves:["a7a8q"],success:"Excellent. Promotion turns a pawn into a powerful piece, usually a queen."}
+  ];
+  let courseGame=new Chess(),courseExercise=null,courseSelected=null,courseTargets=[],courseExerciseStep=0,courseExerciseSolved=false;
+  function renderCourseBoard(){
+    boardHTML($("courseBoard"),courseGame,{selected:courseSelected,targets:courseTargets,onSquare:courseBoardClick,onDrag:courseBoardDrag});
+  }
+  function showCourseExercise(index){
+    courseExercise=courseExercises[index%courseExercises.length];courseGame=new Chess(courseExercise.fen||courseStartFen);
+    courseSelected=null;courseTargets=[];courseExerciseStep=0;courseExerciseSolved=false;
+    $("courseTaskTitle").textContent=courseExercise.title;$("courseTaskType").textContent=courseExercise.type==="select"?"FIND THE PIECE":"MAKE THE MOVE";
+    $("courseTaskPrompt").textContent=courseExercise.prompt;
+    $("courseTaskHint").onclick=()=>{$("courseTaskPrompt").textContent=courseExercise.hint;};
+    $("courseTaskReset").onclick=()=>showCourseExercise(courseActive);
+    renderCourseBoard();
+  }
+  function finishCourseExercise(){
+    courseExerciseSolved=true;courseSelected=null;courseTargets=[];
+    $("courseTaskPrompt").textContent=courseExercise.success;
+    $("courseCompleteButton").disabled=courseDone.includes(courseActive);
+    $("courseCompleteButton").textContent=courseDone.includes(courseActive)?"Lesson completed":"Complete lesson";
+    $("courseFeedback").textContent="Board task complete. Finish the lesson to unlock the next one.";
+    renderCourseBoard();
+  }
+  function courseBoardClick(square){
+    if(courseExerciseSolved)return;
+    const piece=courseGame.get(square);
+    if(courseExercise.type==="select"){
+      if(courseExercise.targets.includes(square)){finishCourseExercise();}
+      else $("courseTaskPrompt").textContent="Not that piece. Try again. "+courseExercise.prompt;
+      return;
+    }
+    if(courseSelected&&courseTargets.includes(square)){
+      const from=courseSelected,uci=from+square+(courseExercise.moves[courseExerciseStep].slice(4)||"");
+      const expected=courseExercise.moves[courseExerciseStep];
+      const move=courseGame.move({from,to:square,promotion:expected.slice(4)||"q"});
+      courseSelected=null;courseTargets=[];
+      if(move&&uci===expected){
+        courseExerciseStep++;
+        if(courseExerciseStep>=courseExercise.moves.length)finishCourseExercise();
+        else{$("courseTaskPrompt").textContent="Good. Now complete the next move in the instruction.";renderCourseBoard();}
+      }else{
+        if(move)courseGame.undo();
+        $("courseTaskPrompt").textContent="That move is legal, but it does not complete this exercise. Try again.";
+        renderCourseBoard();
+      }
+      return;
+    }
+    if(piece&&piece.color===courseGame.turn()){
+      courseSelected=square;courseTargets=courseGame.moves({square,verbose:true}).map(m=>m.to);
+    }else{courseSelected=null;courseTargets=[];}
+    renderCourseBoard();
+  }
+  function courseBoardDrag(from,to){
+    if(courseExerciseSolved)return;
+    courseSelected=from;
+    courseBoardClick(to);
+  }
+
   let courseDone=[];
   try{courseDone=JSON.parse(localStorage.getItem("cz_course_done")||"[]");if(!Array.isArray(courseDone))courseDone=[];}catch(_){courseDone=[];}
   let courseActive=courseDone.length?Math.min(99,Math.max(...courseDone)+1):0;
@@ -646,13 +717,14 @@ async function sendOnlineMove() {
     $("courseStage").textContent="LESSON "+(index+1)+" OF 100";
     $("courseLessonTitle").textContent=lesson.title;$("courseChapter").textContent="Chapter "+(lesson.chapterIndex+1)+" · "+lesson.chapter;
     $("courseLessonText").textContent=lesson.text;
-    $("courseCompleteButton").textContent=courseDone.includes(index)?"Lesson completed":index===99?"Complete course":"Mark lesson complete";
-    $("courseCompleteButton").disabled=courseDone.includes(index);
-    $("courseFeedback").textContent=courseDone.includes(index)?"Completed. You can revisit this lesson any time.":"Read the lesson, then mark it complete to unlock the next level.";
+    $("courseCompleteButton").textContent=courseDone.includes(index)?"Lesson completed":"Complete the board task first";
+    $("courseCompleteButton").disabled=true;
+    $("courseFeedback").textContent=courseDone.includes(index)?"Completed. You can revisit this lesson and replay its board task.":"Complete the interactive board task to unlock the next lesson.";
+    showCourseExercise(index);
     renderCoursePath();
   }
   $("courseCompleteButton").onclick=()=>{
-    if(courseDone.includes(courseActive))return;
+    if(courseDone.includes(courseActive)||!courseExerciseSolved)return;
     courseDone.push(courseActive);courseDone=[...new Set(courseDone)].sort((a,b)=>a-b);
     localStorage.setItem("cz_course_done",JSON.stringify(courseDone));
     $("courseFeedback").textContent="Lesson saved. The next level is now unlocked.";
