@@ -910,7 +910,7 @@ async function sendOnlineMove() {
     const remote=await response.json();
     let position;
     if(remote.positionFen)position=new Chess(remote.positionFen);
-    else{position=new Chess(remote.fen);if(!position.move(uciToMove(remote.initialMove)))throw new Error("Puzzle setup move was invalid");}
+    else{position=new Chess(remote.fen);const setupMove=uciToMove(remote.initialMove);if(!position.move({...setupMove,promotion:setupMove.promotion||"q"}))throw new Error("Puzzle setup move was invalid");}
     const answerResponse=await fetch(PUZZLE_API+"/puzzles/"+encodeURIComponent(remote.id)+"/solution");
     if(!answerResponse.ok)throw new Error("Could not load puzzle solution");
     const answer=await answerResponse.json();
@@ -972,7 +972,7 @@ async function sendOnlineMove() {
         puzzlePly++;
         if(puzzlePly<puzzleSolution.length){
           const reply=uciToMove(puzzleSolution[puzzlePly]);
-          if(reply){const played=puzzleGame.move(reply);if(played)puzzlePly++;}
+          if(reply){const played=puzzleGame.move({...reply,promotion:reply.promotion||"q"});if(played)puzzlePly++;}
         }
         if(puzzlePly>=puzzleSolution.length)completePuzzle();
         else{$("puzzleFeedback").textContent="Good move. Find the next move in the combination.";renderPuzzle();}
