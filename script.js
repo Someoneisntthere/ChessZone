@@ -610,6 +610,18 @@ async function sendOnlineMove() {
       ["Practise basic mates","Know how to checkmate with king and queen, king and rook, and two rooks against a lone king."],
       ["Stay focused after blunders","After a mistake, look for the best practical defence. Do not give up material without checking the position."],
       ["Make a training plan","Mix tactics, game review, endgames and serious games. Short, regular practice is more effective than occasional cramming."]
+    ]],
+    ["Advanced plans",[
+      ["Prophylaxis","Prophylaxis means preventing your opponent's plan before it becomes dangerous. Ask what they want to do next."],
+      ["The initiative","The initiative belongs to the player making threats and forcing replies. Use it to improve your pieces and keep pressure."],
+      ["Piece coordination","Pieces are strongest when they support one another. Coordinate attacks on the same target instead of acting alone."],
+      ["Colour complexes","A colour complex is a group of light or dark squares that become weak. Trade the opponent's bishop that guards those squares."],
+      ["Exchange sacrifice","An exchange sacrifice gives a rook for a minor piece to gain activity, a strong attack or lasting positional control."],
+      ["Opposite-coloured bishops","Opposite-coloured bishops can increase drawing chances in endings, but they can make attacks on the king more dangerous."],
+      ["Good exchanges","An exchange is good when the resulting position improves your pawn structure, removes a key defender or favours your pieces."],
+      ["Blockade","A blockade places a piece in front of an enemy passed pawn so it cannot advance. Knights are often excellent blockaders."],
+      ["Transformation of the position","A strong player changes plans when the pawn structure or piece placement changes. Re-evaluate after every major exchange."],
+      ["Choose a practical plan","Combine king safety, material, activity, pawn structure and the clock. Pick a plan you can explain and calculate."]
     ]]
   ];
   const courseLessons=courseChapters.flatMap((chapter,chapterIndex)=>chapter[1].map((lesson,lessonIndex)=>({chapter:chapter[0],chapterIndex,title:lesson[0],text:lesson[1],number:chapterIndex*10+lessonIndex})));
