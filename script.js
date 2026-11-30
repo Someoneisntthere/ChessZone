@@ -888,7 +888,7 @@ async function sendOnlineMove() {
   }
   function uciToMove(uci){
     if(!uci||uci.length<4)return null;
-    return {from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"};
+    return {from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||""};
   }
   async function fetchRemotePuzzle(index){
     const rating=puzzleRatingForLevel(index);
@@ -953,7 +953,7 @@ async function sendOnlineMove() {
     if(puzzleSelected&&puzzleTargets.includes(square)){
       const from=puzzleSelected,expected=puzzleSolution[puzzlePly],expectedMove=uciToMove(expected);
       const promotion=expectedMove?.promotion||"q";
-      const move=puzzleGame.move({from,to:square,promotion});
+      const move=puzzleGame.move({from,to:square,promotion:promotion||"q"});
       puzzleSelected=null;puzzleTargets=[];
       if(move&&expectedMove&&from===expectedMove.from&&square===expectedMove.to&&(expectedMove.promotion?move.promotion===expectedMove.promotion:true)){
         puzzlePly++;
