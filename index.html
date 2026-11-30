@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ChessZone — Play. Learn. Improve.</title>
-  <link rel="stylesheet" href="style.css?v=20261130timers3">
+  <link rel="stylesheet" href="style.css?v=20261130friends4">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -90,8 +90,16 @@
                 <button class="primary wide" id="startLocal">Start local game</button>
               </div>
               <div id="onlineControls" class="mode-content" hidden>
-                <label for="inviteUsername">Challenge a friend by username</label>
-                <input id="inviteUsername" placeholder="Friend's username">
+                <label for="inviteUsername">Challenge a friend</label>
+                <div class="friend-challenge-row">
+                  <input id="inviteUsername" placeholder="Friend's username" autocomplete="off">
+                  <select id="friendSelect" aria-label="Choose from friends"><option value="">Friends list</option></select>
+                </div>
+                <div class="friends-manage-row">
+                  <input id="addFriendUsername" placeholder="Add friend by username" autocomplete="off">
+                  <button class="secondary" id="addFriendButton" type="button">Add friend</button>
+                </div>
+                <div class="friends-footer"><span id="friendsMessage" class="tiny muted">Add friends to challenge them quickly.</span><button class="text-button" id="removeFriendButton" type="button" disabled>Remove selected</button></div>
                 <label for="inviteColor">Your colour</label>
                 <select id="inviteColor"><option value="w">White</option><option value="b">Black</option><option value="random">Random</option></select>
                 <button class="primary wide" id="sendInvite">Send challenge</button>
@@ -219,6 +227,6 @@
     <div class="toast-actions"><button class="secondary" id="declineInvite">Decline</button><button class="primary" id="acceptInvite">Accept</button></div>
   </div>
   <div id="globalMessage" class="global-message" role="status"></div>
-  <script src="script.js?v=20261130timers3"></script>
+  <script src="script.js?v=20261130friends4"></script>
 </body>
 </html>
