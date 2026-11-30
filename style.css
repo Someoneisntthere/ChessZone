@@ -1506,3 +1506,39 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
   color: white;
   padding: 12px;
 }
+
+
+/* Board sizing, readable coordinates, and clearer white pieces */
+.board-column .chessboard {
+  width: min(100%, 68vh, 680px);
+  max-width: 100%;
+  margin-inline: auto;
+}
+.square .coord-file {
+  position: absolute;
+  right: 4px;
+  bottom: 3px;
+  z-index: 2;
+  font: 800 10px 'DM Sans', sans-serif;
+  line-height: 1;
+  opacity: .82;
+  color: #f0d7dc;
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+}
+.square.white-piece .chess-piece {
+  filter: brightness(0) invert(1) drop-shadow(0 1px 2px #000);
+}
+@media (max-width: 850px) {
+  .board-column .chessboard {
+    width: min(100%, 88vw, 66vh);
+  }
+}
+@media (max-width: 480px) {
+  .board-column .chessboard {
+    width: min(100%, 94vw, 58vh);
+    border-width: 3px;
+  }
+  .square .coord { left: 3px; top: 2px; font-size: 8px; }
+  .square .coord-file { right: 3px; bottom: 2px; font-size: 8px; }
+}
