@@ -556,6 +556,7 @@ async function sendOnlineMove() {
       ["Threats","Look for direct threats such as mate, a queen attack or a passed pawn. A threat can force the opponent to respond."],
       ["Candidate moves","Choose two or three plausible moves before calculating. This keeps your thinking organised and reduces random guessing."],
       ["Calculate forcing lines","Follow checks, captures and direct threats until the position becomes quiet. Do not stop at the first attractive move."],
+      ["Check the whole line","At the end of each variation, make sure every piece is safe and the final position still meets your goal."],
       ["Assume the best defence","Your opponent will usually choose the strongest reply. Test your idea against their best defence, not the move you hope for."],
       ["Compare the final positions","After a line ends, compare king safety, material, piece activity and pawn structure before choosing."],
       ["Avoid hope chess","Do not make a move just because you expect an opponent to miss an obvious reply. Check what happens if they find it."],
