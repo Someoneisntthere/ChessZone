@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ChessZone — Play. Learn. Improve.</title>
-  <link rel="stylesheet" href="style.css?v=20261130board2">
+  <link rel="stylesheet" href="style.css?v=20261130timers3">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -62,6 +62,7 @@
         <div class="play-layout">
           <div class="board-column">
             <div class="player-strip"><div class="avatar" id="opponentBoardAvatar">♚</div><div><strong id="opponentName">ChessZone Bot</strong><small id="opponentInfo">Computer opponent</small></div><span class="turn-pill" id="opponentTurn">BLACK</span></div>
+            <div class="clock-bar"><div class="clock-box"><small id="opponentClockLabel">BLACK</small><strong id="opponentClock">∞</strong></div><div class="clock-box"><small id="myClockLabel">WHITE</small><strong id="myClock">∞</strong></div></div>
             <div id="chessboard" class="chessboard" aria-label="Chess board"></div>
             <div id="gameResultOverlay" class="game-result-overlay" hidden><strong id="gameResultTitle">Game over</strong><span id="gameResultText"></span></div><div id="matchIntro" class="match-intro" hidden><strong id="matchIntroTitle"></strong><span>ONLINE MATCH</span></div>
             <div class="player-strip bottom-player"><div class="avatar red-avatar" id="myBoardAvatar">♔</div><div><strong id="myBoardName">Player</strong><small id="myBoardInfo">White pieces</small></div><span class="turn-pill red-pill" id="myTurn">WHITE</span></div>
@@ -72,6 +73,8 @@
           <aside class="side-panel">
             <div class="panel-card" id="gameModeCard">
               <div class="panel-heading"><div><p class="eyebrow">GAME MODE</p><h3>Choose how to play</h3></div></div>
+              <div class="time-control-row"><label for="timeControl">Time control</label><select id="timeControl"><option value="0">Unlimited</option><option value="60">1 minute • Bullet</option><option value="180">3 minutes • Blitz</option><option value="300">5 minutes • Blitz</option><option value="600">10 minutes • Rapid</option><option value="900">15 minutes • Rapid</option></select></div>
+              <p class="rating-line">Your computer-game rating: <strong id="eloRating">500</strong></p>
               <div class="mode-tabs">
                 <button class="mode-tab selected" data-mode="computer">Computer</button>
                 <button class="mode-tab" data-mode="local">Same device</button>
@@ -216,6 +219,6 @@
     <div class="toast-actions"><button class="secondary" id="declineInvite">Decline</button><button class="primary" id="acceptInvite">Accept</button></div>
   </div>
   <div id="globalMessage" class="global-message" role="status"></div>
-  <script src="script.js?v=20261130board2"></script>
+  <script src="script.js?v=20261130timers3"></script>
 </body>
 </html>
