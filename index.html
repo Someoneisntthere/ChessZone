@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ChessZone — Play. Learn. Improve.</title>
-  <link rel="stylesheet" href="style.css?v=20261129gameplay1">
+  <link rel="stylesheet" href="style.css?v=20261130accounts1">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -21,6 +21,15 @@
         <button class="primary wide" type="submit">ENTER CHESSZONE</button>
       </form>
       <p class="tiny muted">Use 3–18 letters, numbers or underscores.</p>
+      <div class="welcome-login-divider"><span>OR SIGN IN TO AN EXISTING ACCOUNT</span></div>
+      <form id="signInForm">
+        <label for="loginEmail">Email</label>
+        <input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Your password" required>
+        <button class="secondary wide" type="submit" id="signInButton">SIGN IN</button>
+        <p class="tiny muted" id="signInMessage" role="status">Sign in on a new device with the email and password you saved in your profile.</p>
+      </form>
     </div>
   </div>
 
@@ -181,7 +190,20 @@
       <section id="page-profile" class="page">
         <div class="section-intro"><p class="eyebrow">YOUR CHESSZONE</p><h2>Your profile</h2><p class="muted">Your username and progress.</p></div>
         <div class="profile-grid">
-          <div class="panel-card profile-card"><div class="avatar large-avatar" id="profileAvatar">P</div><h3 id="profileUsername">Player</h3><p class="muted">ChessZone player</p><label for="profilePhotoInput">Custom profile picture</label><input id="profilePhotoInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><p class="tiny muted" id="photoMessage">Choose an image up to 1 MB. It will sync to your online ChessZone profile.</p><label for="changeUsername">Change username</label><input id="changeUsername" maxlength="18"><button class="primary" id="saveUsername">Save username</button><p class="tiny muted" id="profileMessage"></p></div>
+          <div class="panel-card profile-card"><div class="avatar large-avatar" id="profileAvatar">P</div><h3 id="profileUsername">Player</h3><p class="muted">ChessZone player</p><label for="profilePhotoInput">Custom profile picture</label><input id="profilePhotoInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><p class="tiny muted" id="photoMessage">Choose an image up to 1 MB. It will sync to your online ChessZone profile.</p><label for="changeUsername">Change username</label><input id="changeUsername" maxlength="18"><button class="primary" id="saveUsername">Save username</button><p class="tiny muted" id="profileMessage"></p>
+            <div class="account-security">
+              <p class="eyebrow">ACCOUNT SECURITY</p>
+              <h3>Secure your account</h3>
+              <p class="tiny muted">Add an email and password so you can sign in to ChessZone on another device. Your password is managed securely by Supabase.</p>
+              <form id="secureAccountForm">
+                <label for="accountEmail">Email address</label>
+                <input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+                <label for="accountPassword">Password</label>
+                <input id="accountPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required>
+                <button class="primary" type="submit" id="secureAccountButton">Save secure login</button>
+                <p class="tiny muted" id="accountSecurityMessage" role="status"></p>
+              </form>
+            </div></div>
           <div class="panel-card"><p class="eyebrow">YOUR PROGRESS</p><h3>Training stats</h3><div class="stats-grid"><div><strong id="statWins">0</strong><span>Wins</span></div><div><strong id="statXP">0</strong><span>XP</span></div></div></div>
         </div>
       </section>
@@ -194,6 +216,6 @@
     <div class="toast-actions"><button class="secondary" id="declineInvite">Decline</button><button class="primary" id="acceptInvite">Accept</button></div>
   </div>
   <div id="globalMessage" class="global-message" role="status"></div>
-  <script src="script.js?v=20261129features3"></script>
+  <script src="script.js?v=20261130accounts1"></script>
 </body>
 </html>
