@@ -1463,3 +1463,46 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
 .match-intro strong { font-family:'Space Grotesk',sans-serif; font-size:clamp(28px,6vw,54px); color:#f5f1ed; }
 .match-intro span { color:var(--gold-light); letter-spacing:4px; font-size:12px; font-weight:800; }
 .game-result-overlay { position:relative; z-index:8; }
+
+
+/* Secure account login */
+.welcome-login-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 22px 0 0;
+  color: #b7a9ac;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.welcome-login-divider::before,
+.welcome-login-divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: #443238;
+}
+.account-security {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #443238;
+}
+.account-security form {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.account-security label {
+  font-size: 12px;
+  color: #e1d5d0;
+  font-weight: 700;
+}
+.account-security input {
+  width: 100%;
+  background: #0c0c0e;
+  border: 1px solid #443238;
+  border-radius: 9px;
+  color: white;
+  padding: 12px;
+}
