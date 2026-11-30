@@ -69,8 +69,6 @@
   function applyUsername(name){username=name;localStorage.setItem("cz_username",name);$("sideUsername").textContent=name;$("topUsername").textContent=name;$("myBoardName").textContent=name;$("profileUsername").textContent=name;$("changeUsername").value=name;updateAvatarDisplay();}
   function showApp(){ $("welcome").hidden=true;$("app").hidden=false;applyUsername(username);initSupabase();startComputerGame();}
   $("usernameForm").addEventListener("submit",e=>{e.preventDefault();const n=$("usernameInput").value.trim();if(!/^[A-Za-z0-9_]{3,18}$/.test(n)){msg("Use 3–18 letters, numbers or underscores.");return;}applyUsername(n);showApp();});
-  if(username){showApp();}else{$("usernameInput").focus();}
-
   $("signInForm").addEventListener("submit",async e=>{
     e.preventDefault();
     const button=$("signInButton"),message=$("signInMessage");
@@ -735,4 +733,7 @@ async function sendOnlineMove() {
 
   $("saveUsername").onclick=async()=>{const n=$("changeUsername").value.trim();if(!/^[A-Za-z0-9_]{3,18}$/.test(n)){msg("Use 3–18 letters, numbers or underscores.");return;}applyUsername(n);await syncProfile();$("profileMessage").textContent="Username saved on this device and synced when online.";};
   function updateStats(){$("statWins").textContent=wins;$("statXP").textContent=xp;}updateStats();
+  // Register all controls before starting the saved session, so a startup hiccup cannot disable navigation.
+  if(username){try{showApp();}catch(error){console.error("ChessZone startup error:",error);$("connectionLabel").textContent="Startup issue — refresh the page";}}
+  else{$("usernameInput").focus();}
 })();
