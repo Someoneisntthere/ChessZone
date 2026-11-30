@@ -123,7 +123,6 @@
   
 
 function dragMain(from,to){if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||movePending||onlineColor!==game.turn()))return;const move=game.move({from,to,promotion:"q"});selected=null;legalTargets=[];if(move){boardArrows=[];if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();refreshBoard();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
-function playBeginnerReply(){if(mode!=="computer"||game.turn()!=="b"||game.game_over()||clockExpired)return;const legal=game.moves({verbose:true});if(!legal.length)return;const pick=legal[Math.floor(Math.random()*legal.length)];const reply=game.move({from:pick.from,to:pick.to,promotion:pick.promotion||"q"});if(reply){selected=null;legalTargets=[];refreshBoard();}}
 function searchBotPosition(position, depth, alpha, beta, maximizingBlack){
   if(depth<=0||position.game_over())return evalForBlack(position);
   const moves=position.moves({verbose:true});
@@ -166,7 +165,6 @@ function chooseComputerMove(){
     if(level==="Worstfish"){
       // Worstfish deliberately chooses the move that leaves Black in the weakest position.
       score=searchBotPosition(position,depth-1,-Infinity,Infinity,false);
-      if(position.in_checkmate())score=-100000;
     }else{
       score=searchBotPosition(position,depth-1,-Infinity,Infinity,false);
       if(level==="Easy"&&move.captured)score+=35;
