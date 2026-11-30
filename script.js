@@ -703,79 +703,135 @@ async function sendOnlineMove() {
   $("pieceSet").addEventListener("change",()=>{localStorage.setItem("cz_piece_set",$("pieceSet").value);applyDisplayPrefs();refreshBoard();renderLesson();if(typeof renderPuzzle==="function")renderPuzzle();});
   applyDisplayPrefs();
 
-  // A Chess.com-style progressive puzzle path. Each level unlocks after the previous one.
-  const puzzleLevels=[
+  // 100-level tactical path powered by the public Lichess puzzle database.
+  const fallbackPuzzleLevels=[
     {name:"Piece values",tag:"STARTER",description:"A queen is worth about 9 points. Take the free queen.",fen:"3q3k/8/8/8/8/8/8/3RK2R w - - 0 1",solution:"d1d8",hint:"Your rook has a clear path up the d-file. The queen is undefended.",explain:"You won the queen. A queen is the most valuable piece: about 9 points."},
     {name:"Rooks are powerful",tag:"STARTER",description:"Win the bishop with your rook.",fen:"b3k3/8/8/8/8/8/8/R3K3 w - - 0 1",solution:"a1a8",hint:"Look down the open a-file.",explain:"Your rook captured a bishop. A rook is worth about 5 points; a bishop about 3."},
     {name:"Bishop takes bishop",tag:"STARTER",description:"Capture the loose bishop on f7.",fen:"7k/5b2/8/8/2B5/8/8/4K3 w - - 0 1",solution:"c4f7",hint:"Your bishop travels diagonally from c4 to f7.",explain:"Correct. Bishops are worth about 3 points."},
     {name:"Knight takes rook",tag:"STARTER",description:"Use your knight to capture the rook.",fen:"4k3/8/8/3r4/8/2N5/8/4K3 w - - 0 1",solution:"c3d5",hint:"Knights move in an L-shape. Can yours land on d5?",explain:"You won a rook. Rooks are worth about 5 points."},
-    {name:"The knight fork",tag:"DEVELOPING",description:"Move your knight to attack the king and rook at once.",fen:"8/1r6/8/8/2N1k3/8/8/K7 w - - 0 1",solution:"c4d6",hint:"Find a knight move that checks the king and attacks the rook.",explain:"A fork attacks two targets at once. The king must respond to check, so the rook can be won next."},
-    {name:"Promote your pawn",tag:"DEVELOPING",description:"Advance the pawn and promote it to a queen.",fen:"4k3/P7/8/8/8/8/8/4K3 w - - 0 1",solution:"a7a8q",hint:"A pawn reaching the last rank can become a queen.",explain:"Promotion turns your pawn into a queen. Always choose the strongest useful piece."},
-    {name:"Queen wins a rook",tag:"DEVELOPING",description:"Use your queen to take the undefended rook.",fen:"3r3k/8/8/8/8/8/8/3QK3 w - - 0 1",solution:"d1d8",hint:"The d-file is open. Your queen can travel straight up it.",explain:"Your queen wins a rook. Check the value of the pieces before trading."},
-    {name:"Find the free queen",tag:"DEVELOPING",description:"Your knight can capture the queen.",fen:"7k/5q2/8/4N3/8/8/8/K7 w - - 0 1",solution:"e5f7",hint:"Knights jump in an L-shape. Look at f7.",explain:"You spotted a loose queen. Always scan for undefended pieces."},
-    {name:"Back-rank mate",tag:"CHALLENGE",description:"Find the rook move that checkmates Black.",fen:"6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1",solution:"e1e8",hint:"The black king is trapped behind its own pawns. Use the open e-file.",explain:"Checkmate! The rook controls the eighth rank and the king has no escape."},
-    {name:"Queen checkmate",tag:"CHALLENGE",description:"Find the queen move that delivers checkmate.",fen:"6k1/5p1p/8/7Q/3B4/8/8/4KR2 w - - 0 1",solution:"h5f7",hint:"Capture the pawn beside the king. Your rook supports the queen.",explain:"Checkmate! The queen is protected by the rook and covers the king's escape squares."}
+    {name:"The knight fork",tag:"DEVELOPING",description:"Move your knight to attack the king and rook at once.",fen:"8/1r6/8/8/2N1k3/8/8/K7 w - - 0 1",solution:"c4d6",hint:"Find a knight move that checks the king and attacks the rook.",explain:"A fork attacks two targets at once."},
+    {name:"Promote your pawn",tag:"DEVELOPING",description:"Advance the pawn and promote it to a queen.",fen:"4k3/P7/8/8/8/8/8/4K3 w - - 0 1",solution:"a7a8q",hint:"A pawn reaching the last rank can become a queen.",explain:"Promotion turns your pawn into a queen."},
+    {name:"Queen wins a rook",tag:"DEVELOPING",description:"Use your queen to take the undefended rook.",fen:"3r3k/8/8/8/8/8/8/3QK3 w - - 0 1",solution:"d1d8",hint:"The d-file is open.",explain:"Your queen wins a rook."},
+    {name:"Find the free queen",tag:"DEVELOPING",description:"Your knight can capture the queen.",fen:"7k/5q2/8/4N3/8/8/8/K7 w - - 0 1",solution:"e5f7",hint:"Knights jump in an L-shape. Look at f7.",explain:"You spotted a loose queen."},
+    {name:"Back-rank mate",tag:"CHALLENGE",description:"Find the rook move that checkmates Black.",fen:"6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1",solution:"e1e8",hint:"The black king is trapped behind its own pawns.",explain:"Checkmate!"},
+    {name:"Queen checkmate",tag:"CHALLENGE",description:"Find the queen move that delivers checkmate.",fen:"6k1/5p1p/8/7Q/3B4/8/8/4KR2 w - - 0 1",solution:"h5f7",hint:"Capture the pawn beside the king.",explain:"Checkmate!"}
   ];
-  let activePuzzle=0,puzzleGame=new Chess(),puzzleSelected=null,puzzleTargets=[],puzzleDone=JSON.parse(localStorage.getItem("cz_puzzle_levels")||"[]");
+  const PUZZLE_API="https://chess.mauriulloa.com/v1";
+  const PUZZLE_TOTAL=100;
+  let activePuzzle=0,puzzleGame=new Chess(),puzzleSelected=null,puzzleTargets=[],puzzleDone=JSON.parse(localStorage.getItem("cz_puzzle_levels")||"[]"),puzzleLevelData=null,puzzleSolution=[],puzzlePly=0,puzzleBusy=false;
+  let puzzleCache={};
+  try{puzzleCache=JSON.parse(localStorage.getItem("cz_puzzle_cache_100")||"{}")||{};}catch(_){puzzleCache={};}
+  function puzzleRatingForLevel(i){return Math.min(2300,650+i*17);}
   function renderPuzzle(){
     if(!$("puzzleBoard"))return;
-    boardHTML($("puzzleBoard"),puzzleGame,{selected:puzzleSelected,targets:puzzleTargets,onSquare:puzzleClick});
+    boardHTML($("puzzleBoard"),puzzleGame,{selected:puzzleSelected,targets:puzzleTargets,onSquare:puzzleClick,flipped:puzzleLevelData?.solverColor==="black"});
   }
   function renderPuzzlePath(){
     const host=$("puzzlePath");if(!host)return;host.innerHTML="";
-    puzzleLevels.forEach((level,i)=>{
+    for(let i=0;i<PUZZLE_TOTAL;i++){
       const unlocked=i===0||puzzleDone.includes(i-1),complete=puzzleDone.includes(i);
-      const b=document.createElement("button");b.type="button";b.className="puzzle-node"+(complete?" complete":"")+(i===activePuzzle?" active":"")+(unlocked?"":" locked");b.disabled=!unlocked;
+      const node=document.createElement("button");node.type="button";node.className="puzzle-node"+(complete?" complete":"")+(i===activePuzzle?" active":"")+(unlocked?"":" locked");node.disabled=!unlocked;
       const number=document.createElement("span");number.className="puzzle-node-number";number.textContent=complete?"✓":String(i+1);
-      const label=document.createElement("span");label.className="puzzle-node-label";label.textContent=level.name;
-      const sub=document.createElement("small");sub.textContent=complete?"Completed":unlocked?level.tag:"Locked";
-      b.append(number,label,sub);b.onclick=()=>loadPuzzle(i);host.append(b);
-    });
-    $("puzzleLevelCount").textContent=puzzleDone.length+" / "+puzzleLevels.length;
+      const label=document.createElement("span");label.className="puzzle-node-label";label.textContent="Level "+(i+1);
+      const sub=document.createElement("small");sub.textContent=complete?"Completed":unlocked?"Rating ~"+puzzleRatingForLevel(i):"Locked";
+      node.append(number,label,sub);node.onclick=()=>loadPuzzle(i);host.append(node);
+    }
+    $("puzzleLevelCount").textContent=puzzleDone.length+" / "+PUZZLE_TOTAL;
     $("puzzleXp").textContent=String(puzzleDone.length*15);
   }
-  function loadPuzzle(index){
-    activePuzzle=index;puzzleSelected=null;puzzleTargets=[];
-    const p=puzzleLevels[index];puzzleGame=new Chess(p.fen);
-    const valid=puzzleGame.moves({verbose:true}).some(m=>m.from+m.to+(m.promotion||"")===p.solution);
-    $("puzzleStage").textContent="LEVEL "+(index+1);
-    $("puzzleTitle").textContent=p.name;$("puzzleDescription").textContent=p.description;$("puzzleDifficulty").textContent=p.tag;
-    $("puzzleFeedback").textContent=valid?"Find the best move.":"This level needs a correction before it can be played.";
-    $("puzzleNext").disabled=!puzzleDone.includes(index)||index===puzzleLevels.length-1;
-    $("puzzleNext").textContent=index===puzzleLevels.length-1?"Journey complete":"Next level";
+  function uciToMove(uci){
+    if(!uci||uci.length<4)return null;
+    return {from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"};
+  }
+  async function fetchRemotePuzzle(index){
+    const rating=puzzleRatingForLevel(index);
+    const response=await fetch(PUZZLE_API+"/puzzles/random?rating="+rating+"&tolerance=140");
+    if(!response.ok)throw new Error("Puzzle service returned "+response.status);
+    const remote=await response.json();
+    let position;
+    if(remote.positionFen)position=new Chess(remote.positionFen);
+    else{position=new Chess(remote.fen);if(!position.move(uciToMove(remote.initialMove)))throw new Error("Puzzle setup move was invalid");}
+    const answerResponse=await fetch(PUZZLE_API+"/puzzles/"+encodeURIComponent(remote.id)+"/solution");
+    if(!answerResponse.ok)throw new Error("Could not load puzzle solution");
+    const answer=await answerResponse.json();
+    if(!Array.isArray(answer.solution)||!answer.solution.length)throw new Error("Puzzle has no solution line");
+    const first=position.moves({verbose:true}).some(m=>m.from+m.to+(m.promotion||"")===answer.solution[0]);
+    if(!first)throw new Error("Puzzle solution did not match its position");
+    const data={id:remote.id,name:remote.themes?.[0]?.replace(/([A-Z])/g," $1")||"Tactical puzzle",tag:"LICHESS · "+remote.rating,description:"Find the best move. Theme: "+(remote.themes||[]).slice(0,3).join(", ")+".",fen:position.fen(),solution:answer.solution,solutionSan:answer.solutionSan||[],solverColor:remote.solverColor||position.turn(),rating:remote.rating,themes:remote.themes||[],hint:"Look for forcing moves: checks, captures and threats.",explain:"Solved. This is a Lichess puzzle rated "+remote.rating+"."};
+    puzzleCache[index]=data;
+    localStorage.setItem("cz_puzzle_cache_100",JSON.stringify(puzzleCache));
+    return data;
+  }
+  async function loadPuzzle(index){
+    if(index<0||index>=PUZZLE_TOTAL)return;
+    if(index>0&&!puzzleDone.includes(index-1))return;
+    activePuzzle=index;puzzleSelected=null;puzzleTargets=[];puzzleBusy=true;
+    $("puzzleStage").textContent="LEVEL "+(index+1)+" OF "+PUZZLE_TOTAL;
+    $("puzzleTitle").textContent="Loading puzzle…";$("puzzleDescription").textContent="Finding a real rated position and its solution."; $("puzzleDifficulty").textContent="LOADING";
+    $("puzzleFeedback").textContent="Loading puzzle…";$("puzzleNext").disabled=true;
+    renderPuzzlePath();
+    try{
+      let data=puzzleCache[index];
+      if(!data)data=await fetchRemotePuzzle(index);
+      puzzleLevelData=data;puzzleSolution=data.solution;
+      puzzleGame=new Chess(data.fen);puzzlePly=0;
+      $("puzzleTitle").textContent=data.name;$("puzzleDescription").textContent=data.description;$("puzzleDifficulty").textContent=data.tag;
+      $("puzzleFeedback").textContent="Your move. Find the strongest continuation.";
+    }catch(error){
+      console.warn("Could not load an online puzzle:",error);
+      if(index<fallbackPuzzleLevels.length){
+        const p=fallbackPuzzleLevels[index];
+        puzzleLevelData={...p,solverColor:"white",solution:[p.solution]};
+        puzzleSolution=[p.solution];puzzlePly=0;puzzleGame=new Chess(p.fen);
+        $("puzzleTitle").textContent=p.name;$("puzzleDescription").textContent=p.description;$("puzzleDifficulty").textContent=p.tag;
+        $("puzzleFeedback").textContent="Offline practice puzzle. "+p.hint;
+      }else{
+        puzzleLevelData=null;$("puzzleTitle").textContent="Puzzle service unavailable";$("puzzleDescription").textContent="Reconnect to the internet and retry this level."; $("puzzleDifficulty").textContent="OFFLINE";
+        $("puzzleFeedback").textContent="The real puzzle source could not be reached. Your completed levels are safe.";
+      }
+    }finally{puzzleBusy=false;renderPuzzle();renderPuzzlePath();}
+  }
+  function completePuzzle(){
+    if(!puzzleDone.includes(activePuzzle))puzzleDone.push(activePuzzle);
+    puzzleDone=[...new Set(puzzleDone)].sort((a,b)=>a-b);
+    localStorage.setItem("cz_puzzle_levels",JSON.stringify(puzzleDone));
+    xp+=15;localStorage.setItem("cz_xp",String(xp));$("statXP").textContent=xp;
+    $("puzzleFeedback").textContent=puzzleLevelData?.explain||"Correct. Puzzle completed!";
+    $("puzzleNext").disabled=activePuzzle===PUZZLE_TOTAL-1;
     renderPuzzlePath();renderPuzzle();
   }
   function puzzleClick(square){
-    if(puzzleDone.includes(activePuzzle))return;
+    if(puzzleBusy||!puzzleLevelData||puzzleDone.includes(activePuzzle))return;
     const piece=puzzleGame.get(square);
     if(puzzleSelected&&puzzleTargets.includes(square)){
-      const from=puzzleSelected,expected=puzzleLevels[activePuzzle].solution;
-      const attempted=from+square;
-      const move=puzzleGame.move({from,to:square,promotion:"q"});
+      const from=puzzleSelected,expected=puzzleSolution[puzzlePly],expectedMove=uciToMove(expected);
+      const promotion=expectedMove?.promotion||"q";
+      const move=puzzleGame.move({from,to:square,promotion});
       puzzleSelected=null;puzzleTargets=[];
-      if(move&&attempted===expected.slice(0,4)&&(expected.length===4||move.promotion==="q")){
-        puzzleDone.push(activePuzzle);puzzleDone=[...new Set(puzzleDone)].sort((a,b)=>a-b);
-        localStorage.setItem("cz_puzzle_levels",JSON.stringify(puzzleDone));
-        xp+=15;localStorage.setItem("cz_xp",String(xp));$("statXP").textContent=xp;
-        $("puzzleFeedback").textContent=puzzleLevels[activePuzzle].explain;
-        $("puzzleNext").disabled=activePuzzle===puzzleLevels.length-1;
-        renderPuzzlePath();renderPuzzle();
+      if(move&&expectedMove&&from===expectedMove.from&&square===expectedMove.to&&(expectedMove.promotion?move.promotion===expectedMove.promotion:true)){
+        puzzlePly++;
+        if(puzzlePly<puzzleSolution.length){
+          const reply=uciToMove(puzzleSolution[puzzlePly]);
+          if(reply){const played=puzzleGame.move(reply);if(played)puzzlePly++;}
+        }
+        if(puzzlePly>=puzzleSolution.length)completePuzzle();
+        else{$("puzzleFeedback").textContent="Good move. Find the next move in the combination.";renderPuzzle();}
       }else{
         if(move)puzzleGame.undo();
-        $("puzzleFeedback").textContent="Not quite. Try again. "+puzzleLevels[activePuzzle].hint;
+        $("puzzleFeedback").textContent="Not quite. Try again. "+(puzzleLevelData.hint||"Look for a forcing move.");
         renderPuzzle();
       }
       return;
     }
-    if(piece&&piece.color===puzzleGame.turn()){
+    if(piece&&piece.color===puzzleGame.turn()&&piece.color===(puzzleLevelData.solverColor==="black"?"b":"w")){
       puzzleSelected=square;puzzleTargets=puzzleGame.moves({square,verbose:true}).map(m=>m.to);
     }else{puzzleSelected=null;puzzleTargets=[];}
     renderPuzzle();
   }
-  $("puzzleHint").onclick=()=>{$("puzzleFeedback").textContent=puzzleLevels[activePuzzle].hint;};
-  $("puzzleReset").onclick=()=>loadPuzzle(activePuzzle);
-  $("puzzleNext").onclick=()=>{if(activePuzzle<puzzleLevels.length-1&&puzzleDone.includes(activePuzzle))loadPuzzle(activePuzzle+1);};
-  loadPuzzle(0);
+  $("puzzleHint").onclick=()=>{$("puzzleFeedback").textContent=puzzleLevelData?.hint||"Look for checks, captures and threats.";};
+  $("puzzleReset").onclick=()=>{puzzleSelected=null;puzzleTargets=[];if(puzzleCache[activePuzzle]){puzzleLevelData=puzzleCache[activePuzzle];puzzleSolution=puzzleLevelData.solution;puzzlePly=0;puzzleGame=new Chess(puzzleLevelData.fen);$("puzzleFeedback").textContent="Try again from the beginning.";renderPuzzle();}else loadPuzzle(activePuzzle);};
+  $("puzzleNext").onclick=()=>{if(activePuzzle<PUZZLE_TOTAL-1&&puzzleDone.includes(activePuzzle))loadPuzzle(activePuzzle+1);};
+  renderPuzzlePath();loadPuzzle(0);
 
   // Resize uploaded pictures before syncing them to the player's online profile.
   $("profilePhotoInput").addEventListener("change",event=>{
