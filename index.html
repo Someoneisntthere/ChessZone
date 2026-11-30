@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ChessZone — Play. Learn. Improve.</title>
-  <link rel="stylesheet" href="style.css?v=20261130step6b">
+  <link rel="stylesheet" href="style.css?v=20261130learnboard1">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -135,8 +135,14 @@
           <div class="panel-card lesson-path-card"><div class="lesson-path-heading"><div><p class="eyebrow">YOUR PROGRESS</p><h3>Lesson path</h3></div><strong id="courseCount">0 / 100</strong></div><div id="coursePath" class="puzzle-path lesson-path"></div></div>
           <div class="panel-card lesson-content-card">
             <div class="puzzle-level-heading"><div><p class="eyebrow" id="courseStage">LESSON 1</p><h3 id="courseLessonTitle">How chess begins</h3><p class="muted" id="courseChapter">Chapter 1 · Fundamentals</p></div><span class="tag">LESSON</span></div>
-            <p id="courseLessonText" class="lesson-reading">Learn one idea at a time, then mark the lesson complete to unlock the next one.</p>
-            <button class="primary wide" id="courseCompleteButton">Mark lesson complete</button>
+            <p id="courseLessonText" class="lesson-reading">Learn one idea at a time, then practise it on the board.</p>
+            <div class="course-exercise">
+              <div class="course-exercise-heading"><div><p class="eyebrow">INTERACTIVE PRACTICE</p><h4 id="courseTaskTitle">Try it on the board</h4></div><span class="tag" id="courseTaskType">BOARD TASK</span></div>
+              <p id="courseTaskPrompt" class="feedback">Complete the board task to finish this lesson.</p>
+              <div id="courseBoard" class="chessboard course-board" aria-label="Interactive lesson chessboard"></div>
+              <div class="study-controls"><button class="secondary" id="courseTaskHint">Show hint</button><button class="secondary" id="courseTaskReset">Reset board</button></div>
+            </div>
+            <button class="primary wide" id="courseCompleteButton" disabled>Complete the board task first</button>
             <p class="tiny muted" id="courseFeedback">Your progress is saved on this device.</p>
           </div>
         </div>
@@ -237,6 +243,6 @@
     <div class="toast-actions"><button class="secondary" id="declineInvite">Decline</button><button class="primary" id="acceptInvite">Accept</button></div>
   </div>
   <div id="globalMessage" class="global-message" role="status"></div>
-  <script src="script.js?v=20261130step6f"></script>
+  <script src="script.js?v=20261130learnboard1"></script>
 </body>
 </html>
