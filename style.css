@@ -1561,3 +1561,18 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
 .friends-footer .text-button { padding:4px 0; white-space:nowrap; }
 .friend-challenge-row input,.friend-challenge-row select,.friends-manage-row input { min-width:0; width:100%; }
 @media(max-width:480px){.friend-challenge-row{grid-template-columns:1fr;}.friends-manage-row{grid-template-columns:1fr auto;}}
+
+
+/* Distinct ChessZone computer-opponent portraits */
+.bot-face {
+  overflow: hidden;
+  padding: 0;
+  background: #171316;
+  border: 2px solid var(--bot-tone, #650018);
+}
+.bot-face svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.bot-face img { display: none; }
