@@ -500,6 +500,153 @@ async function sendOnlineMove() {
   $("leaveGame").onclick=async()=>{stopClock();if(gameChannel)supabase.removeChannel(gameChannel);gameChannel=null;roomId=null;onlineColor=null;$("gameModeCard").hidden=false;startComputerGame();msg("You left the online game.");};
   $("timeControl").addEventListener("change",()=>{if(mode==="online"&&roomId){msg("Time control is locked once an online match starts.");$("timeControl").value="600";return;}if(mode==="computer"||mode==="local")startClock(selectedTimeSeconds());});
   $("eloRating").textContent=playerElo;
+  // Progressive 100-lesson chess course. Each lesson unlocks the next and is saved locally.
+  const courseChapters=[
+    ["Fundamentals",[
+      ["The goal of chess","The goal is to checkmate the enemy king: attack it so it cannot escape, block or capture the attacking piece."],
+      ["The board","A chessboard has 64 squares in an 8 by 8 grid. Set it so the bottom-right square from each player's view is light."],
+      ["Setting up","The back rank starts rook, knight, bishop, queen, king, bishop, knight, rook. Queens begin on their own colour."],
+      ["The pawn","Pawns move forward one square, capture one square diagonally and may move two squares on their first move."],
+      ["The knight","Knights move in an L shape: two squares in one direction and one sideways. They are the only pieces that jump."],
+      ["The bishop","Bishops move diagonally any distance, but cannot jump over pieces. Each bishop stays on one colour of square."],
+      ["The rook","Rooks move horizontally or vertically any distance. Open files and ranks make them especially powerful."],
+      ["The queen","The queen combines rook and bishop movement. Keep her safe: she is powerful but can be chased by smaller pieces."],
+      ["The king","The king moves one square in any direction. It may never move onto a square attacked by an enemy piece."],
+      ["Check and checkmate","Check means the king is attacked. You must answer check immediately. Checkmate means there is no legal answer."]
+    ]],
+    ["Special rules",[
+      ["Castling","Castling moves the king two squares toward a rook, then places that rook beside it. Neither piece may have moved before."],
+      ["When castling is forbidden","You cannot castle out of check, through an attacked square, into check, or if squares between king and rook are occupied."],
+      ["En passant","If an enemy pawn advances two squares beside your pawn, you may capture it as if it moved one square. Do it immediately."],
+      ["Promotion","A pawn reaching the last rank must promote, usually to a queen. Sometimes a knight promotion is the strongest move."],
+      ["Stalemate","Stalemate is a draw: the player to move has no legal move but is not in check."],
+      ["Insufficient material","Some positions cannot produce checkmate, such as king versus king. These are drawn."],
+      ["Threefold repetition","If the same position with the same player to move and the same rights occurs three times, a draw may be claimed."],
+      ["The fifty-move rule","A player may claim a draw after 50 moves by each side without a pawn move or capture."],
+      ["Touch-move","In over-the-board play, touching your own piece generally means you must move it if legal; touching an opponent's means capture it if possible."],
+      ["Notation basics","Algebraic notation names the destination square and piece. N is knight, B bishop, R rook, Q queen and K king."]
+    ]],
+    ["Opening principles",[
+      ["Fight for the centre","The central squares e4, d4, e5 and d5 influence movement across the board. Control them with pawns and pieces."],
+      ["Develop your knights","Bring knights toward the centre early. Central knights usually control more useful squares than edge knights."],
+      ["Develop your bishops","Bring bishops to active diagonals where they influence the centre or target weaknesses."],
+      ["Castle early","Castling usually protects the king and connects the rooks. Do it when safe and useful, not automatically."],
+      ["Do not move the same piece repeatedly","Repeated moves lose time. Develop new pieces unless a concrete tactic or threat justifies a second move."],
+      ["Do not bring the queen out too early","An early queen can become a target for developing pieces. Bring her out when the position supports it."],
+      ["Connect your rooks","Develop both knights and bishops, then castle so your rooks can support open files."],
+      ["Create a pawn centre","Central pawns claim space, but they also need support. Avoid pushing them so far that they become targets."],
+      ["Understand tempo","A tempo is one move of time. A move that develops with an attack can gain a tempo."],
+      ["Know your opening plan","Learn the ideas behind an opening: pawn structure, piece squares and typical plans matter more than memorising moves."]
+    ]],
+    ["Tactical patterns",[
+      ["What is a fork?","A fork attacks two or more enemy targets at once. The opponent may save only one of them."],
+      ["Knight forks","Knights are excellent fork pieces because their attacks cannot be blocked. Look for checks that also attack a queen or rook."],
+      ["What is a pin?","A pin restricts a piece because moving it would expose a more valuable piece or the king behind it."],
+      ["Absolute and relative pins","An absolute pin exposes the king, so the pinned piece cannot legally move. A relative pin exposes a queen or rook."],
+      ["What is a skewer?","A skewer attacks a valuable piece first. When it moves, a less valuable piece behind it can be captured."],
+      ["Discovered attack","Move one piece to uncover an attack from a piece behind it. The moving piece may create a second threat."],
+      ["Double check","A double check attacks the king with two pieces at once. The king must move; blocking or capturing one attacker is not enough."],
+      ["Remove the defender","Capture or distract the piece guarding an important square or target, then take what it protected."],
+      ["Deflection","Force a defender away from the square or piece it must protect. A sacrifice can make the deflection possible."],
+      ["Intermezzo","An in-between move is a forcing check or threat played before an expected recapture, changing the order of exchanges."]
+    ]],
+    ["Calculation",[
+      ["Checks first","When calculating, list every sensible check first. Checks are forcing and can sharply limit the opponent's replies."],
+      ["Captures next","Then examine captures. Ask whether the capture wins material, improves your position or creates a dangerous threat."],
+      ["Threats","Look for direct threats such as mate, a queen attack or a passed pawn. A threat can force the opponent to respond."],
+      ["Candidate moves","Choose two or three plausible moves before calculating. This keeps your thinking organised and reduces random guessing."],
+      ["Calculate forcing lines","Follow checks, captures and direct threats until the position becomes quiet. Do not stop at the first attractive move."],
+      ["Assume the best defence","Your opponent will usually choose the strongest reply. Test your idea against their best defence, not the move you hope for."],
+      ["Compare the final positions","After a line ends, compare king safety, material, piece activity and pawn structure before choosing."],
+      ["Avoid hope chess","Do not make a move just because you expect an opponent to miss an obvious reply. Check what happens if they find it."],
+      ["Blunder check","Before moving, ask: what does my opponent attack, and what becomes undefended after my move?" ],
+      ["Use a consistent routine","Scan checks, captures and threats for both sides. A repeatable routine catches many one-move blunders."]
+    ]],
+    ["Strategy and pawn play",[
+      ["Good and bad bishops","A bishop blocked by its own pawns may be bad. A bishop with open diagonals and targets is usually active."],
+      ["Open files","An open file has no pawns. Rooks often belong on open files to pressure targets and invade."],
+      ["Outposts","A strong outpost is a square, often in enemy territory, where a piece cannot be chased by pawns and is supported by your pawns."],
+      ["Weak squares","A square that cannot be defended by a pawn can become a permanent home for an enemy knight or bishop."],
+      ["Doubled pawns","Doubled pawns are two same-colour pawns on one file. They may be weak, but can also open files and control squares."],
+      ["Isolated pawns","An isolated pawn has no friendly pawns on neighbouring files. It may be hard to defend, especially in an endgame."],
+      ["Passed pawns","A passed pawn has no enemy pawn able to stop it on its file or adjacent files. Advance it with support."],
+      ["Pawn chains","In a pawn chain, pawns protect one another. Attack the base of the chain to undermine its structure."],
+      ["Space advantage","More space gives pieces room to manoeuvre. Use it to improve pieces, but do not overextend pawns."],
+      ["Improve your worst piece","If there is no tactic, find your least active piece and move it toward a better square."]
+    ]],
+    ["King safety and attack",[
+      ["King shelter","Pawns in front of a castled king provide shelter. Unnecessary pawn moves can create holes and open lines."],
+      ["Open lines near the king","When files or diagonals open near a king, attackers can enter. Keep track of checks and mating threats."],
+      ["Bring attackers","A kingside attack usually needs several pieces. Move more pieces toward the target before sacrificing."],
+      ["Remove a key defender","A defender guarding several squares may be overloaded. Trade or distract it to weaken the king."],
+      ["Sacrifices need proof","A sacrifice gives material for activity or attack. Calculate concrete checks and threats before giving material away."],
+      ["Back-rank weakness","A king trapped behind its own pawns can be vulnerable to a rook or queen on the back rank."],
+      ["Escape squares","When attacking, count the king's escape squares. A check is not mate if the king can safely run away."],
+      ["Defend calmly","When under attack, look for exchanges, a safe king move, a blocking move or a counter-threat."],
+      ["Trade attacking pieces","If you are defending, exchanging the opponent's most dangerous attacker can reduce the pressure."],
+      ["Recognise mating nets","A mating net is a pattern where escape squares are controlled and checking pieces cooperate to trap the king."]
+    ]],
+    ["Endgame basics",[
+      ["Activate the king","When queens are off the board and the king is safe, bring your king toward the centre and the important pawns."],
+      ["Rook behind passed pawns","A rook is often strongest behind a passed pawn, whether the pawn is yours or your opponent's."],
+      ["The opposition","In king-and-pawn endings, opposition helps one king force the other away from key squares."],
+      ["Square of the pawn","Use the square rule to see whether a king can catch a passed pawn without help from its own king."],
+      ["Create a passed pawn","A pawn majority can sometimes create a passed pawn by advancing and exchanging pawns carefully."],
+      ["Rook activity","Active rook play is often more important than grabbing a pawn. Keep the rook mobile and give checks from behind."],
+      ["Bishop versus knight","Bishops work well in open positions; knights can be strong in closed positions with fixed pawns."],
+      ["Wrong-coloured rook pawn","A rook pawn may fail to promote if the defending king reaches the promotion corner and your bishop controls the other colour."],
+      ["Opposition and key squares","In king-and-pawn endings, calculate whether your king can reach the key squares in front of the pawn."],
+      ["Do not rush exchanges","Before trading into an endgame, check whether the resulting king-and-pawn or minor-piece ending is favourable."]
+    ]],
+    ["Practical improvement",[
+      ["Review your games","After each game, identify the first serious mistake and ask what you missed. One useful lesson beats memorising the result."],
+      ["Solve puzzles slowly","Try to calculate the full line before moving. Guessing teaches less than finding the reason a move works."],
+      ["Use a blunder check","Before every move, ask what your opponent can capture or threaten immediately."],
+      ["Manage your clock","Spend time on critical positions, but do not use several minutes on routine recaptures."],
+      ["Play longer games","Longer time controls give you room to practise calculation and decision-making."],
+      ["Learn from losses","A loss is useful when you can name the mistake and choose a better method for next time."],
+      ["Build a simple opening repertoire","Choose a dependable first move for White and one response to 1.e4 and 1.d4 as Black."],
+      ["Practise basic mates","Know how to checkmate with king and queen, king and rook, and two rooks against a lone king."],
+      ["Stay focused after blunders","After a mistake, look for the best practical defence. Do not give up material without checking the position."],
+      ["Make a training plan","Mix tactics, game review, endgames and serious games. Short, regular practice is more effective than occasional cramming."]
+    ]]
+  ];
+  const courseLessons=courseChapters.flatMap((chapter,chapterIndex)=>chapter[1].map((lesson,lessonIndex)=>({chapter:chapter[0],chapterIndex,title:lesson[0],text:lesson[1],number:chapterIndex*10+lessonIndex})));
+  let courseDone=[];
+  try{courseDone=JSON.parse(localStorage.getItem("cz_course_done")||"[]");if(!Array.isArray(courseDone))courseDone=[];}catch(_){courseDone=[];}
+  let courseActive=courseDone.length?Math.min(99,Math.max(...courseDone)+1):0;
+  function renderCoursePath(){
+    const host=$("coursePath");if(!host)return;host.innerHTML="";
+    courseLessons.forEach((lesson,i)=>{
+      const unlocked=i===0||courseDone.includes(i-1),complete=courseDone.includes(i);
+      const node=document.createElement("button");node.type="button";node.className="puzzle-node"+(complete?" complete":"")+(i===courseActive?" active":"")+(unlocked?"":" locked");node.disabled=!unlocked;
+      const number=document.createElement("span");number.className="puzzle-node-number";number.textContent=complete?"✓":String(i+1);
+      const label=document.createElement("span");label.className="puzzle-node-label";label.textContent=lesson.title;
+      const sub=document.createElement("small");sub.textContent=complete?"Completed":lesson.chapter;
+      node.append(number,label,sub);node.onclick=()=>showCourseLesson(i);host.append(node);
+    });
+    $("courseCount").textContent=courseDone.length+" / 100";
+  }
+  function showCourseLesson(index){
+    if(index>0&&!courseDone.includes(index-1))return;
+    courseActive=index;const lesson=courseLessons[index];
+    $("courseStage").textContent="LESSON "+(index+1)+" OF 100";
+    $("courseLessonTitle").textContent=lesson.title;$("courseChapter").textContent="Chapter "+(lesson.chapterIndex+1)+" · "+lesson.chapter;
+    $("courseLessonText").textContent=lesson.text;
+    $("courseCompleteButton").textContent=courseDone.includes(index)?"Lesson completed":index===99?"Complete course":"Mark lesson complete";
+    $("courseCompleteButton").disabled=courseDone.includes(index);
+    $("courseFeedback").textContent=courseDone.includes(index)?"Completed. You can revisit this lesson any time.":"Read the lesson, then mark it complete to unlock the next level.";
+    renderCoursePath();
+  }
+  $("courseCompleteButton").onclick=()=>{
+    if(courseDone.includes(courseActive))return;
+    courseDone.push(courseActive);courseDone=[...new Set(courseDone)].sort((a,b)=>a-b);
+    localStorage.setItem("cz_course_done",JSON.stringify(courseDone));
+    $("courseFeedback").textContent="Lesson saved. The next level is now unlocked.";
+    if(courseActive<99)showCourseLesson(courseActive+1);else showCourseLesson(courseActive);
+  };
+  renderCoursePath();showCourseLesson(courseActive);
+
   let trainerItems = [];
   let trainerIndex = 0;
   let trainerGame = new Chess();
