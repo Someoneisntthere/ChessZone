@@ -61,6 +61,32 @@
   function showApp(){ $("welcome").hidden=true;$("app").hidden=false;applyUsername(username);initSupabase();startComputerGame();}
   $("usernameForm").addEventListener("submit",e=>{e.preventDefault();const n=$("usernameInput").value.trim();if(!/^[A-Za-z0-9_]{3,18}$/.test(n)){msg("Use 3–18 letters, numbers or underscores.");return;}applyUsername(n);showApp();});
   if(username){showApp();}else{$("usernameInput").focus();}
+
+  $("signInForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const button=$("signInButton"),message=$("signInMessage");
+    const email=$("loginEmail").value.trim(),password=$("loginPassword").value;
+    button.disabled=true;button.textContent="SIGNING IN…";message.textContent="Checking your account…";
+    try{
+      const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+      const {data,error}=await client.auth.signInWithPassword({email,password});
+      if(error)throw error;
+      const {data:profile,error:profileError}=await client.from("cz_profiles").select("username").eq("id",data.user.id).maybeSingle();
+      if(profileError)console.warn("Could not load username:",profileError.message);
+      const saved=profile?.username||"";
+      if(!/^[A-Za-z0-9_]{3,18}$/.test(saved)){
+        message.textContent="Signed in, but no ChessZone username was found. Enter your username above, then continue.";
+        $("usernameInput").value=$("usernameInput").value||email.split("@")[0].replace(/[^A-Za-z0-9_]/g,"").slice(0,18);
+        if(!/^[A-Za-z0-9_]{3,18}$/.test($("usernameInput").value))$("usernameInput").focus();
+        applyUsername($("usernameInput").value.trim());
+      }else applyUsername(saved);
+      showApp();
+    }catch(error){
+      console.error("Sign in failed:",error);
+      message.textContent=error.message||"Could not sign in. Check your email and password.";
+    }finally{button.disabled=false;button.textContent="SIGN IN";}
+  });
+
   function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",puzzles:"Puzzle journey",settings:"Settings",profile:"Your profile"})[page];}
   document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
   function getPieceSet(){const saved=localStorage.getItem("cz_piece_set")||"chessnut";return ["chessnut","fantasy","spatial","celtic"].includes(saved)?saved:"chessnut";}
@@ -628,6 +654,27 @@ async function sendOnlineMove() {
       image.src=String(reader.result);
     };
     reader.readAsDataURL(file);
+  });
+
+
+  $("secureAccountForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const email=$("accountEmail").value.trim(),password=$("accountPassword").value;
+    const button=$("secureAccountButton"),status=$("accountSecurityMessage");
+    if(!supabase||!user){status.textContent="ChessZone is still connecting. Wait a moment and try again.";return;}
+    if(password.length<8){status.textContent="Use a password with at least 8 characters.";return;}
+    button.disabled=true;button.textContent="SAVING…";status.textContent="Saving your secure login…";
+    try{
+      const {data,error}=await supabase.auth.updateUser({email,password});
+      if(error)throw error;
+      user=data.user||user;
+      await syncProfile();
+      status.textContent="Login details saved. If email confirmation is enabled, check your inbox to verify the address. You can use this email and password to sign in on another device once verified.";
+      $("accountPassword").value="";
+    }catch(error){
+      console.error("Account security update failed:",error);
+      status.textContent=error.message||"Could not save your login. Check the email and try again.";
+    }finally{button.disabled=false;button.textContent="SAVE SECURE LOGIN";}
   });
 
   $("saveUsername").onclick=async()=>{const n=$("changeUsername").value.trim();if(!/^[A-Za-z0-9_]{3,18}$/.test(n)){msg("Use 3–18 letters, numbers or underscores.");return;}applyUsername(n);await syncProfile();$("profileMessage").textContent="Username saved on this device and synced when online.";};
