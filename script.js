@@ -123,7 +123,7 @@
   
 
 function dragMain(from,to){if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||movePending||onlineColor!==game.turn()))return;const move=game.move({from,to,promotion:"q"});selected=null;legalTargets=[];if(move){boardArrows=[];refreshBoard();if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
-function scheduleComputerReply(){if(mode!=="computer"||game.turn()!=="b"||game.game_over())return;setTimeout(()=>{if(mode!=="computer"||game.turn()!=="b"||game.game_over())return;const before=game.history().length;try{botMove();}catch(error){console.error("Bot move failed:",error);}if(mode==="computer"&&game.turn()==="b"&&!game.game_over()&&game.history().length===before){const legal=game.moves({verbose:true});if(legal.length){game.move(legal[Math.floor(Math.random()*legal.length)]);refreshBoard();}}},350);}
+function scheduleComputerReply(){if(mode!=="computer"||game.turn()!=="b"||game.game_over())return;setTimeout(()=>{if(mode!=="computer"||game.turn()!=="b"||game.game_over())return;const before=game.history().length;try{const legal=game.moves({verbose:true});if($("botLevel").value==="Beginner"&&legal.length){game.move(legal[Math.floor(Math.random()*legal.length)]);refreshBoard();return;}botMove();}catch(error){console.error("Bot move failed:",error);}if(mode==="computer"&&game.turn()==="b"&&!game.game_over()&&game.history().length===before){const legal=game.moves({verbose:true});if(legal.length){game.move(legal[Math.floor(Math.random()*legal.length)]);refreshBoard();}}},300);}
 
 function clickMain(sq) {
   if(Date.now()<suppressBoardClickUntil)return;
