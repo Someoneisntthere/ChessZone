@@ -122,7 +122,7 @@
   console.log("ONLINE CHECK:", mode, onlineColor, game.turn());
   
 
-function dragMain(from,to){if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||movePending||onlineColor!==game.turn()))return;const move=game.move({from,to,promotion:"q"});selected=null;legalTargets=[];if(move){boardArrows=[];refreshBoard();if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
+function dragMain(from,to){if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||movePending||onlineColor!==game.turn()))return;const move=game.move({from,to,promotion:"q"});selected=null;legalTargets=[];if(move){boardArrows=[];if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();refreshBoard();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
 function playBeginnerReply(){if(mode!=="computer"||game.turn()!=="b"||game.game_over()||clockExpired)return;const legal=game.moves({verbose:true});if(!legal.length)return;const pick=legal[Math.floor(Math.random()*legal.length)];const reply=game.move({from:pick.from,to:pick.to,promotion:pick.promotion||"q"});if(reply){selected=null;legalTargets=[];refreshBoard();}}
 function scheduleComputerReply(){
     if(mode!=="computer"||game.turn()!=="b"||game.game_over()||computerReplyPending)return;
@@ -197,7 +197,7 @@ function clickMain(sq) {
 }
 
 
- function startComputerGame(){ratedResultApplied=false;startClock(selectedTimeSeconds());$("gameModeCard").hidden=false;boardArrows=[];mode="computer";game.reset();flipped=false;onlineColor=null;try{paintBotProfile();}catch(error){console.error("Bot portrait could not load:",error);$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";} $("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
+ function startComputerGame(){computerReplyPending=false;beginnerReplyPending=false;ratedResultApplied=false;startClock(selectedTimeSeconds());$("gameModeCard").hidden=false;boardArrows=[];mode="computer";game.reset();flipped=false;onlineColor=null;try{paintBotProfile();}catch(error){console.error("Bot portrait could not load:",error);$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";} $("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
   function startLocalGame(){ratedResultApplied=true;startClock(selectedTimeSeconds());$("gameModeCard").hidden=false;boardArrows=[];mode="local";game.reset();flipped=false;onlineColor=null;paintAvatar("opponentBoardAvatar",null,"♚");$("opponentName").textContent="Local player";$("opponentInfo").textContent="Black pieces";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
   const botProfiles = {
     Beginner:{name:"Rookie",rating:100,tagline:"Learning the rules",tone:"#4b718c"},
