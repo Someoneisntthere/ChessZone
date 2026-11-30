@@ -123,6 +123,8 @@
   
 
 function dragMain(from,to){if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||movePending||onlineColor!==game.turn()))return;const move=game.move({from,to,promotion:"q"});selected=null;legalTargets=[];if(move){boardArrows=[];refreshBoard();if(mode==="computer"&&game.turn()==="b")setTimeout(botMove,350);if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
+function scheduleComputerReply(){if(mode!=="computer"||game.turn()!=="b"||game.game_over())return;setTimeout(()=>{if(mode!=="computer"||game.turn()!=="b"||game.game_over())return;try{botMove();}catch(error){console.error("Bot move failed; using a legal fallback:",error);if(mode==="computer"&&game.turn()==="b"&&!game.game_over()){const legal=game.moves({verbose:true});if(legal.length){game.move(legal[Math.floor(Math.random()*legal.length)]);refreshBoard();}}}},350);}
+
 function clickMain(sq) {
   if(Date.now()<suppressBoardClickUntil)return;
   if (game.game_over()||clockExpired) return;
@@ -149,7 +151,7 @@ function clickMain(sq) {
       refreshBoard();
 
       if (mode === "computer" && game.turn() === "b") {
-        setTimeout(botMove, 350);
+        scheduleComputerReply();
       }
 
       if (mode === "online") {
