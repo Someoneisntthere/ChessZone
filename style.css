@@ -1622,3 +1622,30 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
   .lesson-journey-layout { grid-template-columns: 1fr; }
   .lesson-path { max-height: 300px; }
 }
+
+
+/* Interactive Learn lesson board */
+.course-exercise {
+  margin: 20px 0 18px;
+  padding: 16px;
+  border: 1px solid rgba(180, 35, 55, .42);
+  border-radius: 14px;
+  background: #101012;
+}
+.course-exercise-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.course-exercise-heading h4 { margin: 0; }
+#courseTaskPrompt { min-height: 48px; line-height: 1.55; }
+.course-board {
+  width: min(100%, 440px);
+  margin: 14px auto;
+}
+.course-exercise .study-controls { justify-content: center; }
+@media(max-width:600px) {
+  .course-exercise { padding: 10px; }
+  .course-board { width: min(100%, 88vw); }
+}
