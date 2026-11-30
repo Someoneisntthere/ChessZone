@@ -124,34 +124,87 @@
 
 function dragMain(from,to){if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||movePending||onlineColor!==game.turn()))return;const move=game.move({from,to,promotion:"q"});selected=null;legalTargets=[];if(move){boardArrows=[];if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();refreshBoard();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
 function playBeginnerReply(){if(mode!=="computer"||game.turn()!=="b"||game.game_over()||clockExpired)return;const legal=game.moves({verbose:true});if(!legal.length)return;const pick=legal[Math.floor(Math.random()*legal.length)];const reply=game.move({from:pick.from,to:pick.to,promotion:pick.promotion||"q"});if(reply){selected=null;legalTargets=[];refreshBoard();}}
-function scheduleComputerReply(){
-    if(mode!=="computer"||game.turn()!=="b"||game.game_over()||computerReplyPending)return;
-    computerReplyPending=true;
-    const startingHistory=game.history().length;
-    setTimeout(()=>{
-      if(mode!=="computer"||game.turn()!=="b"||game.game_over()||clockExpired){computerReplyPending=false;return;}
-      const finishWithFallback=()=>{
-        if(mode==="computer"&&game.turn()==="b"&&!game.game_over()&&game.history().length===startingHistory){
-          const legal=game.moves({verbose:true});
-          if(legal.length){
-            const pick=legal[Math.floor(Math.random()*legal.length)];
-            const made=game.move({from:pick.from,to:pick.to,promotion:pick.promotion||"q"});
-            if(made)refreshBoard();
-          }
-        }
-        computerReplyPending=false;
-      };
-      try{
-        if($("botLevel").value==="Stockfish"){
-          requestStockfishMove();
-          setTimeout(finishWithFallback,4000);
-          return;
-        }
-        botMove();
-      }catch(error){console.error("Computer reply failed:",error);}
-      finishWithFallback();
-    },250);
+function searchBotPosition(position, depth, alpha, beta, maximizingBlack){
+  if(depth<=0||position.game_over())return evalForBlack(position);
+  const moves=position.moves({verbose:true});
+  if(!moves.length)return evalForBlack(position);
+  if(maximizingBlack){
+    let best=-Infinity;
+    for(const move of moves){
+      position.move({from:move.from,to:move.to,promotion:move.promotion||"q"});
+      const score=searchBotPosition(position,depth-1,alpha,beta,false);
+      position.undo();
+      if(score>best)best=score;
+      if(best>alpha)alpha=best;
+      if(beta<=alpha)break;
+    }
+    return best;
   }
+  let best=Infinity;
+  for(const move of moves){
+    position.move({from:move.from,to:move.to,promotion:move.promotion||"q"});
+    const score=searchBotPosition(position,depth-1,alpha,beta,true);
+    position.undo();
+    if(score<best)best=score;
+    if(best<beta)beta=best;
+    if(beta<=alpha)break;
+  }
+  return best;
+}
+function chooseComputerMove(){
+  const level=$("botLevel").value;
+  const legal=game.moves({verbose:true});
+  if(!legal.length)return null;
+  if(level==="Beginner")return legal[Math.floor(Math.random()*legal.length)];
+  let bestMove=legal[0],bestScore=level==="Worstfish"?Infinity:-Infinity;
+  const depth=level==="Easy"?1:level==="Intermediate"?2:level==="Advanced"?3:level==="Stockfish"?4:2;
+  for(const move of legal){
+    const position=new Chess(game.fen());
+    const made=position.move({from:move.from,to:move.to,promotion:move.promotion||"q"});
+    if(!made)continue;
+    let score;
+    if(level==="Worstfish"){
+      // Worstfish deliberately chooses the move that leaves Black in the weakest position.
+      score=searchBotPosition(position,depth-1,-Infinity,Infinity,false);
+      if(position.in_checkmate())score=-100000;
+    }else{
+      score=searchBotPosition(position,depth-1,-Infinity,Infinity,false);
+      if(level==="Easy"&&move.captured)score+=35;
+      if(level==="Easy"&&position.in_check())score+=20;
+    }
+    if((level==="Worstfish"&&score<bestScore)||(level!=="Worstfish"&&score>bestScore)){
+      bestScore=score;bestMove=move;
+    }
+  }
+  return bestMove;
+}
+function scheduleComputerReply(){
+  if(mode!=="computer"||game.turn()!=="b"||game.game_over()||clockExpired||computerReplyPending)return;
+  computerReplyPending=true;
+  const positionFen=game.fen();
+  setTimeout(()=>{
+    try{
+      if(mode!=="computer"||game.turn()!=="b"||game.game_over()||clockExpired||game.fen()!==positionFen)return;
+      const choice=chooseComputerMove();
+      const legal=game.moves({verbose:true});
+      const selectedMove=choice&&legal.find(m=>m.from===choice.from&&m.to===choice.to&&(m.promotion||"")===(choice.promotion||""));
+      const moveToPlay=selectedMove||legal[0];
+      if(moveToPlay){
+        const played=game.move({from:moveToPlay.from,to:moveToPlay.to,promotion:moveToPlay.promotion||"q"});
+        if(!played&&legal[0])game.move({from:legal[0].from,to:legal[0].to,promotion:legal[0].promotion||"q"});
+        selected=null;legalTargets=[];boardArrows=[];refreshBoard();
+      }
+    }catch(error){
+      console.error("Computer engine error; using legal fallback:",error);
+      const legal=game.moves({verbose:true});
+      if(mode==="computer"&&game.turn()==="b"&&legal.length){
+        const fallback=legal[0];
+        game.move({from:fallback.from,to:fallback.to,promotion:fallback.promotion||"q"});
+        refreshBoard();
+      }
+    }finally{computerReplyPending=false;}
+  },180);
+}
 
 function clickMain(sq) {
   if(Date.now()<suppressBoardClickUntil)return;
@@ -176,9 +229,10 @@ function clickMain(sq) {
 
     if (move) {
       boardArrows=[];
+      if (mode === "computer" && game.turn() === "b") scheduleComputerReply();
       refreshBoard();
-
-      if (mode === "online") { sendOnlineMove(); } else if (mode === "computer" && game.turn() === "b") { scheduleComputerReply(); } return;
+      if (mode === "online") sendOnlineMove();
+      return;
     }
   }
 
@@ -223,7 +277,7 @@ function clickMain(sq) {
   function minimaxBot(ch,depth,alpha,beta,maxBlack){if(depth===0||ch.game_over())return evalForBlack(ch);const moves=ch.moves({verbose:true});if(maxBlack){let best=-Infinity;for(const m of moves){ch.move(m);best=Math.max(best,minimaxBot(ch,depth-1,alpha,beta,false));ch.undo();alpha=Math.max(alpha,best);if(beta<=alpha)break;}return best;}let best=Infinity;for(const m of moves){ch.move(m);best=Math.min(best,minimaxBot(ch,depth-1,alpha,beta,true));ch.undo();beta=Math.min(beta,best);if(beta<=alpha)break;}return best;}
   let stockfishWorker=null,stockfishReady=false,stockfishQueue=false;
   function requestStockfishMove(){if(mode!=="computer"||game.turn()!=="b"||game.game_over())return;try{if(!stockfishWorker){stockfishWorker=new Worker("https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.wasm.js");stockfishWorker.onmessage=e=>{const line=String(e.data||"");if(line==="uciok"){stockfishReady=true;stockfishWorker.postMessage("isready");}else if(line==="readyok"&&stockfishQueue){stockfishQueue=false;stockfishWorker.postMessage("position fen "+game.fen());stockfishWorker.postMessage("go depth 14");}else if(line.startsWith("bestmove ")){const uci=line.split(/\\s+/)[1];if(mode!=="computer"||game.turn()!=="b"||uci==="(none)"){computerReplyPending=false;return;}const move=game.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"});computerReplyPending=false;if(move)refreshBoard();}};stockfishWorker.onerror=()=>{computerReplyPending=false;msg("Stockfish could not load. Choose another bot level.");if(mode==="computer"&&game.turn()==="b"){const legal=game.moves({verbose:true});if(legal.length){const pick=legal[Math.floor(Math.random()*legal.length)];game.move({from:pick.from,to:pick.to,promotion:pick.promotion||"q"});refreshBoard();}}};stockfishQueue=true;stockfishWorker.postMessage("uci");}else if(stockfishReady){stockfishQueue=true;stockfishWorker.postMessage("isready");}}catch(e){msg("Stockfish could not start in this browser.");}}
-  function botMove(){if(mode!=="computer"||clockExpired||game.turn()!=="b"||game.game_over())return;const moves=game.moves({verbose:true});if(!moves.length)return;const level=$("botLevel").value;let chosen=moves[Math.floor(Math.random()*moves.length)];if(level==="Stockfish"){requestStockfishMove();return;}if(level==="Worstfish"){let worst=Infinity;for(const m of moves){game.move(m);const replies=game.moves({verbose:true});const mateInOne=replies.some(r=>{game.move(r);const mate=game.in_checkmate();game.undo();return mate;});const score=mateInOne?-100000:evalForBlack(game);game.undo();if(score<worst){worst=score;chosen=m;}}}else if(level==="Intermediate"||level==="Advanced"){let best=-Infinity;const depth=level==="Advanced"?3:2;for(const m of moves){game.move(m);const score=minimaxBot(game,depth-1,-Infinity,Infinity,false);game.undo();if(score>best){best=score;chosen=m;}}}else if(level==="Easy"){const captures=moves.filter(m=>m.captured);if(captures.length&&Math.random()<.65)chosen=captures[Math.floor(Math.random()*captures.length)];}game.move(chosen);refreshBoard();}
+
   $("newGameBtn").onclick=()=>mode==="local"?startLocalGame():startComputerGame();$("startComputer").onclick=()=>startComputerGame();$("startLocal").onclick=()=>startLocalGame();$("flipBtn").onclick=()=>{flipped=!flipped;refreshBoard();};
   document.querySelectorAll(".mode-tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mode-tab").forEach(x=>x.classList.toggle("selected",x===b));mode=b.dataset.mode;["computer","local","online"].forEach(x=>$((x==="computer"?"computerControls":x==="local"?"localControls":"onlineControls")).hidden=x!==mode);if(mode==="computer"){setDefaultTime(0);startComputerGame();}if(mode==="local"){setDefaultTime(0);startLocalGame();}if(mode==="online"){setDefaultTime(600);$("opponentName").textContent="Online opponent";$("opponentInfo").textContent="Waiting for invitation or room";}});
   let friendRows=[];
