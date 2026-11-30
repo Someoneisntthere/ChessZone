@@ -1649,3 +1649,8 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
   .course-exercise { padding: 10px; }
   .course-board { width: min(100%, 88vw); }
 }
+
+
+/* Chess.com-style board annotations and position indicators */
+.square.last-move { box-shadow: inset 0 0 0 4px rgba(232,189,84,.82); }
+.square.in-check { background-image: radial-gradient(circle, rgba(255,35,55,.88) 0%, rgba(190,0,30,.68) 58%, rgba(90,0,16,.22) 100%) !important; box-shadow: inset 0 0 0 4px #ff334f, 0 0 12px rgba(255,35,55,.5); }
