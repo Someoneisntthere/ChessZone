@@ -865,7 +865,7 @@ async function sendOnlineMove() {
   ];
   const PUZZLE_API="https://chess.mauriulloa.com/v1";
   const PUZZLE_TOTAL=100;
-  let activePuzzle=0,puzzleGame=new Chess(),puzzleSelected=null,puzzleTargets=[],puzzleDone=JSON.parse(localStorage.getItem("cz_puzzle_levels")||"[]"),puzzleLevelData=null,puzzleSolution=[],puzzlePly=0,puzzleBusy=false;
+  let activePuzzle=0,puzzleGame=new Chess(),puzzleSelected=null,puzzleTargets=[],puzzleDone=JSON.parse(localStorage.getItem("cz_puzzle_levels_v2")||"[]"),puzzleLevelData=null,puzzleSolution=[],puzzlePly=0,puzzleBusy=false;
   let puzzleCache={};
   try{puzzleCache=JSON.parse(localStorage.getItem("cz_puzzle_cache_100")||"{}")||{};}catch(_){puzzleCache={};}
   function puzzleRatingForLevel(i){return Math.min(2300,650+i*17);}
@@ -941,7 +941,7 @@ async function sendOnlineMove() {
   function completePuzzle(){
     if(!puzzleDone.includes(activePuzzle))puzzleDone.push(activePuzzle);
     puzzleDone=[...new Set(puzzleDone)].sort((a,b)=>a-b);
-    localStorage.setItem("cz_puzzle_levels",JSON.stringify(puzzleDone));
+    localStorage.setItem("cz_puzzle_levels_v2",JSON.stringify(puzzleDone));
     xp+=15;localStorage.setItem("cz_xp",String(xp));$("statXP").textContent=xp;
     $("puzzleFeedback").textContent=puzzleLevelData?.explain||"Correct. Puzzle completed!";
     $("puzzleNext").disabled=activePuzzle===PUZZLE_TOTAL-1;
