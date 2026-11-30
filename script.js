@@ -116,15 +116,42 @@
   }
 };el.append(div);}drawBoardArrows(el,boardFlipped);}
   function drawBoardArrows(el,isFlipped){if(!el)return;const old=el.querySelector(".board-arrows");if(old)old.remove();if(!boardArrows.length)return;const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("class","board-arrows");svg.setAttribute("viewBox","0 0 800 800");const defs=document.createElementNS(ns,"defs"),marker=document.createElementNS(ns,"marker");marker.setAttribute("id","czArrowHead");marker.setAttribute("markerWidth","8");marker.setAttribute("markerHeight","8");marker.setAttribute("refX","5");marker.setAttribute("refY","3");marker.setAttribute("orient","auto");const tip=document.createElementNS(ns,"path");tip.setAttribute("d","M0,0 L0,6 L6,3 z");tip.setAttribute("fill","#e8bd54");marker.append(tip);defs.append(marker);svg.append(defs);const files=isFlipped?["h","g","f","e","d","c","b","a"]:["a","b","c","d","e","f","g","h"],ranks=isFlipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];for(const a of boardArrows){const x1=(files.indexOf(a.from[0])+.5)*100,y1=(ranks.indexOf(Number(a.from[1]))+.5)*100,x2=(files.indexOf(a.to[0])+.5)*100,y2=(ranks.indexOf(Number(a.to[1]))+.5)*100;if(x1<0||y1<0||x2<0||y2<0)continue;const line=document.createElementNS(ns,"line");Object.entries({x1,y1,x2,y2,stroke:"#e8bd54","stroke-width":9,"stroke-linecap":"round","marker-end":"url(#czArrowHead)"}).forEach(([k,v])=>line.setAttribute(k,v));svg.append(line);}el.append(svg);}
-  function refreshBoard(){boardHTML($("chessboard"),game,{selected,targets:legalTargets,onSquare:clickMain,onDrag:dragMain});renderMoves();const over=game.game_over();const overlay=$("gameResultOverlay");if(over){let title="Draw";let detail=game.in_stalemate()?"Stalemate — the player to move has no legal moves but is not in check.":game.in_threefold_repetition()?"Draw by threefold repetition.":game.in_insufficient_material()?"Draw by insufficient material.":game.in_draw()?"Draw under the chess rules (including the 50-move rule).":"The game has ended.";if(game.in_checkmate()){const winner=game.turn()==="w"?"b":"w";if(mode==="online")title=winner===onlineColor?"You won!":$("opponentName").textContent+" won!";else if(mode==="computer")title=winner==="w"?"You won!":$("opponentName").textContent+" won!";else title=(winner==="w"?"White":"Black")+" won!";detail="Checkmate.";}else if(game.in_stalemate())title="Draw!";$("gameResultTitle").textContent=title;$("gameResultText").textContent=detail;overlay.hidden=false;}else if(overlay){overlay.hidden=true;}paintClocks();updateEloAfterComputerGame();$("gameStatus").textContent=game.in_checkmate()?"Checkmate — "+(game.turn()==="w"?"Black":"White")+" wins":game.in_stalemate()?"Draw by stalemate":game.in_threefold_repetition()?"Draw by threefold repetition":game.in_insufficient_material()?"Draw by insufficient material":game.in_draw()?"Draw under the chess rules":game.in_check()?(game.turn()==="w"?"White":"Black")+" is in check":(game.turn()==="w"?"White":"Black")+" to move";$("myTurn").textContent=game.turn()==="w"?"WHITE":"BLACK";$("opponentTurn").textContent=game.turn()==="b"?"BLACK":"WHITE";if(!over&&mode==="computer"&&game.turn()==="b"&&!computerReplyPending&&!clockExpired){computerReplyPending=true;setTimeout(()=>{if(mode!=="computer"||game.turn()!=="b"||game.game_over()||clockExpired){computerReplyPending=false;return;}const level=$("botLevel").value;if(level==="Stockfish"){requestStockfishMove();return;}const before=game.history().length;try{botMove();}catch(error){console.error("Computer move failed:",error);}if(mode==="computer"&&game.turn()==="b"&&!game.game_over()&&game.history().length===before){const legal=game.moves({verbose:true});if(legal.length){const pick=legal[Math.floor(Math.random()*legal.length)];game.move({from:pick.from,to:pick.to,promotion:pick.promotion||"q"});refreshBoard();}}computerReplyPending=false;},250);}}
+  function refreshBoard(){boardHTML($("chessboard"),game,{selected,targets:legalTargets,onSquare:clickMain,onDrag:dragMain});renderMoves();const over=game.game_over();const overlay=$("gameResultOverlay");if(over){let title="Draw";let detail=game.in_stalemate()?"Stalemate — the player to move has no legal moves but is not in check.":game.in_threefold_repetition()?"Draw by threefold repetition.":game.in_insufficient_material()?"Draw by insufficient material.":game.in_draw()?"Draw under the chess rules (including the 50-move rule).":"The game has ended.";if(game.in_checkmate()){const winner=game.turn()==="w"?"b":"w";if(mode==="online")title=winner===onlineColor?"You won!":$("opponentName").textContent+" won!";else if(mode==="computer")title=winner==="w"?"You won!":$("opponentName").textContent+" won!";else title=(winner==="w"?"White":"Black")+" won!";detail="Checkmate.";}else if(game.in_stalemate())title="Draw!";$("gameResultTitle").textContent=title;$("gameResultText").textContent=detail;overlay.hidden=false;}else if(overlay){overlay.hidden=true;}paintClocks();updateEloAfterComputerGame();$("gameStatus").textContent=game.in_checkmate()?"Checkmate — "+(game.turn()==="w"?"Black":"White")+" wins":game.in_stalemate()?"Draw by stalemate":game.in_threefold_repetition()?"Draw by threefold repetition":game.in_insufficient_material()?"Draw by insufficient material":game.in_draw()?"Draw under the chess rules":game.in_check()?(game.turn()==="w"?"White":"Black")+" is in check":(game.turn()==="w"?"White":"Black")+" to move";$("myTurn").textContent=game.turn()==="w"?"WHITE":"BLACK";$("opponentTurn").textContent=game.turn()==="b"?"BLACK":"WHITE";}
   function renderMoves(){const hist=game.history();$("moveCount").textContent=hist.length;$("moveHistory").innerHTML="";if(!hist.length){$("moveHistory").innerHTML='<p class="muted small-text">Your moves will appear here.</p>';return;}for(let i=0;i<hist.length;i+=2){const row=document.createElement("div");row.className="move-row";row.innerHTML=`<span class="move-num">${i/2+1}.</span><span>${hist[i]||""}</span><span>${hist[i+1]||""}</span>`;$("moveHistory").append(row);}}
   console.log("TURN CHECK:", {mode, onlineColor, gameTurn: game.turn()});
   console.log("ONLINE CHECK:", mode, onlineColor, game.turn());
   
 
-function dragMain(from,to){if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||movePending||onlineColor!==game.turn()))return;const move=game.move({from,to,promotion:"q"});selected=null;legalTargets=[];if(move){boardArrows=[];refreshBoard();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
+function dragMain(from,to){if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||movePending||onlineColor!==game.turn()))return;const move=game.move({from,to,promotion:"q"});selected=null;legalTargets=[];if(move){boardArrows=[];refreshBoard();if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
 function playBeginnerReply(){if(mode!=="computer"||game.turn()!=="b"||game.game_over()||clockExpired)return;const legal=game.moves({verbose:true});if(!legal.length)return;const pick=legal[Math.floor(Math.random()*legal.length)];const reply=game.move({from:pick.from,to:pick.to,promotion:pick.promotion||"q"});if(reply){selected=null;legalTargets=[];refreshBoard();}}
-function scheduleComputerReply(){if(mode!=="computer"||game.turn()!=="b"||game.game_over())return;setTimeout(()=>{if(mode!=="computer"||game.turn()!=="b"||game.game_over())return;const before=game.history().length;try{botMove();}catch(error){console.error("Bot move failed:",error);}if(mode==="computer"&&game.turn()==="b"&&!game.game_over()&&game.history().length===before){const legal=game.moves({verbose:true});if(legal.length){game.move(legal[Math.floor(Math.random()*legal.length)]);refreshBoard();}}},300);}
+function scheduleComputerReply(){
+    if(mode!=="computer"||game.turn()!=="b"||game.game_over()||computerReplyPending)return;
+    computerReplyPending=true;
+    const startingHistory=game.history().length;
+    setTimeout(()=>{
+      if(mode!=="computer"||game.turn()!=="b"||game.game_over()||clockExpired){computerReplyPending=false;return;}
+      const finishWithFallback=()=>{
+        if(mode==="computer"&&game.turn()==="b"&&!game.game_over()&&game.history().length===startingHistory){
+          const legal=game.moves({verbose:true});
+          if(legal.length){
+            const pick=legal[Math.floor(Math.random()*legal.length)];
+            const made=game.move({from:pick.from,to:pick.to,promotion:pick.promotion||"q"});
+            if(made)refreshBoard();
+          }
+        }
+        computerReplyPending=false;
+      };
+      try{
+        if($("botLevel").value==="Stockfish"){
+          requestStockfishMove();
+          setTimeout(finishWithFallback,4000);
+          return;
+        }
+        botMove();
+      }catch(error){console.error("Computer reply failed:",error);}
+      finishWithFallback();
+    },250);
+  }
 
 function clickMain(sq) {
   if(Date.now()<suppressBoardClickUntil)return;
@@ -151,10 +178,7 @@ function clickMain(sq) {
       boardArrows=[];
       refreshBoard();
 
-      if (mode === "online") {
-        sendOnlineMove();
-      }
-      return;
+      if (mode === "online") { sendOnlineMove(); } else if (mode === "computer" && game.turn() === "b") { scheduleComputerReply(); } return;
     }
   }
 
