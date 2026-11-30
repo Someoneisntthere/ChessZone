@@ -645,7 +645,18 @@ async function sendOnlineMove() {
     boardHTML($("courseBoard"),courseGame,{selected:courseSelected,targets:courseTargets,onSquare:courseBoardClick,onDrag:courseBoardDrag});
   }
   function showCourseExercise(index){
-    courseExercise=courseExercises[index%courseExercises.length];courseGame=new Chess(courseExercise.fen||courseStartFen);
+    const lesson=courseLessons[index],topic=(lesson.title+" "+lesson.chapter+" "+lesson.text).toLowerCase();
+    let exerciseIndex=index%courseExercises.length;
+    if(/castl|king safety/.test(topic))exerciseIndex=9;
+    else if(/promot|passed pawn|pawn ending/.test(topic))exerciseIndex=11;
+    else if(/queen/.test(topic))exerciseIndex=1;
+    else if(/rook/.test(topic))exerciseIndex=/capture|attack|back.rank/.test(topic)?10:2;
+    else if(/bishop/.test(topic))exerciseIndex=/develop|diagonal/.test(topic)?8:3;
+    else if(/knight/.test(topic))exerciseIndex=/develop|fork/.test(topic)?7:4;
+    else if(/pawn/.test(topic))exerciseIndex=5;
+    else if(/centre|center|opening|develop/.test(topic))exerciseIndex=6;
+    else if(/fork|pin|skewer|capture|tactic|checkmate|attack/.test(topic))exerciseIndex=10;
+    courseExercise=courseExercises[exerciseIndex];courseGame=new Chess(courseExercise.fen||courseStartFen);
     courseSelected=null;courseTargets=[];courseExerciseStep=0;courseExerciseSolved=false;
     $("courseTaskTitle").textContent=courseExercise.title;$("courseTaskType").textContent=courseExercise.type==="select"?"FIND THE PIECE":"MAKE THE MOVE";
     $("courseTaskPrompt").textContent=courseExercise.prompt;
