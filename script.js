@@ -39,7 +39,7 @@
   function updateEloAfterComputerGame(){if(mode!=="computer"||ratedResultApplied||(!game.game_over()&&!clockExpired))return;ratedResultApplied=true;const botRatings={Beginner:100,Easy:300,Intermediate:700,Advanced:1400,Stockfish:2200,Worstfish:1};const bot=botRatings[$("botLevel").value]||500;const score=game.in_checkmate()?(game.turn()==="b"?1:0):clockExpired?($("gameResultTitle").textContent.startsWith("White")?1:0):0.5;const expected=1/(1+Math.pow(10,(bot-playerElo)/400));const change=(playerElo-bot>=400&&score>0)?0:Math.round(32*(score-expected));playerElo=Math.max(100,Math.round(playerElo+change));localStorage.setItem("cz_elo",String(playerElo));$("eloRating").textContent=playerElo;const note=change>=0?"+"+change:String(change);$("gameResultText").textContent+=" Rating "+note+" (bot rating "+bot+").";}
   function msg(text){const el=$("globalMessage");el.textContent=text;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),3000);}
   function setConnection(text,ok=false){$("connectionLabel").textContent=text;$("connectionLabel").style.color=ok?"#65d99b":"#aaa";}
-  function initSupabase(){if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){setConnection("Offline mode");return;}supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);supabase.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;await syncProfile();}else{const{data:d,error}=await supabase.auth.signInAnonymously();if(error){console.warn(error);setConnection("Offline mode");return;}user=d.user;await syncProfile();}setConnection("Connected",true);subscribeInvites();}).catch(e=>{console.warn(e);setConnection("Offline mode");});}
+  function initSupabase(){if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){setConnection("Offline mode");return;}supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);supabase.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;await syncProfile();}else{const{data:d,error}=await supabase.auth.signInAnonymously();if(error){console.warn(error);setConnection("Offline mode");return;}user=d.user;await syncProfile();}setConnection("Connected",true);subscribeInvites();loadFriends();}).catch(e=>{console.warn(e);setConnection("Offline mode");});}
   async function syncProfile(){
     if(!supabase||!user||!username)return false;
     const profile={id:user.id,username,username_lower:username.toLowerCase(),updated_at:new Date().toISOString()};
@@ -186,6 +186,48 @@ function clickMain(sq) {
   function botMove(){if(mode!=="computer"||clockExpired||game.turn()!=="b"||game.game_over())return;const moves=game.moves({verbose:true});if(!moves.length)return;const level=$("botLevel").value;let chosen=moves[Math.floor(Math.random()*moves.length)];if(level==="Stockfish"){requestStockfishMove();return;}if(level==="Worstfish"){let worst=Infinity;for(const m of moves){game.move(m);const replies=game.moves({verbose:true});const mateInOne=replies.some(r=>{game.move(r);const mate=game.in_checkmate();game.undo();return mate;});const score=mateInOne?-100000:evalForBlack(game);game.undo();if(score<worst){worst=score;chosen=m;}}}else if(level==="Intermediate"||level==="Advanced"){let best=-Infinity;const depth=level==="Advanced"?3:2;for(const m of moves){game.move(m);const score=minimaxBot(game,depth-1,-Infinity,Infinity,false);game.undo();if(score>best){best=score;chosen=m;}}}else if(level==="Easy"){const captures=moves.filter(m=>m.captured);if(captures.length&&Math.random()<.65)chosen=captures[Math.floor(Math.random()*captures.length)];}game.move(chosen);refreshBoard();}
   $("newGameBtn").onclick=()=>mode==="local"?startLocalGame():startComputerGame();$("startComputer").onclick=()=>startComputerGame();$("startLocal").onclick=()=>startLocalGame();$("flipBtn").onclick=()=>{flipped=!flipped;refreshBoard();};
   document.querySelectorAll(".mode-tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mode-tab").forEach(x=>x.classList.toggle("selected",x===b));mode=b.dataset.mode;["computer","local","online"].forEach(x=>$((x==="computer"?"computerControls":x==="local"?"localControls":"onlineControls")).hidden=x!==mode);if(mode==="computer"){setDefaultTime(0);startComputerGame();}if(mode==="local"){setDefaultTime(0);startLocalGame();}if(mode==="online"){setDefaultTime(600);$("opponentName").textContent="Online opponent";$("opponentInfo").textContent="Waiting for invitation or room";}});
+  let friendRows=[];
+  function renderFriends(){
+    const select=$("friendSelect"),chosen=select.value;
+    select.innerHTML="";
+    const first=document.createElement("option");first.value="";first.textContent=friendRows.length?"Choose a friend":"No friends yet";select.append(first);
+    friendRows.forEach(friend=>{const option=document.createElement("option");option.value=friend.id;option.textContent=friend.username;select.append(option);});
+    if(friendRows.some(f=>f.id===chosen))select.value=chosen;
+    $("removeFriendButton").disabled=!select.value;
+  }
+  async function loadFriends(){
+    if(!supabase||!user)return;
+    const {data,error}=await supabase.from("cz_friends").select("user_low,user_high,created_at").or("user_low.eq."+user.id+",user_high.eq."+user.id).order("created_at",{ascending:false});
+    if(error){$("friendsMessage").textContent=/relation .* does not exist|not find the table/i.test(error.message)?"Run supabase-friends-setup.sql in Supabase first.":"Friends list unavailable: "+error.message;return;}
+    const ids=(data||[]).map(row=>row.user_low===user.id?row.user_high:row.user_low);
+    if(!ids.length){friendRows=[];renderFriends();$("friendsMessage").textContent="No friends yet. Add someone by username.";return;}
+    const {data:profiles,error:profileError}=await supabase.from("cz_profiles").select("id,username").in("id",ids);
+    if(profileError){$("friendsMessage").textContent="Could not load friend names.";return;}
+    friendRows=(profiles||[]).map(p=>({id:p.id,username:p.username})).sort((a,b)=>a.username.localeCompare(b.username));
+    renderFriends();$("friendsMessage").textContent=friendRows.length+" friend"+(friendRows.length===1?"":"s")+" saved to your account.";
+  }
+  async function addFriend(){
+    if(!supabase||!user){$("friendsMessage").textContent="Connect to ChessZone to add friends.";return;}
+    const name=$("addFriendUsername").value.trim();
+    if(!/^[A-Za-z0-9_]{3,18}$/.test(name)){$("friendsMessage").textContent="Enter a username with 3–18 letters, numbers or underscores.";return;}
+    const {data:profile,error}=await supabase.from("cz_profiles").select("id,username").eq("username_lower",name.toLowerCase()).maybeSingle();
+    if(error||!profile){$("friendsMessage").textContent="User not found. They need to open ChessZone first.";return;}
+    if(profile.id===user.id){$("friendsMessage").textContent="You cannot add yourself.";return;}
+    const low=user.id<profile.id?user.id:profile.id, high=user.id<profile.id?profile.id:user.id;
+    const {error:insertError}=await supabase.from("cz_friends").insert({user_low:low,user_high:high});
+    if(insertError&&!/duplicate key|already exists/i.test(insertError.message)){$("friendsMessage").textContent=/relation .* does not exist|not find the table/i.test(insertError.message)?"Run supabase-friends-setup.sql in Supabase first.":"Could not add friend: "+insertError.message;return;}
+    $("addFriendUsername").value="";await loadFriends();$("friendsMessage").textContent=profile.username+" added to your friends.";
+  }
+  async function removeSelectedFriend(){
+    const friendId=$("friendSelect").value;if(!friendId||!supabase||!user)return;
+    const low=user.id<friendId?user.id:friendId, high=user.id<friendId?friendId:user.id;
+    const {error}=await supabase.from("cz_friends").delete().eq("user_low",low).eq("user_high",high);
+    if(error){$("friendsMessage").textContent="Could not remove friend: "+error.message;return;}
+    $("inviteUsername").value="";await loadFriends();$("friendsMessage").textContent="Friend removed.";
+  }
+  $("friendSelect").addEventListener("change",()=>{const friend=friendRows.find(f=>f.id===$("friendSelect").value);if(friend)$("inviteUsername").value=friend.username;$("removeFriendButton").disabled=!friend;});
+  $("addFriendButton").addEventListener("click",addFriend);
+  $("removeFriendButton").addEventListener("click",removeSelectedFriend);
   function subscribeInvites(){if(!supabase||!user)return;inviteChannel=supabase.channel("cz-invites-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"cz_invites",filter:"to_id=eq."+user.id},async payload=>{const inv=payload.new;if(inv.status!=="pending")return;const{data:profile}=await supabase.from("cz_profiles").select("username").eq("id",inv.from_id).maybeSingle();pendingInvite=inv;$("incomingName").textContent=profile?.username||"A friend";$("incomingColor").textContent="You will play "+(inv.to_color==="w"?"White":"Black");$("inviteToast").hidden=false;}).on("postgres_changes",{event:"INSERT",schema:"public",table:"cz_games",filter:"white_id=eq."+user.id},payload=>{const g=payload.new;if(g?.id&&!roomId)enterOnlineGame(g.id,g.room_code||"Online game","w");}).on("postgres_changes",{event:"INSERT",schema:"public",table:"cz_games",filter:"black_id=eq."+user.id},payload=>{const g=payload.new;if(g?.id&&!roomId)enterOnlineGame(g.id,g.room_code||"Online game","b");}).subscribe();}
   async function sendInvite(){if(!supabase||!user){msg("Online invitations need a Supabase connection.");return;}const target=$("inviteUsername").value.trim();if(!target){msg("Enter your friend's username.");return;}const{data:friend,error:findErr}=await supabase.from("cz_profiles").select("id,username").eq("username_lower",target.toLowerCase()).maybeSingle();if(findErr||!friend){msg("We couldn't find that username. They need to open ChessZone first.");return;}if(friend.id===user.id){msg("You can't challenge yourself.");return;}const choice=$("inviteColor").value;const color=choice==="random"?(Math.random()<.5?"w":"b"):choice;const{error}=await supabase.from("cz_invites").insert({from_id:user.id,to_id:friend.id,from_color:color,to_color:color==="w"?"b":"w",status:"pending"});if(error){msg("Invite could not be sent: "+error.message);return;}msg("Challenge sent to "+friend.username+"!");}
   $("sendInvite").onclick=sendInvite;
