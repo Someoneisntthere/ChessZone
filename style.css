@@ -1576,3 +1576,49 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
   height: 100%;
 }
 .bot-face img { display: none; }
+
+
+/* Step 6: compact 100-level learning path */
+.lesson-journey-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, .9fr) minmax(300px, 1.1fr);
+  gap: 18px;
+  align-items: start;
+  margin-bottom: 30px;
+}
+.lesson-path-card,.lesson-content-card { min-width: 0; }
+.lesson-path-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.lesson-path-heading h3 { margin: 0; }
+.lesson-path-heading > strong {
+  color: #f0d7dc;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.lesson-path {
+  max-height: 470px;
+  overflow-y: auto;
+  padding: 3px 8px 18px 2px;
+  scrollbar-color: #821b2a #111;
+}
+.lesson-path .puzzle-node:nth-child(even) { transform: none; }
+.lesson-path .puzzle-node { min-height: 62px; }
+.lesson-content-card { min-height: 300px; }
+.lesson-reading {
+  min-height: 150px;
+  margin: 18px 0 24px;
+  color: #eee5df;
+  font-size: 16px;
+  line-height: 1.8;
+  white-space: normal;
+}
+.opening-trainer-intro { margin-top: 34px; }
+@media(max-width:850px) {
+  .lesson-journey-layout { grid-template-columns: 1fr; }
+  .lesson-path { max-height: 300px; }
+}
