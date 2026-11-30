@@ -635,8 +635,8 @@ async function sendOnlineMove() {
     {type:"select",title:"Pawns are worth 1",prompt:"Tap a white pawn. A pawn is worth about 1 point.",hint:"Choose one of the eight pieces in front of the back rank.",targets:["a2","b2","c2","d2","e2","f2","g2","h2"],success:"Correct. A pawn is worth about 1 point, but can promote if it reaches the last rank."},
     {type:"move",title:"Control the centre",prompt:"Move a white centre pawn two squares: e2 to e4 or d2 to d4. Central squares help your pieces become active.",hint:"The two central pawns are on the d-file and e-file.",fen:courseStartFen,moves:["e2e4","d2d4"],success:"Well played. A central pawn move fights for space and opens lines for your pieces."},
     {type:"move",title:"Develop a knight",prompt:"Move a knight toward the centre: g1 to f3 or b1 to c3.",hint:"Knights move in an L shape. Aim toward the four central squares.",fen:courseStartFen,moves:["g1f3","b1c3"],success:"Good development. A central knight controls more useful squares than one sitting on the edge."},
-    {type:"move",title:"Develop your bishop",prompt:"First open a diagonal, then move your f1 bishop to c4. Play e2-e4, then Bf1-c4.",hint:"The pawn in front of the bishop must move before the bishop can leave.",fen:courseStartFen,moves:["e2e4","f1c4"],success:"Correct. You opened the diagonal and developed the bishop to an active square."},
-    {type:"move",title:"Castle to safety",prompt:"Castle kingside or queenside. The king must move two squares toward its rook.",hint:"Both sides are clear and castling rights are available in this practice position.",fen:"r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",moves:["e1g1","e1c1"],success:"Nice. Castling moves your king toward safety and brings a rook toward the centre."},
+    {type:"move",title:"Develop your bishop",prompt:"The centre is already open. Develop your f1 bishop to c4, where it aims toward the centre.",hint:"The e-pawn has moved, so the bishop now has a clear diagonal.",fen:"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",moves:["f1c4"],success:"Correct. You opened the diagonal and developed the bishop to an active square."},
+    {type:"move",title:"Castle to safety",prompt:"Castle kingside or queenside. The king must move two squares toward its rook.",hint:"Both sides are clear and castling rights are available in this practice position.",fen:"4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1",moves:["e1g1","e1c1"],success:"Nice. Castling moves your king toward safety and brings a rook toward the centre."},
     {type:"move",title:"Capture the loose queen",prompt:"Use your rook to capture the undefended black queen on d8.",hint:"The d-file is open between your rook and the queen.",fen:"3q3k/8/8/8/8/8/8/3RK2R w - - 0 1",moves:["d1d8"],success:"You won the queen. Always scan for valuable pieces that are left undefended."},
     {type:"move",title:"Promote a pawn",prompt:"Advance the a7 pawn to a8 and promote it to a queen.",hint:"A pawn reaching the final rank can become a queen, rook, bishop or knight.",fen:"4k3/P7/8/8/8/8/8/4K3 w - - 0 1",moves:["a7a8q"],success:"Excellent. Promotion turns a pawn into a powerful piece, usually a queen."}
   ];
@@ -693,6 +693,7 @@ async function sendOnlineMove() {
   function courseBoardDrag(from,to){
     if(courseExerciseSolved)return;
     courseSelected=from;
+    courseTargets=courseGame.moves({square:from,verbose:true}).map(m=>m.to);
     courseBoardClick(to);
   }
 
