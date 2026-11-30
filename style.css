@@ -1540,3 +1540,16 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
   .square .coord { left: 3px; top: 2px; font-size: 8px; }
   .square .coord-file { right: 3px; bottom: 2px; font-size: 8px; }
 }
+
+/* Chess clocks and rating display */
+.clock-bar { display:flex; justify-content:space-between; gap:10px; margin:8px 0; }
+.clock-box { min-width:92px; padding:8px 12px; background:#0b0b0b; border:1px solid #650018; border-radius:8px; }
+.clock-box small,.clock-box strong { display:block; }
+.clock-box small { color:#999; font-size:9px; font-weight:800; letter-spacing:1px; }
+.clock-box strong { color:#eee; font:700 22px 'DM Sans',sans-serif; font-variant-numeric:tabular-nums; }
+.clock-box strong.clock-low { color:#ff334f; }
+.time-control-row { display:grid; gap:6px; margin:12px 0; }
+.time-control-row label { font-size:12px; font-weight:700; }
+.time-control-row select { width:100%; background:#080808; color:#fff; border:1px solid #650018; border-radius:8px; padding:10px; }
+.rating-line { color:#999; font-size:11px; margin:8px 0 12px; }
+.rating-line strong { color:#e00030; font-size:15px; }
