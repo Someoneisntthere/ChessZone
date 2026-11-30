@@ -130,7 +130,17 @@
       </section>
 
       <section id="page-learn" class="page">
-        <div class="section-intro"><p class="eyebrow">CHESS STUDY</p><h2>Opening trainer</h2><p class="muted">Build your opening memory by playing the moves. Difficult lines return sooner.</p></div>
+        <div class="section-intro"><p class="eyebrow">CHESS STUDY</p><h2>100-level chess course</h2><p class="muted">Learn the rules, openings, tactics, strategy and endgames in a step-by-step journey.</p></div>
+        <div class="lesson-journey-layout">
+          <div class="panel-card lesson-path-card"><div class="lesson-path-heading"><div><p class="eyebrow">YOUR PROGRESS</p><h3>Lesson path</h3></div><strong id="courseCount">0 / 100</strong></div><div id="coursePath" class="puzzle-path lesson-path"></div></div>
+          <div class="panel-card lesson-content-card">
+            <div class="puzzle-level-heading"><div><p class="eyebrow" id="courseStage">LESSON 1</p><h3 id="courseLessonTitle">How chess begins</h3><p class="muted" id="courseChapter">Chapter 1 · Fundamentals</p></div><span class="tag">LESSON</span></div>
+            <p id="courseLessonText" class="lesson-reading">Learn one idea at a time, then mark the lesson complete to unlock the next one.</p>
+            <button class="primary wide" id="courseCompleteButton">Mark lesson complete</button>
+            <p class="tiny muted" id="courseFeedback">Your progress is saved on this device.</p>
+          </div>
+        </div>
+        <div class="section-intro opening-trainer-intro"><p class="eyebrow">PRACTISE OPENINGS</p><h2>Opening trainer</h2><p class="muted">Play real opening lines, practise both colours and review the moves from memory.</p></div>
         <div class="study-summary">
           <div><strong id="studyDueCount">0</strong><span>Lines due</span></div>
           <div><strong id="studyLearnedCount">0</strong><span>Lines reviewed</span></div>
@@ -227,6 +237,6 @@
     <div class="toast-actions"><button class="secondary" id="declineInvite">Decline</button><button class="primary" id="acceptInvite">Accept</button></div>
   </div>
   <div id="globalMessage" class="global-message" role="status"></div>
-  <script src="script.js?v=20261130botrewrite2"></script>
+  <script src="script.js?v=20261130step6a"></script>
 </body>
 </html>
