@@ -369,13 +369,22 @@ function clickMain(sq) {
   $("removeFriendButton").addEventListener("click",removeSelectedFriend);
   function subscribeInvites(){
     if(!supabase||!user)return;
+    // Only enter the exact game attached to this accepted invitation.
+    // Never guess by opponent: several old invitations can exist between the same players.
     const joinCreatedGame=g=>{if(g?.id&&!roomId)enterOnlineGame(g.id,g.room_code||"Online game",g.white_id===user.id?"w":"b");};
     async function findAcceptedGame(inv,attempt=0){
-      if(roomId||!inv)return;
-      if(inv.game_id){const{data}=await supabase.from("cz_games").select("id,room_code,white_id,black_id").eq("id",inv.game_id).maybeSingle();if(data){joinCreatedGame(data);return;}}
-      const{data,error}=await supabase.from("cz_games").select("id,room_code,white_id,black_id").or("white_id.eq."+user.id+",black_id.eq."+user.id).limit(20);
-      const match=!error&&(data||[]).find(g=>(g.white_id===user.id&&g.black_id===inv.to_id)||(g.black_id===user.id&&g.white_id===inv.to_id));
-      if(match){joinCreatedGame(match);return;}
+      if(roomId||!inv||inv.status!=="accepted"||!inv.game_id)return;
+      try{
+        const{data,error}=await supabase.from("cz_games")
+          .select("id,room_code,white_id,black_id")
+          .eq("id",inv.game_id).maybeSingle();
+        if(error)throw error;
+        if(data){
+          if(data.white_id!==user.id&&data.black_id!==user.id)return;
+          joinCreatedGame(data);
+          return;
+        }
+      }catch(error){console.warn("Could not load accepted invitation game:",error.message);}
       if(attempt<7)setTimeout(()=>findAcceptedGame(inv,attempt+1),700);
     }
     inviteChannel=supabase.channel("cz-invites-"+user.id)
@@ -388,8 +397,6 @@ function clickMain(sq) {
       .on("postgres_changes",{event:"UPDATE",schema:"public",table:"cz_invites",filter:"from_id=eq."+user.id},payload=>{
         const inv=payload.new;if(inv.status==="accepted")findAcceptedGame(inv);
       })
-      .on("postgres_changes",{event:"INSERT",schema:"public",table:"cz_games",filter:"white_id=eq."+user.id},payload=>joinCreatedGame(payload.new))
-      .on("postgres_changes",{event:"INSERT",schema:"public",table:"cz_games",filter:"black_id=eq."+user.id},payload=>joinCreatedGame(payload.new))
       .subscribe();
 
     // Do not rely only on Realtime UPDATE events: if the invite channel
