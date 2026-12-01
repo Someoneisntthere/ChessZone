@@ -8,7 +8,7 @@
   let game = new Chess(), mode = "computer", selected = null, legalTargets = [], flipped = false, roomId = null, gameChannel = null, inviteChannel = null, pendingInvite = null, onlineColor = null, beginnerReplyPending = false, computerReplyPending = false;
   let lessonIndex = 0, lessonGame = null, currentLesson = 0, dragStart = null, suppressBoardClickUntil = 0, boardArrows = [];
   let wins = Number(localStorage.getItem("cz_wins") || 0), xp = Number(localStorage.getItem("cz_xp") || 0);
-  let clockMs={w:0,b:0}, clockLast=0, clockTimer=null, clockEnabled=false, clockExpired=false, ratedResultApplied=false, onlinePollTimer=null, lastOnlineFen=null;
+  let clockMs={w:0,b:0}, clockLast=0, clockTimer=null, clockEnabled=false, clockExpired=false, ratedResultApplied=false, onlinePollTimer=null, lastOnlineFen=null, onlineInitialFen=null, onlineClockStarted=false;
   let playerElo=Number(localStorage.getItem("cz_elo")||500);
   const openings = [
     {name:"Sicilian Defence",items:[
@@ -53,7 +53,7 @@
     return true;
   }
   function resetOnlineConnection(){
-    if(onlinePollTimer){clearInterval(onlinePollTimer);onlinePollTimer=null;}lastOnlineFen=null;
+    if(onlinePollTimer){clearInterval(onlinePollTimer);onlinePollTimer=null;}lastOnlineFen=null;onlineInitialFen=null;onlineClockStarted=false;
     onlineReady=false;
     if(gameChannel&&supabase)supabase.removeChannel(gameChannel);
     gameChannel=null;roomId=null;onlineColor=null;movePending=false;
@@ -398,11 +398,13 @@ function clickMain(sq) {
   async function acceptInvite(){if(!pendingInvite)return;const{data,error}=await supabase.rpc("cz_accept_invite",{invite_id:pendingInvite.id});if(error){msg("Could not accept: "+error.message);return;}$("inviteToast").hidden=true;pendingInvite=null;enterOnlineGame(data.game_id,data.room_code,data.player_color);}
   $("declineInvite").onclick=declineInvite;$("dismissInvite").onclick=()=>{$("inviteToast").hidden=true;};$("acceptInvite").onclick=acceptInvite;
   
+function startOnlineClockIfNeeded(){if(onlineClockStarted||mode!=="online"||!onlineInitialFen||game.fen()===onlineInitialFen)return;onlineClockStarted=true;startClock(600);}
+
 async function enterOnlineGame(id, code, color) {
   if(!id||!supabase||!user)return;
   onlineReady=false;resultDismissed=false;movePending=false;
   if(onlinePollTimer){clearInterval(onlinePollTimer);onlinePollTimer=null;}lastOnlineFen=null;
-  ratedResultApplied=true;startClock(setDefaultTime(600));
+  ratedResultApplied=true;stopClock();onlineClockStarted=false;onlineInitialFen=null;
   boardArrows=[];
   selected = null;
   legalTargets = [];
@@ -441,6 +443,8 @@ async function enterOnlineGame(id, code, color) {
 
   flipped = onlineColor === "b";
   lastOnlineFen = game.fen();
+  onlineInitialFen = game.fen();
+  clockEnabled = true; clockExpired = false; clockMs = {w:600000,b:600000}; clockLast = 0; paintClocks();
   onlineReady = true;
 
   $("opponentName").textContent = "Online opponent";
@@ -516,10 +520,11 @@ async function enterOnlineGame(id, code, color) {
       const result = await supabase.from("cz_games").select("fen").eq("id", id).single();
       if (result.error) throw result.error;
       const latestFen = result.data && result.data.fen;
-      if (latestFen && latestFen !== lastOnlineFen && latestFen !== game.fen()) {
+      if (latestFen && latestFen !== game.fen()) {
         const updatedGame = new Chess(latestFen);
         if (game.turn() !== onlineColor && updatedGame.turn() === onlineColor) {
           game.load(latestFen); lastOnlineFen = latestFen;
+          startOnlineClockIfNeeded();
           selected = null; legalTargets = []; refreshBoard();
           $("onlineMessage").textContent = "Opponent moved. Your turn.";
         }
@@ -548,6 +553,7 @@ async function sendOnlineMove() {
     });
     if (saved.error) throw saved.error;
     lastOnlineFen = moveFen;
+    startOnlineClockIfNeeded();
     if (gameChannel) gameChannel.send({
       type: "broadcast", event: "chess_move",
       payload: { player_id: user.id, uci: lastMove.from + lastMove.to + (lastMove.promotion || ""), san: lastMove.san, clocks: clockMs }
