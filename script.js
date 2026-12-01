@@ -472,6 +472,11 @@ async function enterOnlineGame(id, code, color) {
 
   refreshBoard();
 
+  // Let both players enter as soon as the room is loaded.
+  // Realtime connects in the background; database polling remains the fallback.
+  onlineReady = true;
+  $("onlineMessage").textContent = "Room loaded. Connecting live sync…";
+
   if (gameChannel) {
     supabase.removeChannel(gameChannel);
   }
@@ -534,7 +539,6 @@ async function enterOnlineGame(id, code, color) {
       }
     });
 
-  $("onlineMessage").textContent = "Online game ready. Waiting for your turn.";
   onlinePollTimer = setInterval(async () => {
     if (mode !== "online" || roomId !== id || !supabase) return;
     try {
