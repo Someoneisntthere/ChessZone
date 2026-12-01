@@ -552,25 +552,53 @@ async function sendOnlineMove() {
   const lastMove = history[history.length - 1];
   if (!lastMove) { movePending = false; return; }
   const moveFen = game.fen();
+  const movePayload = {
+    player_id: user.id,
+    uci: lastMove.from + lastMove.to + (lastMove.promotion || ""),
+    san: lastMove.san,
+    fen: moveFen,
+    clocks: clockMs
+  };
   $("onlineMessage").textContent = "Sending " + lastMove.san + "…";
+  let broadcastSent = false;
+  let databaseSaved = false;
   try {
+    startOnlineClockIfNeeded();
+
+    // Send the complete position directly to the other player's live board first.
+    if (gameChannel) {
+      const status = await gameChannel.send({type:"broadcast",event:"chess_move",payload:movePayload});
+      broadcastSent = status === "ok";
+      if (!broadcastSent) console.warn("Live move delivery status:",status);
+    }
+
+    // Persist separately; live play must not depend on the database RPC succeeding.
     const saved = await supabase.rpc("cz_save_move", {
       game_id: roomId, new_fen: moveFen, new_pgn: game.pgn(), next_turn: game.turn()
     });
-    if (saved.error) throw saved.error;
-    lastOnlineFen = moveFen;
-    startOnlineClockIfNeeded();
-    if (gameChannel) gameChannel.send({
-      type: "broadcast", event: "chess_move",
-      payload: { player_id: user.id, uci: lastMove.from + lastMove.to + (lastMove.promotion || ""), san: lastMove.san, fen: moveFen, clocks: clockMs }
-    }).catch(err => console.warn("Realtime broadcast unavailable; polling will sync moves.", err));
-    $("onlineMessage").textContent = "You played " + lastMove.san + ". Waiting for opponent.";
+    if (!saved.error) {
+      databaseSaved = true;
+      lastOnlineFen = moveFen;
+    } else {
+      console.warn("Move was broadcast but database save failed:",saved.error);
+    }
+
+    if (!broadcastSent && !databaseSaved) throw new Error("Neither live delivery nor database saving succeeded.");
+    $("onlineMessage").textContent = broadcastSent
+      ? "Move sent to your opponent."
+      : "Move saved. Waiting for the backup sync to reach your opponent.";
   } catch (error) {
-    console.error("Could not save online move:", error);
-    msg("Move could not be saved: " + (error.message || "Unknown error"));
-    $("onlineMessage").textContent = "Move not saved. Please try again.";
-    game.undo(); lastOnlineFen = game.fen(); refreshBoard();
-  } finally { movePending = false; }
+    console.error("Online move delivery:",error);
+    if (!broadcastSent && !databaseSaved) {
+      msg("Move could not be delivered: " + (error.message || "Connection problem"));
+      $("onlineMessage").textContent = "Move not delivered. Please try again.";
+      game.undo(); lastOnlineFen = game.fen(); refreshBoard();
+    } else {
+      $("onlineMessage").textContent = "Move delivered. Database backup is unavailable.";
+    }
+  } finally {
+    movePending = false;
+  }
 }
 
   $("leaveGame").onclick=async()=>{stopClock();resetOnlineConnection();$("gameModeCard").hidden=false;startComputerGame();msg("You left the online game.");};
