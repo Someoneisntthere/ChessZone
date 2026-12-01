@@ -8,7 +8,7 @@
   let game = new Chess(), mode = "computer", selected = null, legalTargets = [], flipped = false, roomId = null, gameChannel = null, inviteChannel = null, pendingInvite = null, onlineColor = null, beginnerReplyPending = false, computerReplyPending = false;
   let lessonIndex = 0, lessonGame = null, currentLesson = 0, dragStart = null, suppressBoardClickUntil = 0, boardArrows = [];
   let wins = Number(localStorage.getItem("cz_wins") || 0), xp = Number(localStorage.getItem("cz_xp") || 0);
-  let clockMs={w:0,b:0}, clockLast=0, clockTimer=null, clockEnabled=false, clockExpired=false, ratedResultApplied=false;
+  let clockMs={w:0,b:0}, clockLast=0, clockTimer=null, clockEnabled=false, clockExpired=false, ratedResultApplied=false, onlinePollTimer=null, lastOnlineFen=null;
   let playerElo=Number(localStorage.getItem("cz_elo")||500);
   const openings = [
     {name:"Sicilian Defence",items:[
@@ -53,6 +53,7 @@
     return true;
   }
   function resetOnlineConnection(){
+    if(onlinePollTimer){clearInterval(onlinePollTimer);onlinePollTimer=null;}lastOnlineFen=null;
     onlineReady=false;
     if(gameChannel&&supabase)supabase.removeChannel(gameChannel);
     gameChannel=null;roomId=null;onlineColor=null;movePending=false;
@@ -400,6 +401,7 @@ function clickMain(sq) {
 async function enterOnlineGame(id, code, color) {
   if(!id||!supabase||!user)return;
   onlineReady=false;resultDismissed=false;movePending=false;
+  if(onlinePollTimer){clearInterval(onlinePollTimer);onlinePollTimer=null;}lastOnlineFen=null;
   ratedResultApplied=true;startClock(setDefaultTime(600));
   boardArrows=[];
   selected = null;
@@ -438,6 +440,8 @@ async function enterOnlineGame(id, code, color) {
   }
 
   flipped = onlineColor === "b";
+  lastOnlineFen = game.fen();
+  onlineReady = true;
 
   $("opponentName").textContent = "Online opponent";
   $("opponentInfo").textContent = "Online match";
@@ -504,60 +508,56 @@ async function enterOnlineGame(id, code, color) {
       }
     });
 
-  $("onlineMessage").textContent = "Joining room " + code + "…";
+  $("onlineMessage").textContent = "Online game ready. Waiting for your turn.";
+  onlinePollTimer = setInterval(async () => {
+    if (mode !== "online" || roomId !== id || !supabase) return;
+    try {
+      const result = await supabase.from("cz_games").select("fen").eq("id", id).single();
+      if (result.error) throw result.error;
+      const latestFen = result.data && result.data.fen;
+      if (latestFen && latestFen !== lastOnlineFen && latestFen !== game.fen()) {
+        const updatedGame = new Chess(latestFen);
+        if (game.turn() !== onlineColor && updatedGame.turn() === onlineColor) {
+          game.load(latestFen); lastOnlineFen = latestFen;
+          selected = null; legalTargets = []; refreshBoard();
+          $("onlineMessage").textContent = "Opponent moved. Your turn.";
+        }
+      }
+    } catch (pollError) {
+      console.warn("Online backup sync:", pollError.message);
+      $("onlineMessage").textContent = "Reconnecting to game data…";
+    }
+  }, 1400);
 }
 
   
 async function sendOnlineMove() {
-  if (!supabase || !roomId || !user || !gameChannel || !onlineReady) {
-    msg("Online move connection is missing. Please rejoin the room.");
-    game.undo();
-    refreshBoard();
-    return;
+  if (!supabase || !roomId || !user || !onlineReady) {
+    msg("Online game is not ready. Please rejoin."); game.undo(); refreshBoard(); return;
   }
-
-  movePending=true;
+  movePending = true;
   const history = game.history({ verbose: true });
   const lastMove = history[history.length - 1];
-  if (!lastMove) { movePending=false; return; }
-  const uci = lastMove.from + lastMove.to + (lastMove.promotion || "");
-
-  $("onlineMessage").textContent = "Sending " + lastMove.san + " to opponent…";
-
+  if (!lastMove) { movePending = false; return; }
+  const moveFen = game.fen();
+  $("onlineMessage").textContent = "Sending " + lastMove.san + "…";
   try {
-    const sent = await gameChannel.send({
-      type: "broadcast",
-      event: "chess_move",
-      payload: {
-        player_id: user.id,
-        uci,
-        san: lastMove.san,
-        clocks: clockMs
-      }
+    const saved = await supabase.rpc("cz_save_move", {
+      game_id: roomId, new_fen: moveFen, new_pgn: game.pgn(), next_turn: game.turn()
     });
-
-    if (sent !== "ok") {
-      throw new Error("Live move message was not accepted (" + sent + ").");
-    }
-
+    if (saved.error) throw saved.error;
+    lastOnlineFen = moveFen;
+    if (gameChannel) gameChannel.send({
+      type: "broadcast", event: "chess_move",
+      payload: { player_id: user.id, uci: lastMove.from + lastMove.to + (lastMove.promotion || ""), san: lastMove.san, clocks: clockMs }
+    }).catch(err => console.warn("Realtime broadcast unavailable; polling will sync moves.", err));
     $("onlineMessage").textContent = "You played " + lastMove.san + ". Waiting for opponent.";
-
-    // Save the current position as a backup for reconnects. Live play uses the
-    // move message above, so the opponent does not have to wait for this RPC.
-    const { error } = await supabase.rpc("cz_save_move", {
-      game_id: roomId,
-      new_fen: game.fen(),
-      new_pgn: game.pgn(),
-      next_turn: game.turn()
-    });
-    if (error) console.warn("Move was broadcast but backup save failed:", error.message);
   } catch (error) {
-    console.error("ChessZone could not send online move:", error);
-    msg("Move could not be sent: " + (error.message || "Unknown error"));
-    $("onlineMessage").textContent = "Move could not be sent. Please rejoin the room.";
-    game.undo();
-    refreshBoard();
-  } finally { movePending=false; }
+    console.error("Could not save online move:", error);
+    msg("Move could not be saved: " + (error.message || "Unknown error"));
+    $("onlineMessage").textContent = "Move not saved. Please try again.";
+    game.undo(); lastOnlineFen = game.fen(); refreshBoard();
+  } finally { movePending = false; }
 }
 
   $("leaveGame").onclick=async()=>{stopClock();resetOnlineConnection();$("gameModeCard").hidden=false;startComputerGame();msg("You left the online game.");};
