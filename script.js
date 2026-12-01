@@ -8,7 +8,7 @@
   let game = new Chess(), mode = "computer", selected = null, legalTargets = [], flipped = false, roomId = null, gameChannel = null, inviteChannel = null, pendingInvite = null, onlineColor = null, beginnerReplyPending = false, computerReplyPending = false;
   let lessonIndex = 0, lessonGame = null, currentLesson = 0, dragStart = null, suppressBoardClickUntil = 0, boardArrows = [];
   let wins = Number(localStorage.getItem("cz_wins") || 0), xp = Number(localStorage.getItem("cz_xp") || 0);
-  let clockMs={w:0,b:0}, clockLast=0, clockTimer=null, clockEnabled=false, clockExpired=false, ratedResultApplied=false, onlinePollTimer=null, lastOnlineFen=null, onlineInitialFen=null, onlineClockStarted=false;
+  let clockMs={w:0,b:0}, clockLast=0, clockTimer=null, clockEnabled=false, clockExpired=false, ratedResultApplied=false, onlinePollTimer=null, invitePollTimer=null, lastOnlineFen=null, onlineInitialFen=null, onlineClockStarted=false;
   let playerElo=Number(localStorage.getItem("cz_elo")||500);
   const openings = [
     {name:"Sicilian Defence",items:[
@@ -391,6 +391,24 @@ function clickMain(sq) {
       .on("postgres_changes",{event:"INSERT",schema:"public",table:"cz_games",filter:"white_id=eq."+user.id},payload=>joinCreatedGame(payload.new))
       .on("postgres_changes",{event:"INSERT",schema:"public",table:"cz_games",filter:"black_id=eq."+user.id},payload=>joinCreatedGame(payload.new))
       .subscribe();
+
+    // Do not rely only on Realtime UPDATE events: if the invite channel
+    // misses the accepted event, the sender would wait forever.
+    if(invitePollTimer)clearInterval(invitePollTimer);
+    invitePollTimer=setInterval(async()=>{
+      if(!supabase||!user||roomId)return;
+      try{
+        const{data,error}=await supabase.from("cz_invites")
+          .select("id,from_id,to_id,status,game_id,room_code")
+          .eq("from_id",user.id).eq("status","accepted")
+          .order("created_at",{ascending:false}).limit(5);
+        if(error)throw error;
+        for(const inv of (data||[])){
+          await findAcceptedGame(inv);
+          if(roomId)break;
+        }
+      }catch(error){console.warn("Invitation backup check:",error.message);}
+    },1500);
   }
   async function sendInvite(){if(!supabase||!user){msg("Online invitations need a Supabase connection.");return;}const target=$("inviteUsername").value.trim();if(!isSafeUsername(target)){msg("Enter a valid ChessZone username, not an email address or phone number.");return;}const{data:friend,error:findErr}=await supabase.from("cz_profiles").select("id,username").eq("username_lower",target.toLowerCase()).maybeSingle();if(findErr||!friend){msg("We couldn't find that username. They need to open ChessZone first.");return;}if(friend.id===user.id){msg("You can't challenge yourself.");return;}const choice=$("inviteColor").value;const color=choice==="random"?(Math.random()<.5?"w":"b"):choice;const{error}=await supabase.from("cz_invites").insert({from_id:user.id,to_id:friend.id,from_color:color,to_color:color==="w"?"b":"w",status:"pending"});if(error){msg("Invite could not be sent: "+error.message);return;}msg("Challenge sent to "+friend.username+"!");}
   $("sendInvite").onclick=sendInvite;
