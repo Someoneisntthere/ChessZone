@@ -482,22 +482,28 @@ async function enterOnlineGame(id, code, color) {
       "broadcast",
       { event: "chess_move" },
       ({ payload }) => {
-        if (!payload || payload.player_id === user.id || !payload.uci || game.turn()===onlineColor) return;
-        const uci = payload.uci;
-        if(payload.clocks&&Number.isFinite(payload.clocks.w)&&Number.isFinite(payload.clocks.b)){clockMs={w:payload.clocks.w,b:payload.clocks.b};clockLast=Date.now();paintClocks();}
-        const received = game.move({
-          from: uci.slice(0, 2),
-          to: uci.slice(2, 4),
-          promotion: uci[4] || "q"
-        });
+        if (!payload || payload.player_id === user.id || game.turn()===onlineColor) return;
+        let received = null;
+        if (payload.fen) {
+          const incoming = new Chess(payload.fen);
+          if (!incoming.game_over() || incoming.fen()) {
+            if (incoming.turn() === onlineColor) {
+              game.load(payload.fen);
+              received = {san: payload.san || "a move"};
+            }
+          }
+        } else if (payload.uci) {
+          const uci = payload.uci;
+          received = game.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"});
+        }
         if (!received) {
-          console.error("Rejected online move:", uci);
-          $("onlineMessage").textContent = "Received an invalid move. Please rejoin the game.";
+          console.warn("Could not apply opponent broadcast:", payload);
           return;
         }
-        selected = null;
-        legalTargets = [];
-        refreshBoard();
+        startOnlineClockIfNeeded();
+        if(payload.clocks&&Number.isFinite(payload.clocks.w)&&Number.isFinite(payload.clocks.b)){clockMs={w:payload.clocks.w,b:payload.clocks.b};clockLast=Date.now();paintClocks();}
+        lastOnlineFen=game.fen();
+        selected = null; legalTargets = []; refreshBoard();
         $("onlineMessage").textContent = "Opponent played " + received.san + ". Your turn.";
       }
     )
@@ -556,7 +562,7 @@ async function sendOnlineMove() {
     startOnlineClockIfNeeded();
     if (gameChannel) gameChannel.send({
       type: "broadcast", event: "chess_move",
-      payload: { player_id: user.id, uci: lastMove.from + lastMove.to + (lastMove.promotion || ""), san: lastMove.san, clocks: clockMs }
+      payload: { player_id: user.id, uci: lastMove.from + lastMove.to + (lastMove.promotion || ""), san: lastMove.san, fen: moveFen, clocks: clockMs }
     }).catch(err => console.warn("Realtime broadcast unavailable; polling will sync moves.", err));
     $("onlineMessage").textContent = "You played " + lastMove.san + ". Waiting for opponent.";
   } catch (error) {
