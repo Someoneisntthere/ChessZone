@@ -36,12 +36,12 @@
   function startClock(seconds){stopClock();clockEnabled=seconds>0;clockExpired=false;clockMs={w:seconds*1000,b:seconds*1000};clockLast=Date.now();paintClocks();if(!clockEnabled)return;clockTimer=setInterval(()=>{if(clockExpired||game.game_over())return;const now=Date.now(),elapsed=now-clockLast;clockLast=now;const side=game.turn();clockMs[side]=Math.max(0,clockMs[side]-elapsed);paintClocks();if(clockMs[side]<=0){clockExpired=true;stopClock();refreshBoard();const winner=side==="w"?"Black":"White";msg(winner+" wins on time.");}},250);}
   function selectedTimeSeconds(){return Number($("timeControl")?.value||0);}
   function setDefaultTime(seconds){if($("timeControl"))$("timeControl").value=String(seconds);return seconds;}
-  function updateEloAfterComputerGame(){if(mode!=="computer"||ratedResultApplied||(!game.game_over()&&!clockExpired))return;ratedResultApplied=true;const bot=botProfiles[$("botLevel").value]?.rating||500;const score=game.in_checkmate()?(game.turn()==="b"?1:0):clockExpired?($("gameResultTitle").textContent.startsWith("White")?1:0):0.5;const expected=1/(1+Math.pow(10,(bot-playerElo)/400));const change=(playerElo-bot>=400&&score>0)?0:Math.round(32*(score-expected));playerElo=Math.max(100,Math.round(playerElo+change));localStorage.setItem("cz_elo",String(playerElo));$("eloRating").textContent=playerElo;const note=change>=0?"+"+change:String(change);$("gameResultText").textContent+=" Rating "+note+" (bot rating "+bot+").";}
+  function updateEloAfterComputerGame(){if(mode!=="computer"||ratedResultApplied||(!game.game_over()&&!clockExpired))return;ratedResultApplied=true;const bot=botProfiles[$("botLevel").value]?.rating||500;const score=game.in_checkmate()?(game.turn()==="b"?1:0):clockExpired?(game.turn()==="b"?1:0):0.5;const expected=1/(1+Math.pow(10,(bot-playerElo)/400));const change=(playerElo-bot>=400&&score>0)?0:Math.round(32*(score-expected));playerElo=Math.max(100,Math.round(playerElo+change));localStorage.setItem("cz_elo",String(playerElo));$("eloRating").textContent=playerElo;const note=change>=0?"+"+change:String(change);$("gameResultText").textContent+=" Rating "+note+" (bot rating "+bot+").";}
   function msg(text){const el=$("globalMessage");el.textContent=text;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),3000);}
   function setConnection(text,ok=false){$("connectionLabel").textContent=text;$("connectionLabel").style.color=ok?"#65d99b":"#aaa";}
   function isSafeUsername(value){
     const name=String(value||"").trim();
-    if(!/^[A-Za-z0-9_]{3,18}$/.test(name)||/^\d{9,}$/.test(name))return false;
+    if(!/^[A-Za-z0-9_]{3,18}$/.test(name)||!/[A-Za-z]/.test(name)||/^\d{8,}$/.test(name))return false;
     if(/(^|_)(admin|administrator|moderator|support|staff|system|chesszone|fuck|shit|bitch|asshole)(_|$)/i.test(name))return false;
     return true;
   }
@@ -413,6 +413,7 @@ async function enterOnlineGame(id, code, color) {
     .eq("id", id)
     .single();
 
+  if (roomId!==id||mode!=="online")return;
   if (error || !data) {
     roomId=null;onlineReady=false;
     msg("Could not load online game: " + (error?.message || "Game not found."));
@@ -447,6 +448,7 @@ async function enterOnlineGame(id, code, color) {
     let opponentProfileResult = await supabase.from("cz_profiles").select("username,avatar_data").eq("id", opponentId).maybeSingle();
     if(opponentProfileResult.error)opponentProfileResult=await supabase.from("cz_profiles").select("username").eq("id", opponentId).maybeSingle();
     const opponentProfile=opponentProfileResult.data;
+    if (roomId!==id||mode!=="online")return;
     if (opponentProfile?.username) $("opponentName").textContent = opponentProfile.username;
     if (opponentProfile?.avatar_data) paintAvatar("opponentBoardAvatar",opponentProfile.avatar_data,(opponentProfile.username||"O")[0].toUpperCase());
   }
@@ -537,7 +539,7 @@ async function sendOnlineMove() {
   movePending=true;
   const history = game.history({ verbose: true });
   const lastMove = history[history.length - 1];
-  if (!lastMove) return;
+  if (!lastMove) { movePending=false; return; }
   const uci = lastMove.from + lastMove.to + (lastMove.promotion || "");
 
   $("onlineMessage").textContent = "Sending " + lastMove.san + " to opponent…";
