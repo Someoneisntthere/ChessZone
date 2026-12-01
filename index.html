@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ChessZone — Play. Learn. Improve.</title>
-  <link rel="stylesheet" href="style.css?v=20261130arrowscheck1">
+  <link rel="stylesheet" href="style.css?v=20261201privacyresults1">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -20,7 +20,7 @@
         <input id="usernameInput" minlength="3" maxlength="18" pattern="[A-Za-z0-9_]+" placeholder="e.g. KnightMaster" required>
         <button class="primary wide" type="submit">ENTER CHESSZONE</button>
       </form>
-      <p class="tiny muted">Use 3–18 letters, numbers or underscores.</p>
+      <p class="tiny muted">Use a nickname only. Do not use your real name, email, phone number or password.</p>
       <div class="welcome-login-divider"><span>OR SIGN IN TO AN EXISTING ACCOUNT</span></div>
       <form id="signInForm">
         <label for="loginEmail">Email</label>
@@ -64,7 +64,7 @@
             <div class="player-strip"><div class="avatar bot-face" id="opponentBoardAvatar" aria-label="Bot portrait"></div><div><strong id="opponentName">ChessZone Bot</strong><small id="opponentInfo">Computer opponent</small></div><span class="turn-pill" id="opponentTurn">BLACK</span></div>
             <div class="clock-bar"><div class="clock-box"><small id="opponentClockLabel">BLACK</small><strong id="opponentClock">∞</strong></div><div class="clock-box"><small id="myClockLabel">WHITE</small><strong id="myClock">∞</strong></div></div>
             <div id="chessboard" class="chessboard" aria-label="Chess board"></div>
-            <div id="gameResultOverlay" class="game-result-overlay" hidden><strong id="gameResultTitle">Game over</strong><span id="gameResultText"></span></div><div id="matchIntro" class="match-intro" hidden><strong id="matchIntroTitle"></strong><span>ONLINE MATCH</span></div>
+            <div id="gameResultOverlay" class="game-result-overlay" role="dialog" aria-modal="true" aria-labelledby="gameResultTitle" hidden><div class="game-result-card"><div class="game-result-mark" id="gameResultMark">½</div><p class="eyebrow" id="gameResultEyebrow">GAME OVER</p><strong id="gameResultTitle">Game over</strong><span id="gameResultText"></span><div class="game-result-actions"><button class="primary" id="resultNewGameButton">New game</button><button class="secondary" id="resultCloseButton">View board</button></div></div></div><div id="matchIntro" class="match-intro" hidden><strong id="matchIntroTitle"></strong><span>ONLINE MATCH</span></div>
             <div class="player-strip bottom-player"><div class="avatar red-avatar" id="myBoardAvatar">♔</div><div><strong id="myBoardName">Player</strong><small id="myBoardInfo">White pieces</small></div><span class="turn-pill red-pill" id="myTurn">WHITE</span></div>
             <div class="board-actions"><button class="secondary" id="newGameBtn">New game</button><button class="secondary" id="flipBtn">Flip board</button></div>
             <p class="status-line" id="gameStatus">White to move</p>
@@ -221,12 +221,12 @@
             <div class="account-security">
               <p class="eyebrow">ACCOUNT SECURITY</p>
               <h3>Secure your account</h3>
-              <p class="tiny muted">Add an email and password so you can sign in to ChessZone on another device. Your password is managed securely by Supabase.</p>
+              <p class="tiny muted">Add an email and password so you can sign in on another device. Your email is private; only your ChessZone username and profile picture are shown to opponents. Passwords are handled by Supabase and are never shown to friends or stored in your public profile. Never share them.</p>
               <form id="secureAccountForm">
                 <label for="accountEmail">Email address</label>
                 <input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
                 <label for="accountPassword">Password</label>
-                <input id="accountPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required>
+                <input id="accountPassword" type="password" minlength="12" autocomplete="new-password" placeholder="12+ chars, upper/lower, number and symbol" required>
                 <button class="primary" type="submit" id="secureAccountButton">Save secure login</button>
                 <p class="tiny muted" id="accountSecurityMessage" role="status"></p>
               </form>
@@ -243,6 +243,6 @@
     <div class="toast-actions"><button class="secondary" id="declineInvite">Decline</button><button class="primary" id="acceptInvite">Accept</button></div>
   </div>
   <div id="globalMessage" class="global-message" role="status"></div>
-  <script src="script.js?v=20261130arrowscheck1"></script>
+  <script src="script.js?v=20261201privacyresults1"></script>
 </body>
 </html>
