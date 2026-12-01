@@ -549,52 +549,41 @@ async function enterOnlineGame(id, code, color) {
     supabase.removeChannel(gameChannel);
   }
 
+  // Apply an opponent position from either Broadcast or the database UPDATE
+  // stream. The database stream is important: broadcasts can be missed if a
+  // Chromebook subscribes a moment after the other player makes a move.
+  const applyOpponentPosition = payload => {
+    if(!payload || (payload.player_id && payload.player_id===user.id))return;
+    if(game.turn()===onlineColor)return;
+    let received=null;
+    if(payload.uci){
+      const uci=payload.uci;
+      received=game.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"});
+    }
+    if(!received && payload.fen){
+      const incoming=new Chess(payload.fen);
+      if(incoming.turn()===onlineColor && game.load(payload.fen))
+        received={san:payload.san||"opponent's move"};
+    }
+    if(!received)return;
+    startOnlineClockIfNeeded();
+    if(payload.clocks && Number.isFinite(payload.clocks.w) && Number.isFinite(payload.clocks.b)){
+      clockMs={w:payload.clocks.w,b:payload.clocks.b};clockLast=Date.now();paintClocks();
+    }
+    lastOnlineFen=game.fen();selected=null;legalTargets=[];refreshBoard();
+    $("onlineMessage").textContent="Opponent played "+received.san+". Your turn.";
+  };
+
   gameChannel = supabase
     .channel("cz-game-" + id)
-    .on(
-      "broadcast",
-      { event: "chess_move" },
-      (message) => {
-        // Supabase versions/wrappers may pass either the envelope or its data.
-        const payload = message && message.payload ? message.payload : message;
-        // Only accept a move when it is the opponent's turn on this board.
-        // After White moves, Black's board has game.turn()==="b"; the old
-        // condition rejected precisely this case, so Black never saw the move.
-        if (!payload || payload.player_id === user.id || game.turn() !== (onlineColor === "w" ? "b" : "w")) return;
-        let received = null;
-        if (payload.uci) {
-          const uci = payload.uci;
-          received = game.move({
-            from: uci.slice(0, 2),
-            to: uci.slice(2, 4),
-            promotion: uci[4] || "q"
-          });
-        }
-        // Use the full FEN only as recovery if the move itself cannot be replayed.
-        if (!received && payload.fen) {
-          const incoming = new Chess(payload.fen);
-          if (incoming.turn() === onlineColor && game.load(payload.fen)) {
-            received = { san: payload.san || "opponent's move" };
-          }
-        }
-        if (!received) {
-          console.warn("Could not replay opponent move:", payload);
-          $("onlineMessage").textContent = "Couldn't replay the opponent's move. Rejoining may be needed.";
-          return;
-        }
-        startOnlineClockIfNeeded();
-        if (payload.clocks && Number.isFinite(payload.clocks.w) && Number.isFinite(payload.clocks.b)) {
-          clockMs = { w: payload.clocks.w, b: payload.clocks.b };
-          clockLast = Date.now();
-          paintClocks();
-        }
-        lastOnlineFen = game.fen();
-        selected = null;
-        legalTargets = [];
-        refreshBoard();
-        $("onlineMessage").textContent = "Opponent played " + received.san + ". Your turn.";
-      }
-    )
+    .on("broadcast",{event:"chess_move"},message=>{
+      const payload=message&&message.payload?message.payload:message;
+      applyOpponentPosition(payload);
+    })
+    .on("postgres_changes",{event:"UPDATE",schema:"public",table:"cz_games",filter:"id=eq."+id},payload=>{
+      const row=payload&&payload.new;
+      if(row&&row.fen)applyOpponentPosition({fen:row.fen});
+    })
     .subscribe(status => {
       console.log("ChessZone game channel:", status);
       if (status === "SUBSCRIBED") {
