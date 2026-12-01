@@ -503,8 +503,9 @@ async function enterOnlineGame(id, code, color) {
         onlineReady=true;
         $("onlineMessage").textContent = "Connected to room " + code + ". Waiting for moves.";
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-        onlineReady=false;
-        $("onlineMessage").textContent = "Live connection failed (" + status + "). Leave this game and try again."; msg("ChessZone could not connect to the live game. Please leave and rejoin.");
+        onlineReady=true;
+        console.warn("Realtime unavailable; database polling remains active:", status);
+        $("onlineMessage").textContent = "Backup connection active. Moves may take a moment to appear.";
       }
     });
 
