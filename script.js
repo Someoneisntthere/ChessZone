@@ -445,7 +445,7 @@ async function enterOnlineGame(id, code, color) {
   lastOnlineFen = game.fen();
   onlineInitialFen = game.fen();
   clockEnabled = true; clockExpired = false; clockMs = {w:600000,b:600000}; clockLast = 0; paintClocks();
-  onlineReady = true;
+  // Do not allow moves until the Realtime channel has actually subscribed.
 
   $("opponentName").textContent = "Online opponent";
   $("opponentInfo").textContent = "Online match";
@@ -481,7 +481,9 @@ async function enterOnlineGame(id, code, color) {
     .on(
       "broadcast",
       { event: "chess_move" },
-      ({ payload }) => {
+      (message) => {
+        // Supabase versions/wrappers may pass either the envelope or its data.
+        const payload = message && message.payload ? message.payload : message;
         // Only accept a move when it is the opponent's turn on this board.
         // After White moves, Black's board has game.turn()==="b"; the old
         // condition rejected precisely this case, so Black never saw the move.
