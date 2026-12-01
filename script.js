@@ -482,28 +482,41 @@ async function enterOnlineGame(id, code, color) {
       "broadcast",
       { event: "chess_move" },
       ({ payload }) => {
-        if (!payload || payload.player_id === user.id || game.turn()===onlineColor) return;
+        // Only accept a move when it is the opponent's turn on this board.
+        // After White moves, Black's board has game.turn()==="b"; the old
+        // condition rejected precisely this case, so Black never saw the move.
+        if (!payload || payload.player_id === user.id || game.turn() !== (onlineColor === "w" ? "b" : "w")) return;
         let received = null;
-        if (payload.fen) {
-          const incoming = new Chess(payload.fen);
-          if (!incoming.game_over() || incoming.fen()) {
-            if (incoming.turn() === onlineColor) {
-              game.load(payload.fen);
-              received = {san: payload.san || "a move"};
-            }
-          }
-        } else if (payload.uci) {
+        if (payload.uci) {
           const uci = payload.uci;
-          received = game.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"});
+          received = game.move({
+            from: uci.slice(0, 2),
+            to: uci.slice(2, 4),
+            promotion: uci[4] || "q"
+          });
+        }
+        // Use the full FEN only as recovery if the move itself cannot be replayed.
+        if (!received && payload.fen) {
+          const incoming = new Chess(payload.fen);
+          if (incoming.turn() === onlineColor && game.load(payload.fen)) {
+            received = { san: payload.san || "opponent's move" };
+          }
         }
         if (!received) {
-          console.warn("Could not apply opponent broadcast:", payload);
+          console.warn("Could not replay opponent move:", payload);
+          $("onlineMessage").textContent = "Couldn't replay the opponent's move. Rejoining may be needed.";
           return;
         }
         startOnlineClockIfNeeded();
-        if(payload.clocks&&Number.isFinite(payload.clocks.w)&&Number.isFinite(payload.clocks.b)){clockMs={w:payload.clocks.w,b:payload.clocks.b};clockLast=Date.now();paintClocks();}
-        lastOnlineFen=game.fen();
-        selected = null; legalTargets = []; refreshBoard();
+        if (payload.clocks && Number.isFinite(payload.clocks.w) && Number.isFinite(payload.clocks.b)) {
+          clockMs = { w: payload.clocks.w, b: payload.clocks.b };
+          clockLast = Date.now();
+          paintClocks();
+        }
+        lastOnlineFen = game.fen();
+        selected = null;
+        legalTargets = [];
+        refreshBoard();
         $("onlineMessage").textContent = "Opponent played " + received.san + ". Your turn.";
       }
     )
