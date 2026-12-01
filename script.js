@@ -413,7 +413,25 @@ function clickMain(sq) {
   async function sendInvite(){if(!supabase||!user){msg("Online invitations need a Supabase connection.");return;}const target=$("inviteUsername").value.trim();if(!isSafeUsername(target)){msg("Enter a valid ChessZone username, not an email address or phone number.");return;}const{data:friend,error:findErr}=await supabase.from("cz_profiles").select("id,username").eq("username_lower",target.toLowerCase()).maybeSingle();if(findErr||!friend){msg("We couldn't find that username. They need to open ChessZone first.");return;}if(friend.id===user.id){msg("You can't challenge yourself.");return;}const choice=$("inviteColor").value;const color=choice==="random"?(Math.random()<.5?"w":"b"):choice;const{error}=await supabase.from("cz_invites").insert({from_id:user.id,to_id:friend.id,from_color:color,to_color:color==="w"?"b":"w",status:"pending"});if(error){msg("Invite could not be sent: "+error.message);return;}msg("Challenge sent to "+friend.username+"!");}
   $("sendInvite").onclick=sendInvite;
   async function declineInvite(){if(!pendingInvite)return;await supabase.from("cz_invites").update({status:"declined"}).eq("id",pendingInvite.id);$("inviteToast").hidden=true;pendingInvite=null;}
-  async function acceptInvite(){if(!pendingInvite)return;const{data,error}=await supabase.rpc("cz_accept_invite",{invite_id:pendingInvite.id});if(error){msg("Could not accept: "+error.message);return;}$("inviteToast").hidden=true;pendingInvite=null;enterOnlineGame(data.game_id,data.room_code,data.player_color);}
+  async function acceptInvite(){
+    if(!pendingInvite||!supabase||!user)return;
+    const invite=pendingInvite;
+    $("acceptInvite").disabled=true;
+    $("incomingColor").textContent="Accepting invitation and opening the game…";
+    try{
+      const{data,error}=await supabase.rpc("cz_accept_invite",{invite_id:invite.id});
+      if(error)throw error;
+      const result=Array.isArray(data)?data[0]:data;
+      const gameId=result?.game_id||result?.id;
+      if(!gameId)throw new Error("The server accepted the invitation but did not return a game ID. Please check the Supabase cz_accept_invite function.");
+      $("inviteToast").hidden=true;pendingInvite=null;
+      await enterOnlineGame(gameId,result.room_code||"Online game",result.player_color||result.color);
+    }catch(error){
+      console.error("Accept invitation failed:",error);
+      $("incomingColor").textContent="Could not open game: "+(error.message||"Unknown error");
+      msg("Could not accept invitation: "+(error.message||"Unknown error"));
+    }finally{$("acceptInvite").disabled=false;}
+  }
   $("declineInvite").onclick=declineInvite;$("dismissInvite").onclick=()=>{$("inviteToast").hidden=true;};$("acceptInvite").onclick=acceptInvite;
   
 function startOnlineClockIfNeeded(){if(onlineClockStarted||mode!=="online"||!onlineInitialFen||game.fen()===onlineInitialFen)return;onlineClockStarted=true;startClock(600);}
@@ -470,13 +488,20 @@ async function enterOnlineGame(id, code, color) {
   $("gameModeCard").hidden = true;
   const opponentId = onlineColor === "w" ? data.black_id : data.white_id;
   paintAvatar("opponentBoardAvatar",null,"♚");
+  // Load the opponent's display name in the background. Never block game entry
+  // on an optional profile/avatar request.
   if (opponentId) {
-    let opponentProfileResult = await supabase.from("cz_profiles").select("username,avatar_data").eq("id", opponentId).maybeSingle();
-    if(opponentProfileResult.error)opponentProfileResult=await supabase.from("cz_profiles").select("username").eq("id", opponentId).maybeSingle();
-    const opponentProfile=opponentProfileResult.data;
-    if (roomId!==id||mode!=="online")return;
-    if (opponentProfile?.username) $("opponentName").textContent = opponentProfile.username;
-    if (opponentProfile?.avatar_data) paintAvatar("opponentBoardAvatar",opponentProfile.avatar_data,(opponentProfile.username||"O")[0].toUpperCase());
+    supabase.from("cz_profiles").select("username,avatar_data").eq("id", opponentId).maybeSingle()
+      .then(async opponentProfileResult => {
+        if(opponentProfileResult.error)opponentProfileResult=await supabase.from("cz_profiles").select("username").eq("id", opponentId).maybeSingle();
+        if(roomId!==id||mode!=="online")return;
+        const opponentProfile=opponentProfileResult.data;
+        if(opponentProfile?.username){
+          $("opponentName").textContent=opponentProfile.username;
+          $("matchIntroTitle").textContent=username+" vs "+opponentProfile.username;
+        }
+        if(opponentProfile?.avatar_data)paintAvatar("opponentBoardAvatar",opponentProfile.avatar_data,(opponentProfile.username||"O")[0].toUpperCase());
+      }).catch(error=>console.warn("Opponent profile lookup:",error.message));
   }
   $("myBoardInfo").textContent =
     onlineColor === "w" ? "White pieces" : "Black pieces";
