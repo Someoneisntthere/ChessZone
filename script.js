@@ -493,24 +493,6 @@ async function enterOnlineGame(id, code, color) {
         $("onlineMessage").textContent = "Opponent played " + received.san + ". Your turn.";
       }
     )
-    .on(
-      "postgres_changes",
-      {
-        event: "UPDATE",
-        schema: "public",
-        table: "cz_games",
-        filter: "id=eq." + id
-      },
-      payload => {
-        const row = payload.new;
-        if (row.fen && row.fen !== game.fen()) {
-          game.load(row.fen);
-          selected = null;
-          legalTargets = [];
-          refreshBoard();
-        }
-      }
-    )
     .subscribe(status => {
       console.log("ChessZone game channel:", status);
       if (status === "SUBSCRIBED") {
@@ -518,13 +500,11 @@ async function enterOnlineGame(id, code, color) {
         $("onlineMessage").textContent = "Connected to room " + code + ". Waiting for moves.";
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
         onlineReady=false;
-        $("onlineMessage").textContent = "Live move connection failed. Reconnecting…";
+        $("onlineMessage").textContent = "Live connection failed (" + status + "). Leave this game and try again."; msg("ChessZone could not connect to the live game. Please leave and rejoin.");
       }
     });
 
-  $("onlineMessage").textContent = "Connected to room " + code + ".";
-  msg("Online game ready. You are " +
-      (onlineColor === "w" ? "White" : "Black") + ".");
+  $("onlineMessage").textContent = "Joining room " + code + "…";
 }
 
   
