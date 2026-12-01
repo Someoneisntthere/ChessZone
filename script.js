@@ -447,25 +447,43 @@ async function enterOnlineGame(id, code, color) {
   roomId = id;
   mode = "online";
 
-  const { data, error } = await supabase
-    .from("cz_games")
-    .select("*")
-    .eq("id", id)
-    .single();
-
+  // Try to load the room row, but do not leave the board permanently locked
+  // if the optional SELECT is slow or blocked by row-level security. Both entry
+  // paths already know the player's colour (RPC for accepter; room row for sender).
+  let roomResult=null;
+  let roomLoadTimedOut=false;
+  try{
+    roomResult=await Promise.race([
+      supabase.from("cz_games").select("*").eq("id",id).maybeSingle(),
+      new Promise(resolve=>setTimeout(()=>{roomLoadTimedOut=true;resolve({data:null,error:new Error("Room lookup timed out")});},6500))
+    ]);
+  }catch(loadError){roomResult={data:null,error:loadError};}
   if (roomId!==id||mode!=="online")return;
-  if (error || !data) {
-    roomId=null;onlineReady=false;
-    msg("Could not load online game: " + (error?.message || "Game not found."));
-    return;
+  let data=roomResult?.data;
+  const requestedColor=(color==="w"||color==="b")?color:null;
+  if(!data){
+    if(!requestedColor){
+      roomId=null;onlineReady=false;
+      msg("ChessZone could not load this room or confirm your colour. Please send a new invitation.");
+      return;
+    }
+    const fallbackFen=new Chess().fen();
+    data={
+      id,room_code:code,
+      white_id:requestedColor==="w"?user.id:"waiting-for-white",
+      black_id:requestedColor==="b"?user.id:"waiting-for-black",
+      fen:fallbackFen
+    };
+    console.warn("Using invitation room fallback:",roomResult?.error?.message||"No room data",roomLoadTimedOut?"(timeout)":"");
+    $("onlineMessage").textContent="Room opened. Connecting live sync…";
   }
 
-  // Determine the player's colour from their actual Supabase ID.
-  if (data.white_id === user.id) {
-    onlineColor = "w";
-  } else if (data.black_id === user.id) {
-    onlineColor = "b";
-  } else {
+  // Verify colour from the room row when available; otherwise use the
+  // colour supplied by the accepted invitation.
+  if (data.white_id === user.id) onlineColor = "w";
+  else if (data.black_id === user.id) onlineColor = "b";
+  else if (requestedColor) onlineColor=requestedColor;
+  else {
     roomId=null;onlineReady=false;
     msg("Your account is not a player in this game.");
     return;
