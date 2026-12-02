@@ -1171,7 +1171,7 @@ async function sendOnlineMove() {
       if(!response.ok)throw new Error("Daily puzzle service returned "+response.status);
       const payload=await response.json(),data=payload.puzzle||payload;
       const fen=data.positionFen||data.position_fen||data.fen;
-      let solution=data.solution||data.moves||data.solutionUci||data.solution_uci;
+      let solution=data.solution||data.solutionMoves||data.solution_moves||data.moves||data.solutionUci||data.solution_uci||data.line;
       if(typeof solution==="string")solution=solution.trim().split(/\\s+/);
       if(!fen||!Array.isArray(solution)||!solution.length)throw new Error("Daily puzzle response did not contain a position and solution.");
       const test=new Chess(fen);
@@ -1204,7 +1204,7 @@ async function sendOnlineMove() {
     renderPuzzlePath();renderDailyPanel();renderPuzzle();
   }
   function puzzleClick(square){
-    if(puzzleBusy||!puzzleLevelData)return;
+    if(puzzleBusy||!puzzleLevelData||(puzzleIsDaily&&puzzleStats.lastDay===utcDay()))return;
     if(!puzzleIsDaily&&puzzleDone.includes(activePuzzle))return;
     const piece=puzzleGame.get(square);
     if(puzzleSelected&&puzzleTargets.includes(square)){
