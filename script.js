@@ -8,7 +8,7 @@
   let game = new Chess(), mode = "computer", selected = null, legalTargets = [], flipped = false, roomId = null, gameChannel = null, inviteChannel = null, pendingInvite = null, onlineColor = null, beginnerReplyPending = false, computerReplyPending = false;
   let lessonIndex = 0, lessonGame = null, currentLesson = 0, dragStart = null, suppressBoardClickUntil = 0, boardArrows = [];
   let wins = Number(localStorage.getItem("cz_wins") || 0), xp = Number(localStorage.getItem("cz_xp") || 0);
-  let clockMs={w:0,b:0}, clockLast=0, clockTimer=null, clockEnabled=false, clockExpired=false, ratedResultApplied=false, onlinePollTimer=null, invitePollTimer=null, lastOnlineFen=null, onlineInitialFen=null, onlineClockStarted=false, lastAppliedPly=0, onlinePollBusy=false;
+  let clockMs={w:0,b:0}, clockLast=0, clockTimer=null, clockEnabled=false, clockExpired=false, ratedResultApplied=false, onlinePollTimer=null, invitePollTimer=null, lastOnlineFen=null, onlineInitialFen=null, onlineClockStarted=false, lastAppliedPly=0, onlinePollBusy=false, onlineSyncEpoch=0;
   let playerElo=Number(localStorage.getItem("cz_elo")||500);
   const openings = [
     {name:"Sicilian Defence",items:[
@@ -53,7 +53,7 @@
     return true;
   }
   function resetOnlineConnection(){
-    if(onlinePollTimer){clearInterval(onlinePollTimer);onlinePollTimer=null;}lastOnlineFen=null;onlineInitialFen=null;onlineClockStarted=false;lastAppliedPly=0;onlinePollBusy=false;
+    if(onlinePollTimer){clearInterval(onlinePollTimer);onlinePollTimer=null;}lastOnlineFen=null;onlineInitialFen=null;onlineClockStarted=false;lastAppliedPly=0;onlinePollBusy=false;onlineSyncEpoch++;
     onlineReady=false;
     if(gameChannel&&supabase)supabase.removeChannel(gameChannel);
     gameChannel=null;roomId=null;onlineColor=null;movePending=false;
@@ -461,7 +461,7 @@ async function enterOnlineGame(id, code, color) {
   if(!id||!supabase||!user)return;
   onlineReady=false;resultDismissed=false;movePending=false;
   if(onlinePollTimer){clearInterval(onlinePollTimer);onlinePollTimer=null;}lastOnlineFen=null;
-  ratedResultApplied=true;stopClock();onlineClockStarted=false;onlineInitialFen=null;lastAppliedPly=0;onlinePollBusy=false;
+  ratedResultApplied=true;stopClock();onlineClockStarted=false;onlineInitialFen=null;lastAppliedPly=0;onlinePollBusy=false;onlineSyncEpoch++;
   boardArrows=[];
   selected = null;
   legalTargets = [];
@@ -564,54 +564,26 @@ async function enterOnlineGame(id, code, color) {
   const pollGameMoves = async () => {
     if(mode!=="online"||roomId!==id||!supabase||onlinePollBusy||movePending)return;
     onlinePollBusy=true;
-    let moveLogError=null;
+    const syncEpoch=onlineSyncEpoch;
     try {
-      // Read the move log first when available. It gives the exact UCI move.
-      const result=await supabase.from("cz_game_moves")
-        .select("ply,player_id,uci,san,fen,pgn")
-        .eq("game_id",id).gt("ply",lastAppliedPly)
-        .order("ply",{ascending:true}).limit(100);
-      if(result.error) throw result.error;
-      for(const row of (result.data||[])){
-        if(roomId!==id||mode!=="online")break;
-        const ply=Number(row.ply);
-        if(!Number.isInteger(ply)||ply<=lastAppliedPly)continue;
-        if(row.player_id===user.id){
-          lastAppliedPly=ply;lastOnlineFen=row.fen||game.fen();continue;
-        }
-        let applied=null;
-        if(row.uci&&game.turn()!==onlineColor)
-          applied=game.move({from:row.uci.slice(0,2),to:row.uci.slice(2,4),promotion:row.uci[4]||"q"});
-        if(!applied&&row.fen&&game.load(row.fen))applied={san:row.san||"Opponent move"};
-        if(!applied)throw new Error("Cannot apply logged ply "+ply);
-        lastAppliedPly=ply;lastOnlineFen=game.fen();
-        startOnlineClockIfNeeded();selected=null;legalTargets=[];boardArrows=[];refreshBoard();
-        $("onlineMessage").textContent="Opponent played "+(row.san||applied.san)+". Your turn.";
-      }
-    } catch(error) {
-      // Move-log permissions/schema must never prevent the direct game-state relay.
-      moveLogError=error;
-      console.warn("ChessZone move-log read (using game row fallback):",error.message);
-    }
-
-    try {
-      // This row is updated atomically by cz_relay_move and is readable by both players.
-      const authoritative=await supabase.from("cz_games")
+      const result=await supabase.from("cz_games")
         .select("fen,current_turn,status,updated_at").eq("id",id).maybeSingle();
-      if(authoritative.error)throw authoritative.error;
-      const saved=authoritative.data;
-      if(saved?.fen && saved.fen!==game.fen() && saved.current_turn===onlineColor && game.load(saved.fen)){
-        lastOnlineFen=saved.fen;startOnlineClockIfNeeded();
-        selected=null;legalTargets=[];boardArrows=[];refreshBoard();
-        $("onlineMessage").textContent="Opponent's move received. Board synchronized.";
-      } else if(moveLogError) {
-        $("onlineMessage").textContent="Connected; checking the saved board position…";
-      } else if(!$("onlineMessage").textContent.startsWith("Opponent played")) {
-        $("onlineMessage").textContent="Connected to game data. Move relay is active.";
+      if(result.error)throw result.error;
+      if(syncEpoch!==onlineSyncEpoch||movePending||roomId!==id||mode!=="online")return;
+      const saved=result.data;
+      if(!saved?.fen||saved.status!=="playing")return;
+      if(saved.fen!==game.fen()){
+        if(!game.load(saved.fen))throw new Error("Server returned an invalid chess position.");
+        lastOnlineFen=saved.fen;selected=null;legalTargets=[];boardArrows=[];
+        startOnlineClockIfNeeded();refreshBoard();
+        $("onlineMessage").textContent=saved.current_turn===onlineColor?"Opponent move received. Board synchronized.":"Board synchronized with the saved game.";
+      } else {
+        lastOnlineFen=saved.fen;
+        if(!$("onlineMessage").textContent.startsWith("Move saved"))$("onlineMessage").textContent="Connected. Board is synchronized.";
       }
     } catch(error) {
-      console.warn("ChessZone game-row relay:",error.message);
-      $("onlineMessage").textContent="Waiting for the server's saved board position…";
+      console.warn("ChessZone authoritative board sync:",error.message);
+      $("onlineMessage").textContent="Connection interrupted. Retrying board sync…";
     } finally { onlinePollBusy=false; }
   };
   pollGameMoves();
@@ -624,6 +596,7 @@ async function sendOnlineMove() {
     msg("The online room is not ready yet.");game.undo();refreshBoard();return;
   }
   movePending=true;
+  onlineSyncEpoch++;
   const history=game.history({verbose:true}),lastMove=history[history.length-1];
   if(!lastMove){movePending=false;return;}
   const moveFen=game.fen();
@@ -632,7 +605,6 @@ async function sendOnlineMove() {
   $("onlineMessage").textContent="Submitting "+lastMove.san+" to the game server…";
   try{
     if(!expectedFen)throw new Error("Missing previous position; reconnect before moving.");
-    startOnlineClockIfNeeded();
     const saved=await supabase.rpc("cz_relay_move",{
       game_id:roomId,
       expected_fen:expectedFen,
@@ -648,6 +620,7 @@ async function sendOnlineMove() {
     if(!Number.isInteger(ply))throw new Error("Server saved the move but returned no move number.");
     lastAppliedPly=Math.max(lastAppliedPly,ply);
     lastOnlineFen=moveFen;
+    startOnlineClockIfNeeded();
     $("onlineMessage").textContent="Move saved. Your opponent's board will receive it automatically.";
   }catch(error){
     console.error("ChessZone move submit:",error);
