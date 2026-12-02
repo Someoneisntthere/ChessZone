@@ -1697,3 +1697,7 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
 .game-result-actions { display: flex; width: 100%; gap: 10px; margin-top: 12px; }
 .game-result-actions button { flex: 1; min-height: 46px; }
 @media(max-width:480px) { .game-result-card { padding: 24px 16px 18px; } }
+
+
+/* Temporary: hide Player vs Player controls while invitation issue is investigated. */
+.mode-tab[data-mode="online"], #onlineControls { display: none !important; }
