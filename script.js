@@ -550,65 +550,55 @@ async function enterOnlineGame(id, code, color) {
   const pollGameMoves = async () => {
     if(mode!=="online"||roomId!==id||!supabase||onlinePollBusy)return;
     onlinePollBusy=true;
-    try{
+    let moveLogError=null;
+    try {
+      // Read the move log first when available. It gives the exact UCI move.
       const result=await supabase.from("cz_game_moves")
         .select("ply,player_id,uci,san,fen,pgn")
         .eq("game_id",id).gt("ply",lastAppliedPly)
         .order("ply",{ascending:true}).limit(100);
-      if(result.error)throw result.error;
+      if(result.error) throw result.error;
       for(const row of (result.data||[])){
         if(roomId!==id||mode!=="online")break;
         const ply=Number(row.ply);
         if(!Number.isInteger(ply)||ply<=lastAppliedPly)continue;
         if(row.player_id===user.id){
-          lastAppliedPly=ply;
-          lastOnlineFen=row.fen||game.fen();
-          continue;
+          lastAppliedPly=ply;lastOnlineFen=row.fen||game.fen();continue;
         }
         let applied=null;
-        if(row.uci&&game.turn()!==onlineColor){
+        if(row.uci&&game.turn()!==onlineColor)
           applied=game.move({from:row.uci.slice(0,2),to:row.uci.slice(2,4),promotion:row.uci[4]||"q"});
-        }
-        if(!applied&&row.fen){
-          const recovered=new Chess(row.fen);
-          if(recovered.turn()===onlineColor&&game.load(row.fen))
-            applied={san:row.san||"Opponent move"};
-        }
-        if(!applied){
-          // Do not silently skip a ply: use the authoritative saved position
-          // to repair a reconnect or a move-log gap.
-          if(row.fen&&game.load(row.fen))applied={san:row.san||"Opponent move"};
-          else throw new Error("Move log could not be applied at ply "+ply);
-        }
-        lastAppliedPly=ply;
-        lastOnlineFen=game.fen();
-        startOnlineClockIfNeeded();
-        selected=null;legalTargets=[];boardArrows=[];refreshBoard();
+        if(!applied&&row.fen&&game.load(row.fen))applied={san:row.san||"Opponent move"};
+        if(!applied)throw new Error("Cannot apply logged ply "+ply);
+        lastAppliedPly=ply;lastOnlineFen=game.fen();
+        startOnlineClockIfNeeded();selected=null;legalTargets=[];boardArrows=[];refreshBoard();
         $("onlineMessage").textContent="Opponent played "+(row.san||applied.san)+". Your turn.";
       }
-      // Fallback sync directly from the game row. This is deliberately
-      // independent of move-log SELECT visibility, so the opponent receives
-      // the committed position even if the move-log policy/query is stale.
+    } catch(error) {
+      // Move-log permissions/schema must never prevent the direct game-state relay.
+      moveLogError=error;
+      console.warn("ChessZone move-log read (using game row fallback):",error.message);
+    }
+
+    try {
+      // This row is updated atomically by cz_relay_move and is readable by both players.
       const authoritative=await supabase.from("cz_games")
-        .select("fen,current_turn,status").eq("id",id).maybeSingle();
+        .select("fen,current_turn,status,updated_at").eq("id",id).maybeSingle();
       if(authoritative.error)throw authoritative.error;
-      const savedGame=authoritative.data;
-      if(savedGame?.fen && savedGame.fen!==game.fen()
-          && savedGame.current_turn===onlineColor
-          && game.load(savedGame.fen)){
-        lastOnlineFen=savedGame.fen;
-        startOnlineClockIfNeeded();
+      const saved=authoritative.data;
+      if(saved?.fen && saved.fen!==game.fen() && saved.current_turn===onlineColor && game.load(saved.fen)){
+        lastOnlineFen=saved.fen;startOnlineClockIfNeeded();
         selected=null;legalTargets=[];boardArrows=[];refreshBoard();
         $("onlineMessage").textContent="Opponent's move received. Board synchronized.";
-      }else{
-        $("onlineMessage").textContent=$("onlineMessage").textContent.startsWith("Opponent played")
-          ?$("onlineMessage").textContent
-          :"Connected to game data. Move relay is active.";
+      } else if(moveLogError) {
+        $("onlineMessage").textContent="Connected; checking the saved board position…";
+      } else if(!$("onlineMessage").textContent.startsWith("Opponent played")) {
+        $("onlineMessage").textContent="Connected to game data. Move relay is active.";
       }
-    }catch(pollError){
-      console.warn("ChessZone move-log poll:",pollError.message);
-      $("onlineMessage").textContent="Can't read game moves yet. Retrying…";
-    }finally{onlinePollBusy=false;}
+    } catch(error) {
+      console.warn("ChessZone game-row relay:",error.message);
+      $("onlineMessage").textContent="Waiting for the server's saved board position…";
+    } finally { onlinePollBusy=false; }
   };
   pollGameMoves();
   onlinePollTimer=setInterval(pollGameMoves,650);
