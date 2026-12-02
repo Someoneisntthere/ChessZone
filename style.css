@@ -1699,6 +1699,3 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
 @media(max-width:480px) { .game-result-card { padding: 24px 16px 18px; } }
 
 
-
-/* Temporarily skip the match-intro overlay; go straight to the live board. */
-.match-intro { display: none !important; }
