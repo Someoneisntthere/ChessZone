@@ -624,9 +624,16 @@ async function sendOnlineMove() {
     $("onlineMessage").textContent="Move saved. Your opponent's board will receive it automatically.";
   }catch(error){
     console.error("ChessZone move submit:",error);
-    game.undo();lastOnlineFen=game.fen();refreshBoard();
-    msg("Move wasn't accepted by the server: "+(error.message||"Please reconnect."));
-    $("onlineMessage").textContent="Move rejected. The board was restored.";
+    let reconciled=false;
+    try{
+      const latest=await supabase.from("cz_games").select("fen,status").eq("id",roomId).maybeSingle();
+      if(!latest.error&&latest.data?.fen&&game.load(latest.data.fen)){
+        lastOnlineFen=latest.data.fen;reconciled=true;selected=null;legalTargets=[];refreshBoard();
+      }
+    }catch(syncError){console.warn("Move recovery sync:",syncError.message);}
+    if(!reconciled){game.undo();lastOnlineFen=game.fen();refreshBoard();}
+    msg(reconciled?"Move status recovered from the game server.":"Move rejected by the server: "+(error.message||"Please reconnect."));
+    $("onlineMessage").textContent=reconciled?"Board recovered from the saved game.":"Move rejected. The board was restored.";
   }finally{movePending=false;}
 }
 
