@@ -1724,3 +1724,13 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
 .course-quiz-choice.correct{border-color:#238b57;background:#092016;color:#b8f5d0}.course-quiz-choice.incorrect{border-color:#d00030;background:#27000b;color:#ff9aaa}
 .course-quiz-feedback{margin:0;color:#ff9aaa;font-size:12px}.course-quiz #courseTaskPrompt{min-height:0}
 #courseBoard,#courseTaskHint,#courseTaskReset{display:none!important}#puzzleSourceLink{color:#e5a5b1;text-decoration:underline}#puzzleSourceLink[hidden]{display:none}
+
+
+/* Learn and puzzle sections are temporarily removed from ChessZone navigation. */
+.nav-link[data-page="learn"],
+.nav-link[data-page="puzzles"],
+#page-learn,
+#page-puzzles,
+.home-dashboard {
+  display: none !important;
+}
