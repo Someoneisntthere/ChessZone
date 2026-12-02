@@ -154,7 +154,7 @@
           title=who==="You"?"You won!":who+" won!";detail="Checkmate. The king has no legal escape.";mark=winner==="w"?"1–0":"0–1";
         }else if(game.in_stalemate()){title="Draw by stalemate";detail="The player to move has no legal moves, but is not in check.";}
         else if(game.in_threefold_repetition()){title="Draw by repetition";detail="The same position occurred three times.";}
-        else if(game.in_insufficient_material()){title="Draw — insufficient material";detail="Neither side has enough material to force checkmate.";}
+        else if(hasInsufficientMaterial(game)){title="Draw — insufficient material";detail="Neither side has enough material to force checkmate.";}
         else if(game.in_draw()){title="Draw";detail="Draw under the 50-move rule or another chess rule.";}
         $("gameResultTitle").textContent=title;
         $("gameResultText").textContent=detail;
@@ -164,8 +164,22 @@
       }
     }else if(overlay){overlay.hidden=true;}
     paintClocks();updateEloAfterComputerGame();
-    $("gameStatus").textContent=clockExpired?"Game over — time expired":game.in_checkmate()?"Checkmate — "+(game.turn()==="w"?"Black":"White")+" wins":game.in_stalemate()?"Draw by stalemate":game.in_threefold_repetition()?"Draw by threefold repetition":game.in_insufficient_material()?"Draw by insufficient material":game.in_draw()?"Draw under the chess rules":game.in_check()?(game.turn()==="w"?"White":"Black")+" is in check":(game.turn()==="w"?"White":"Black")+" to move";
+    $("gameStatus").textContent=clockExpired?"Game over — time expired":game.in_checkmate()?"Checkmate — "+(game.turn()==="w"?"Black":"White")+" wins":game.in_stalemate()?"Draw by stalemate":game.in_threefold_repetition()?"Draw by threefold repetition":hasInsufficientMaterial(game)?"Draw by insufficient material":game.in_draw()?"Draw under the chess rules":game.in_check()?(game.turn()==="w"?"White":"Black")+" is in check":(game.turn()==="w"?"White":"Black")+" to move";
     $("myTurn").textContent=game.turn()==="w"?"WHITE":"BLACK";$("opponentTurn").textContent=game.turn()==="b"?"BLACK":"WHITE";
+  }
+
+  // chess.js 0.10.3 does not expose in_insufficient_material(); implement it locally.
+  function hasInsufficientMaterial(position){
+    const pieces=[];
+    for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=position.board()[r][c];if(p&&p.type!=="k")pieces.push({type:p.type,color:p.color,square:[r,c]});}
+    if(pieces.length===0)return true;
+    if(pieces.some(p=>p.type==="p"||p.type==="r"||p.type==="q"))return false;
+    if(pieces.length===1&&(pieces[0].type==="b"||pieces[0].type==="n"))return true;
+    if(pieces.every(p=>p.type==="b")){
+      const colors=pieces.map(p=>(p.square[0]+p.square[1])%2);
+      return colors.every(color=>color===colors[0]);
+    }
+    return false;
   }
   function renderMoves(){const hist=game.history();$("moveCount").textContent=hist.length;$("moveHistory").innerHTML="";if(!hist.length){$("moveHistory").innerHTML='<p class="muted small-text">Your moves will appear here.</p>';return;}for(let i=0;i<hist.length;i+=2){const row=document.createElement("div");row.className="move-row";row.innerHTML=`<span class="move-num">${i/2+1}.</span><span>${hist[i]||""}</span><span>${hist[i+1]||""}</span>`;$("moveHistory").append(row);}}
   console.log("TURN CHECK:", {mode, onlineColor, gameTurn: game.turn()});
