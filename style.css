@@ -1734,3 +1734,12 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
 .home-dashboard {
   display: none !important;
 }
+
+
+/* Chess.com-style controls grouped beneath move history. */
+.move-history-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);}
+.move-history-actions button{min-height:36px;}
+.resign-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:#a51f31;color:#fff;border:1px solid #d34b5b;border-radius:7px;padding:8px 12px;font-weight:800;cursor:pointer;}
+.resign-button:hover{background:#c3293e;}
+.resign-button svg{width:17px;height:17px;display:block;flex:none;}
+.resign-button[hidden]{display:none!important;}
