@@ -70,7 +70,7 @@
             <div id="chessboard" class="chessboard" aria-label="Chess board"></div>
             <div id="gameResultOverlay" class="game-result-overlay" role="dialog" aria-modal="true" aria-labelledby="gameResultTitle" hidden><div class="game-result-card"><div class="game-result-mark" id="gameResultMark">½</div><p class="eyebrow" id="gameResultEyebrow">GAME OVER</p><strong id="gameResultTitle">Game over</strong><span id="gameResultText"></span><div class="game-result-actions"><button class="primary" id="resultNewGameButton">New game</button><button class="secondary" id="resultCloseButton">View board</button></div></div></div><div id="matchIntro" class="match-intro" hidden><strong id="matchIntroTitle"></strong><span>ONLINE MATCH</span></div>
             <div class="player-strip bottom-player"><div class="avatar red-avatar" id="myBoardAvatar">♔</div><div><strong id="myBoardName">Player</strong><small id="myBoardInfo">White pieces</small></div><span class="turn-pill red-pill" id="myTurn">WHITE</span></div>
-            <div class="board-actions"><button class="secondary" id="newGameBtn">New game</button><button class="secondary" id="changeModeBtn" hidden>Change game mode</button><button class="secondary" id="flipBtn">Flip board</button></div>
+            <div class="board-actions"><button class="secondary" id="newGameBtn">New game</button><button class="secondary" id="changeModeBtn" hidden>Change game mode</button><button class="secondary" id="flipBtn">Flip board</button><button class="danger" id="resignBtn" type="button">Resign</button></div>
             <p class="status-line" id="gameStatus">White to move</p>
           </div>
 
@@ -245,6 +245,6 @@
     <div class="toast-actions"><button class="secondary" id="declineInvite">Decline</button><button class="primary" id="acceptInvite">Accept</button></div>
   </div>
   <div id="globalMessage" class="global-message" role="status"></div>
-  <script src="script.js?v=20261202-computer-game-clean-entry"></script>
+  <script src="script.js?v=20261202-resign-button"></script>
 </body>
 </html>
