@@ -122,7 +122,7 @@
       </section>
 
       <section id="page-puzzles" class="page">
-        <div class="section-intro"><p class="eyebrow">TACTICS ACADEMY</p><h2>Puzzle journey</h2><p class="muted">Solve ChessZone practice positions. Each level unlocks after you complete the previous one.</p><p class="tiny muted">The shared daily puzzle comes from the <a href="https://chessvox.com/daily-puzzle" target="_blank" rel="noopener">free ChessVox daily puzzle</a>. ChessZone has built-in backup puzzles if the service is unavailable.</p></div>
+        <div class="section-intro"><p class="eyebrow">TACTICS ACADEMY</p><h2>Puzzle journey</h2><p class="muted">Solve ChessZone practice positions. Each level unlocks after you complete the previous one.</p><p class="tiny muted">Daily puzzle: <a href="https://www.chess.com/puzzle" target="_blank" rel="noopener">Chess.com public daily puzzle</a>. Rated practice puzzles use an independently hosted puzzle database service.</p></div>
         <div class="puzzle-progress"><div><strong id="puzzleLevelCount">0 / 10</strong><span>Levels completed</span></div><div><strong id="puzzleXp">0</strong><span>Puzzle XP</span></div></div>
         <div class="puzzle-journey-layout">
           <div class="panel-card puzzle-path-card"><p class="eyebrow">YOUR PATH</p><h3>Level map</h3><div id="puzzlePath" class="puzzle-path"></div></div>
@@ -130,7 +130,7 @@
             <div class="puzzle-level-heading"><div><p class="eyebrow" id="puzzleStage">LEVEL 1</p><h3 id="puzzleTitle">Piece values</h3><p class="muted" id="puzzleDescription">Learn the value of the pieces.</p></div><span class="tag" id="puzzleDifficulty">STARTER</span></div>
             <div id="puzzleBoard" class="chessboard training-board"></div>
             <p id="puzzleFeedback" class="feedback">Find the best move.</p>
-            <div class="puzzle-actions"><button class="secondary" id="puzzleHint">Hint</button><button class="secondary" id="puzzleReset">Retry level</button><button class="primary" id="puzzleNext" disabled>Next level</button></div>
+            <div class="puzzle-actions"><button class="secondary" id="puzzleHint">Hint</button><button class="secondary" id="puzzleReset">Restart puzzle</button><button class="primary" id="puzzleNext" disabled>Next puzzle</button></div><p class="tiny muted"><a id="puzzleSourceLink" href="#" target="_blank" rel="noopener" hidden>View source puzzle</a></p>
           </div>
         </div>
       </section>
@@ -142,13 +142,11 @@
           <div class="panel-card lesson-content-card">
             <div class="puzzle-level-heading"><div><p class="eyebrow" id="courseStage">LESSON 1</p><h3 id="courseLessonTitle">How chess begins</h3><p class="muted" id="courseChapter">Chapter 1 · Fundamentals</p></div><span class="tag" id="courseDifficulty">FOUNDATIONS</span></div>
             <p id="courseLessonText" class="lesson-reading">Learn one idea at a time, then practise it on the board.</p>
-            <div class="course-exercise">
-              <div class="course-exercise-heading"><div><p class="eyebrow">INTERACTIVE PRACTICE</p><h4 id="courseTaskTitle">Try it on the board</h4></div><span class="tag" id="courseTaskType">BOARD TASK</span></div>
-              <p id="courseTaskPrompt" class="feedback">Complete the board task to finish this lesson.</p>
-              <div id="courseBoard" class="chessboard course-board" aria-label="Interactive lesson chessboard"></div>
-              <div class="study-controls"><button class="secondary" id="courseTaskHint">Show hint</button><button class="secondary" id="courseTaskReset">Reset board</button></div>
+            <div class="course-exercise course-quiz">
+              <div class="course-exercise-heading"><div><p class="eyebrow">LESSON CHECKPOINT</p><h4 id="courseTaskTitle">Check your understanding</h4></div><span class="tag" id="courseTaskType">KNOWLEDGE CHECK</span></div>
+              <div id="courseTaskPrompt" class="course-quiz-content">Read the lesson, then answer its unique question.</div>
             </div>
-            <button class="primary wide" id="courseCompleteButton" disabled>Complete the board task first</button>
+            <button class="primary wide" id="courseCompleteButton" disabled>Answer the lesson checkpoint first</button>
             <p class="tiny muted" id="courseFeedback">Your progress is saved on this device.</p>
           </div>
         </div>
@@ -249,6 +247,6 @@
     <div class="toast-actions"><button class="secondary" id="declineInvite">Decline</button><button class="primary" id="acceptInvite">Accept</button></div>
   </div>
   <div id="globalMessage" class="global-message" role="status"></div>
-  <script src="script.js?v=20261202-daily-puzzles-chessvox"></script>
+  <script src="script.js?v=20261202-learn-puzzles-overhaul"></script>
 </body>
 </html>
