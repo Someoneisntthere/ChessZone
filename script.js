@@ -172,7 +172,7 @@
   console.log("ONLINE CHECK:", mode, onlineColor, game.turn());
   
 
-function dragMain(from,to){if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||!onlineReady||movePending||onlineColor!==game.turn()))return;const move=game.move({from,to,promotion:"q"});selected=null;legalTargets=[];if(move){boardArrows=[];if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();refreshBoard();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
+function dragMain(from,to){if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||!onlineColor||movePending||onlineColor!==game.turn()))return;const move=game.move({from,to,promotion:"q"});selected=null;legalTargets=[];if(move){boardArrows=[];if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();refreshBoard();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
 function searchBotPosition(position, depth, alpha, beta, maximizingBlack){
   if(depth<=0||position.game_over())return evalForBlack(position);
   const moves=position.moves({verbose:true});
@@ -259,7 +259,7 @@ function clickMain(sq) {
   if (game.game_over()||clockExpired) return;
   if (mode === "online") {
     if (!roomId) { msg("You are not connected to an online game."); return; }
-    if (!onlineReady) { msg("Connecting to your opponent. Please wait a moment."); return; }
+    if (!roomId || !onlineColor) { msg("The online room is not loaded yet. Please wait for the room to open."); return; }
     if (movePending) { msg("Sending your move. Please wait."); return; }
     if (onlineColor !== game.turn()) { msg("Waiting for your opponent to move."); return; }
   }
@@ -620,8 +620,8 @@ async function enterOnlineGame(id, code, color) {
 
   
 async function sendOnlineMove() {
-  if (!supabase || !roomId || !user || !onlineReady) {
-    msg("Online game is not ready. Please rejoin."); game.undo(); refreshBoard(); return;
+  if (!supabase || !roomId || !user || !onlineColor) {
+    msg("Online game is not loaded. Please rejoin."); game.undo(); refreshBoard(); return;
   }
   movePending = true;
   const history = game.history({ verbose: true });
@@ -643,12 +643,16 @@ async function sendOnlineMove() {
 
     // Send the complete position directly to the other player's live board first.
     if (gameChannel) {
-      const status = await gameChannel.send({type:"broadcast",event:"chess_move",payload:movePayload});
-      broadcastSent = status === "ok";
-      if (!broadcastSent) console.warn("Live move delivery status:",status);
+      try {
+        const status = await gameChannel.send({type:"broadcast",event:"chess_move",payload:movePayload});
+        broadcastSent = status === "ok";
+        if (!broadcastSent) console.warn("Live move delivery status:",status);
+      } catch (broadcastError) {
+        console.warn("Realtime broadcast unavailable; saving move for backup sync:",broadcastError.message);
+      }
     }
 
-    // Persist separately; live play must not depend on the database RPC succeeding.
+    // Always persist even if the realtime broadcast throws or is not subscribed.
     const saved = await supabase.rpc("cz_save_move", {
       game_id: roomId, new_fen: moveFen, new_pgn: game.pgn(), next_turn: game.turn()
     });
