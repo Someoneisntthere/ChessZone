@@ -866,7 +866,9 @@ async function sendOnlineMove() {
   function showCourseLesson(index){
     if(index>0&&!courseDone.includes(index-1))return;
     courseActive=index;const lesson=courseLessons[index];
-    $("courseStage").textContent="LESSON "+(index+1)+" OF 100";
+    const difficulty=index<20?"FOUNDATIONS":index<40?"DEVELOPING":index<60?"INTERMEDIATE":index<80?"ADVANCED":"EXPERT";
+    $("courseDifficulty").textContent=difficulty;
+    $("courseStage").textContent="LESSON "+(index+1)+" OF 100 · "+difficulty;
     $("courseLessonTitle").textContent=lesson.title;$("courseChapter").textContent="Chapter "+(lesson.chapterIndex+1)+" · "+lesson.chapter;
     $("courseLessonText").textContent=lesson.text;
     $("courseCompleteButton").textContent=courseDone.includes(index)?"Lesson completed":"Complete the board task first";
