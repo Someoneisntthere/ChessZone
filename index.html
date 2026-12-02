@@ -59,6 +59,12 @@
       </header>
 
       <section id="page-play" class="page active">
+        <div class="home-dashboard">
+          <div class="home-daily-card">
+            <div><p class="eyebrow">CHESSZONE DAILY</p><h3 id="dailyPuzzleTitle">Puzzle of the Day</h3><p class="muted" id="dailyPuzzleDate">Today's shared challenge</p><p class="daily-meta" id="dailyPuzzleRating">Loading rating…</p><p class="daily-status" id="dailyPuzzleProgress">Not solved today</p><button class="primary" id="dailyPuzzleButton">Solve today's puzzle</button></div>
+          </div>
+          <div class="home-stats-card"><p class="eyebrow">YOUR TRAINING</p><div class="home-stat-grid"><div><strong id="dailyPuzzleStreak">0 days</strong><span>Daily streak</span></div><div><strong id="dailyPuzzleSolved">0</strong><span>Daily puzzles solved</span></div><div><strong id="dailyPuzzleAttempts">0</strong><span>Attempts</span></div></div></div>
+        </div>
         <div class="play-layout">
           <div class="board-column">
             <div class="player-strip"><div class="avatar bot-face" id="opponentBoardAvatar" aria-label="Bot portrait"></div><div><strong id="opponentName">ChessZone Bot</strong><small id="opponentInfo">Computer opponent</small></div><span class="turn-pill" id="opponentTurn">BLACK</span></div>
@@ -116,7 +122,7 @@
       </section>
 
       <section id="page-puzzles" class="page">
-        <div class="section-intro"><p class="eyebrow">TACTICS ACADEMY</p><h2>Puzzle journey</h2><p class="muted">Solve 100 real rated positions. Each level unlocks after you complete the previous one.</p><p class="tiny muted">Puzzle positions and solution lines: <a href="https://database.lichess.org/" target="_blank" rel="noopener">Lichess Open Database (CC0)</a>, served through the <a href="https://github.com/mauricioulloa/chess-puzzle-api" target="_blank" rel="noopener">open-source Chess Puzzle API</a>.</p></div>
+        <div class="section-intro"><p class="eyebrow">TACTICS ACADEMY</p><h2>Puzzle journey</h2><p class="muted">Solve A growing set of ChessZone practice positions. Each level unlocks after you complete the previous one.</p><p class="tiny muted">Puzzle positions and solution lines: <a from ChessVox’s free daily-puzzle API, with an offline ChessZone backup so practice never depends on Lichess.</p></div>
         <div class="puzzle-progress"><div><strong id="puzzleLevelCount">0 / 10</strong><span>Levels completed</span></div><div><strong id="puzzleXp">0</strong><span>Puzzle XP</span></div></div>
         <div class="puzzle-journey-layout">
           <div class="panel-card puzzle-path-card"><p class="eyebrow">YOUR PATH</p><h3>Level map</h3><div id="puzzlePath" class="puzzle-path"></div></div>
@@ -243,6 +249,6 @@
     <div class="toast-actions"><button class="secondary" id="declineInvite">Decline</button><button class="primary" id="acceptInvite">Accept</button></div>
   </div>
   <div id="globalMessage" class="global-message" role="status"></div>
-  <script src="script.js?v=20261202-authoritative-sync-recovery"></script>
+  <script src="script.js?v=20261202-daily-puzzles-chessvox"></script>
 </body>
 </html>
