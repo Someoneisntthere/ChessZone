@@ -4,7 +4,7 @@
   const SUPABASE_URL = "https://lltjxmtmnhggbcjgjomt.supabase.co";
   const SUPABASE_KEY = "sb_publishable_ANnW5ZEzuPm0TQQS0fR_zQ_Nwp1wa8f";
   const $ = id => document.getElementById(id);
-  let supabase = null, user = null, username = localStorage.getItem("cz_username") || "", movePending = false, onlineReady = false, resultDismissed = false;
+  let supabase = null, user = null, username = localStorage.getItem("cz_username") || "", movePending = false, onlineReady = false, resultDismissed = false, resignation = null;
   let game = new Chess(), mode = "computer", selected = null, legalTargets = [], flipped = false, roomId = null, gameChannel = null, inviteChannel = null, pendingInvite = null, onlineColor = null, beginnerReplyPending = false, computerReplyPending = false;
   let lessonIndex = 0, lessonGame = null, currentLesson = 0, dragStart = null, suppressBoardClickUntil = 0, boardArrows = [];
   let wins = Number(localStorage.getItem("cz_wins") || 0), xp = Number(localStorage.getItem("cz_xp") || 0);
