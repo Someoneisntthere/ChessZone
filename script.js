@@ -370,18 +370,6 @@ function clickMain(sq) {
     friendRows=(profiles||[]).map(p=>({id:p.id,username:p.username,elo:Number(p.elo)||500})).sort((a,b)=>a.username.localeCompare(b.username));
     renderFriends();renderFriendsPage();$("friendsMessage").textContent=friendRows.length+" friend"+(friendRows.length===1?"":"s")+" saved to your account.";
   }
-  async function addFriend(){
-    if(!supabase||!user){$("friendsMessage").textContent="Connect to ChessZone to add friends.";return;}
-    const name=$("addFriendUsername").value.trim();
-    if(!isSafeUsername(name)){$("friendsMessage").textContent="Enter a safe ChessZone username (3–18 characters, no phone numbers, impersonation names or profanity).";return;}
-    const {data:profile,error}=await supabase.from("cz_profiles").select("id,username,elo").eq("username_lower",name.toLowerCase()).maybeSingle();
-    if(error||!profile){$("friendsMessage").textContent="User not found. They need to open ChessZone first.";return;}
-    if(profile.id===user.id){$("friendsMessage").textContent="You cannot add yourself.";return;}
-    const low=user.id<profile.id?user.id:profile.id, high=user.id<profile.id?profile.id:user.id;
-    const {error:insertError}=await supabase.from("cz_friends").insert({user_low:low,user_high:high});
-    if(insertError&&!/duplicate key|already exists/i.test(insertError.message)){$("friendsMessage").textContent=/relation .* does not exist|not find the table/i.test(insertError.message)?"Run supabase-friends-setup.sql in Supabase first.":"Could not add friend: "+insertError.message;return;}
-    $("addFriendUsername").value="";await loadFriends();$("friendsMessage").textContent=profile.username+" added to your friends.";
-  }
   async function removeSelectedFriend(){
     const friendId=$("friendSelect").value;if(!friendId||!supabase||!user)return;
     const low=user.id<friendId?user.id:friendId, high=user.id<friendId?friendId:user.id;
@@ -390,8 +378,21 @@ function clickMain(sq) {
     $("inviteUsername").value="";await loadFriends();$("friendsMessage").textContent="Friend removed.";
   }
   $("friendSelect").addEventListener("change",()=>{const friend=friendRows.find(f=>f.id===$("friendSelect").value);if(friend)$("inviteUsername").value=friend.username;$("removeFriendButton").disabled=!friend;});
-  $("addFriendButton").addEventListener("click",addFriend);
+
   $("removeFriendButton").addEventListener("click",removeSelectedFriend);
+  $("friendsPageAddButton").addEventListener("click",async()=>{
+    if(!supabase||!user){$("friendsPageMessage").textContent="Connect to ChessZone first.";return;}
+    const field=$("friendsPageAddInput"),name=field.value.trim();
+    if(!isSafeUsername(name)){$("friendsPageMessage").textContent="Enter a valid ChessZone username.";return;}
+    const {data:profile,error}=await supabase.from("cz_profiles").select("id,username,elo").eq("username_lower",name.toLowerCase()).maybeSingle();
+    if(error||!profile){$("friendsPageMessage").textContent="User not found. They need to open ChessZone first.";return;}
+    if(profile.id===user.id){$("friendsPageMessage").textContent="You cannot add yourself.";return;}
+    const low=user.id<profile.id?user.id:profile.id,high=user.id<profile.id?profile.id:user.id;
+    const {error:insertError}=await supabase.from("cz_friends").insert({user_low:low,user_high:high});
+    if(insertError&&!/duplicate key|already exists/i.test(insertError.message)){$("friendsPageMessage").textContent="Could not add friend: "+insertError.message;return;}
+    field.value="";await loadFriends();$("friendsPageMessage").textContent=profile.username+" added to your friends.";
+  });
+
   function subscribeInvites(){
     if(!supabase||!user)return;
     // Only enter the exact game attached to this accepted invitation.
