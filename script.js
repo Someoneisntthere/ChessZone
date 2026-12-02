@@ -562,7 +562,7 @@ async function enterOnlineGame(id, code, color) {
   if(gameChannel){supabase.removeChannel(gameChannel);gameChannel=null;}
 
   const pollGameMoves = async () => {
-    if(mode!=="online"||roomId!==id||!supabase||onlinePollBusy)return;
+    if(mode!=="online"||roomId!==id||!supabase||onlinePollBusy||movePending)return;
     onlinePollBusy=true;
     let moveLogError=null;
     try {
