@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ChessZone — Play Chess</title>
-  <link rel="stylesheet" href="style.css?v=20261202-resign-history-layout">
+  <link rel="stylesheet" href="style.css?v=20261202-hide-tools-until-game">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -110,7 +110,7 @@
                 <p class="tiny muted" id="onlineMessage">Sign in with your saved username to challenge friends.</p>
               </div>
             </div>
-            <div class="panel-card">
+            <div class="panel-card" id="gameToolsPanel" hidden>
               <div class="panel-heading"><div><p class="eyebrow">MOVE HISTORY</p><h3>Moves</h3></div><span class="count-badge" id="moveCount">0</span></div>
               <div id="moveHistory" class="move-history"><p class="muted small-text">Your moves will appear here.</p></div>
               <div class="board-actions move-history-actions"><button class="secondary" id="newGameBtn">New game</button><button class="secondary" id="changeModeBtn" hidden>Change game mode</button><button class="secondary" id="flipBtn">Flip board</button><button class="resign-button" id="resignBtn" type="button" aria-label="Resign" title="Resign"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m1 1c5-4 8 3 13-1v11c-5 4-8-3-13 1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Resign</span></button></div>
@@ -246,6 +246,6 @@
     <div class="toast-actions"><button class="secondary" id="declineInvite">Decline</button><button class="primary" id="acceptInvite">Accept</button></div>
   </div>
   <div id="globalMessage" class="global-message" role="status"></div>
-  <script src="script.js?v=20261202-auto-login"></script>
+  <script src="script.js?v=20261202-hide-tools-until-game"></script>
 </body>
 </html>
