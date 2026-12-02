@@ -42,6 +42,7 @@
       </div>
       <nav>
         <button class="nav-link active" data-page="play">♟ <span>Play</span></button>
+        <button class="nav-link" data-page="friends">♟ <span>Friends</span></button>
         <button class="nav-link" data-page="settings">⚙ <span>Settings</span></button>
         <button class="nav-link" data-page="profile">♙ <span>Profile</span></button>
       </nav>
@@ -189,6 +190,16 @@
         </div>
       </section>
 
+      <section id="page-friends" class="page">
+        <div class="section-intro"><p class="eyebrow">YOUR CHESS NETWORK</p><h2>Friends</h2><p class="muted">See your friends and their ChessZone ratings.</p></div>
+        <div class="panel-card friends-page-card">
+          <div class="panel-heading"><div><p class="eyebrow">FRIEND LIST</p><h3>Your friends</h3></div><span class="count-badge" id="friendsCount">0</span></div>
+          <div class="friends-page-list" id="friendsPageList"><p class="muted small-text">Connect to ChessZone to load your friends.</p></div>
+          <p class="tiny muted" id="friendsPageMessage">Your friends' ratings appear beside their usernames.</p>
+          <div class="friends-manage-row"><input id="friendsPageAddInput" placeholder="Add friend by username" autocomplete="off"><button class="primary" id="friendsPageAddButton" type="button">Add friend</button></div>
+        </div>
+      </section>
+
       <section id="page-settings" class="page">
         <div class="section-intro"><p class="eyebrow">PERSONALISE CHESSZONE</p><h2>Board & pieces</h2><p class="muted">Choose your board colours and illustrated chess pieces, then see the changes in the preview.</p></div>
         <div class="settings-layout">
@@ -246,6 +257,6 @@
     <div class="toast-actions"><button class="secondary" id="declineInvite">Decline</button><button class="primary" id="acceptInvite">Accept</button></div>
   </div>
   <div id="globalMessage" class="global-message" role="status"></div>
-  <script src="script.js?v=20261202-new-game-selection"></script>
+  <script src="script.js?v=20261202-friends-elo"></script>
 </body>
 </html>
