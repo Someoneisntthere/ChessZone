@@ -1743,3 +1743,6 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
 .resign-button:hover{background:#c3293e;}
 .resign-button svg{width:17px;height:17px;display:block;flex:none;}
 .resign-button[hidden]{display:none!important;}
+
+/* Keep move history and in-game controls hidden until a match begins. */
+#gameToolsPanel[hidden]{display:none!important;}
