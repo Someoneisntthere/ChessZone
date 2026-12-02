@@ -586,9 +586,25 @@ async function enterOnlineGame(id, code, color) {
         selected=null;legalTargets=[];boardArrows=[];refreshBoard();
         $("onlineMessage").textContent="Opponent played "+(row.san||applied.san)+". Your turn.";
       }
-      $("onlineMessage").textContent=$("onlineMessage").textContent.startsWith("Opponent played")
-        ?$("onlineMessage").textContent
-        :"Connected to game data. Move relay is active.";
+      // Fallback sync directly from the game row. This is deliberately
+      // independent of move-log SELECT visibility, so the opponent receives
+      // the committed position even if the move-log policy/query is stale.
+      const authoritative=await supabase.from("cz_games")
+        .select("fen,current_turn,status").eq("id",id).maybeSingle();
+      if(authoritative.error)throw authoritative.error;
+      const savedGame=authoritative.data;
+      if(savedGame?.fen && savedGame.fen!==game.fen()
+          && savedGame.current_turn===onlineColor
+          && game.load(savedGame.fen)){
+        lastOnlineFen=savedGame.fen;
+        startOnlineClockIfNeeded();
+        selected=null;legalTargets=[];boardArrows=[];refreshBoard();
+        $("onlineMessage").textContent="Opponent's move received. Board synchronized.";
+      }else{
+        $("onlineMessage").textContent=$("onlineMessage").textContent.startsWith("Opponent played")
+          ?$("onlineMessage").textContent
+          :"Connected to game data. Move relay is active.";
+      }
     }catch(pollError){
       console.warn("ChessZone move-log poll:",pollError.message);
       $("onlineMessage").textContent="Can't read game moves yet. Retrying…";
