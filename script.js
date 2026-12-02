@@ -36,7 +36,7 @@
   function startClock(seconds){stopClock();clockEnabled=seconds>0;clockExpired=false;clockMs={w:seconds*1000,b:seconds*1000};clockLast=Date.now();paintClocks();if(!clockEnabled)return;clockTimer=setInterval(()=>{if(clockExpired||game.game_over())return;const now=Date.now(),elapsed=now-clockLast;clockLast=now;const side=game.turn();clockMs[side]=Math.max(0,clockMs[side]-elapsed);paintClocks();if(clockMs[side]<=0){clockExpired=true;stopClock();refreshBoard();const winner=side==="w"?"Black":"White";msg(winner+" wins on time.");}},250);}
   function selectedTimeSeconds(){return Number($("timeControl")?.value||0);}
   function setDefaultTime(seconds){if($("timeControl"))$("timeControl").value=String(seconds);return seconds;}
-  function updateEloAfterComputerGame(){if(mode!=="computer"||ratedResultApplied||(!game.game_over()&&!clockExpired))return;ratedResultApplied=true;const bot=botProfiles[$("botLevel").value]?.rating||500;const score=game.in_checkmate()?(game.turn()==="b"?1:0):clockExpired?(game.turn()==="b"?1:0):0.5;const expected=1/(1+Math.pow(10,(bot-playerElo)/400));const change=(playerElo-bot>=400&&score>0)?0:Math.round(32*(score-expected));playerElo=Math.max(100,Math.round(playerElo+change));localStorage.setItem("cz_elo",String(playerElo));$("eloRating").textContent=playerElo;const note=change>=0?"+"+change:String(change);$("gameResultText").textContent+=" Rating "+note+" (bot rating "+bot+").";}
+  function updateEloAfterComputerGame(){if(mode!=="computer"||ratedResultApplied||(!game.game_over()&&!clockExpired))return;ratedResultApplied=true;const bot=botProfiles[$("botLevel").value]?.rating||500;const score=game.in_checkmate()?(game.turn()==="b"?1:0):clockExpired?(game.turn()==="b"?1:0):0.5;const expected=1/(1+Math.pow(10,(bot-playerElo)/400));const change=(playerElo-bot>=400&&score>0)?0:Math.round(32*(score-expected));playerElo=Math.max(100,Math.round(playerElo+change));localStorage.setItem("cz_elo",String(playerElo));$("eloRating").textContent=playerElo;$("sideUsername").textContent=playerElo+" • "+username;$("topUsername").textContent=playerElo+" • "+username;if(supabase&&user)supabase.from("cz_profiles").update({elo:playerElo}).eq("id",user.id).then(({error})=>{if(error)console.warn("Could not sync rating:",error.message);else loadFriends();});const note=change>=0?"+"+change:String(change);$("gameResultText").textContent+=" Rating "+note+" (bot rating "+bot+").";}
   function msg(text){const el=$("globalMessage");el.textContent=text;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),3000);}
   function setConnection(text,ok=false){$("connectionLabel").textContent=text;$("connectionLabel").style.color=ok?"#65d99b":"#aaa";}
   function isSafeUsername(value){
@@ -61,7 +61,7 @@
   function initSupabase(){if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){setConnection("Offline mode");return;}supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);supabase.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;await syncProfile();}else{const{data:d,error}=await supabase.auth.signInAnonymously();if(error){console.warn(error);setConnection("Offline mode");return;}user=d.user;await syncProfile();}setConnection("Connected",true);subscribeInvites();loadFriends();}).catch(e=>{console.warn(e);setConnection("Offline mode");});}
   async function syncProfile(){
     if(!supabase||!user||!username)return false;
-    const profile={id:user.id,username,username_lower:username.toLowerCase(),updated_at:new Date().toISOString()};
+    const profile={id:user.id,username,username_lower:username.toLowerCase(),elo:playerElo,updated_at:new Date().toISOString()};
     const avatarData=localStorage.getItem("cz_avatar_data");
     if(avatarData)profile.avatar_data=avatarData;
     let avatarSynced=!avatarData;
@@ -85,7 +85,7 @@
     const saved=localStorage.getItem("cz_avatar_data");
     ["avatar","topAvatar","profileAvatar","myBoardAvatar"].forEach(id=>paintAvatar(id,saved,(username||"P")[0].toUpperCase()));
   }
-  function applyUsername(name){username=name;localStorage.setItem("cz_username",name);$("sideUsername").textContent=name;$("topUsername").textContent=name;$("myBoardName").textContent=name;$("profileUsername").textContent=name;$("changeUsername").value=name;updateAvatarDisplay();}
+  function applyUsername(name){username=name;localStorage.setItem("cz_username",name);$("sideUsername").textContent=playerElo+" • "+name;$("topUsername").textContent=playerElo+" • "+name;$("myBoardName").textContent=name;$("profileUsername").textContent=name;$("changeUsername").value=name;updateAvatarDisplay();}
   function showApp(){ $("welcome").hidden=true;$("app").hidden=false;applyUsername(username);initSupabase();startComputerGame(false,false);}
   $("usernameForm").addEventListener("submit",e=>{e.preventDefault();const n=$("usernameInput").value.trim();if(!isSafeUsername(n)){msg("Choose 3–18 letters, numbers or underscores. No phone numbers, impersonation names or profanity.");return;}applyUsername(n);showApp();});
   $("signInForm").addEventListener("submit",async e=>{
@@ -113,7 +113,7 @@
     }finally{button.disabled=false;button.textContent="SIGN IN";}
   });
 
-  function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",puzzles:"Puzzle journey",settings:"Settings",profile:"Your profile"})[page];}
+  function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",puzzles:"Puzzle journey",friends:"Friends",settings:"Settings",profile:"Your profile"})[page];}
   document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
   function getPieceSet(){const saved=localStorage.getItem("cz_piece_set")||"chessnut";return ["chessnut","fantasy","spatial","celtic"].includes(saved)?saved:"chessnut";}
   function boardHTML(el, g, opts={}){if(!el||!g)return;el.innerHTML="";el.dataset.theme=localStorage.getItem("cz_board_theme")||"crimson";el.dataset.pieceSet=getPieceSet();const boardFlipped=opts.flipped??flipped;const files=boardFlipped?["h","g","f","e","d","c","b","a"]:["a","b","c","d","e","f","g","h"];const ranks=boardFlipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1],hist=g.history({verbose:true}),last=hist.length?hist[hist.length-1]:null,boardState=g.board(),checkSquare=g.in_check()?(()=>{for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=boardState[r][f];if(p&&p.type==="k"&&p.color===g.turn())return "abcdefgh"[f]+(8-r);}return null;})():null;for(let ri=0;ri<8;ri++)for(let fi=0;fi<8;fi++){const sq=files[fi]+ranks[ri],piece=g.get(sq),color=piece?piece.color:null;const div=document.createElement("button");div.type="button";div.className="square "+(((ri+fi)%2===0)?"light":"dark");div.dataset.square=sq;if(last&&(sq===last.from||sq===last.to))div.classList.add("last-move");if(sq===checkSquare)div.classList.add("in-check");div.addEventListener("pointerdown",e=>{if(e.button===0)dragStart=sq;});div.addEventListener("pointerup",e=>{if(e.button!==0||!dragStart)return;const from=dragStart;dragStart=null;const dest=document.elementFromPoint(e.clientX,e.clientY)?.closest?.("[data-square]")?.dataset.square;if(!dest||dest===from)return;suppressBoardClickUntil=Date.now()+350;const canMove=g.get(from)?.color===g.turn()&&g.moves({square:from,verbose:true}).some(m=>m.to===dest);if(canMove&&opts.onDrag){opts.onDrag(from,dest);}else{const existing=boardArrows.findIndex(a=>a.from===from&&a.to===dest);if(existing>=0)boardArrows.splice(existing,1);else boardArrows.push({from,to:dest});drawBoardArrows(el,boardFlipped);}});div.addEventListener("contextmenu",e=>e.preventDefault());if (piece) {
@@ -341,11 +341,16 @@ function clickMain(sq) {
   $("resultNewGameButton").onclick=()=>mode==="local"?startLocalGame($("gameModeCard").hidden):startComputerGame($("gameModeCard").hidden);$("changeModeBtn").onclick=()=>{stopClock();$("gameResultOverlay").hidden=true;$("gameToolsPanel").hidden=true;$("gameModeCard").hidden=false;$("changeModeBtn").hidden=true;};$("resultCloseButton").onclick=()=>{resultDismissed=true;$("gameResultOverlay").hidden=true;};$("startComputer").onclick=()=>startComputerGame(true);$("startLocal").onclick=()=>startLocalGame(true);$("flipBtn").onclick=()=>{flipped=!flipped;refreshBoard();};$("resignBtn").onclick=()=>{if(mode==="online"){msg("Online resignation is not enabled yet.");return;}if(game.game_over()||clockExpired||resignation)return;if(!window.confirm("Resign this game?"))return;const resigned=mode==="computer"?"You":(game.turn()==="w"?"White":"Black");const winner=mode==="computer"?"Computer":(game.turn()==="w"?"Black":"White");resignation={resigned,winner};stopClock();refreshBoard();};
   document.querySelectorAll(".mode-tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mode-tab").forEach(x=>x.classList.toggle("selected",x===b));mode=b.dataset.mode;$("resignBtn").hidden=mode==="online";["computer","local","online"].forEach(x=>$((x==="computer"?"computerControls":x==="local"?"localControls":"onlineControls")).hidden=x!==mode);if(mode==="computer"||mode==="local")setDefaultTime(0);if(mode==="online"){setDefaultTime(600);$("opponentName").textContent="Online opponent";$("opponentInfo").textContent="Waiting for invitation or room";}});
   let friendRows=[];
+  function renderFriendsPage(){
+    const list=$("friendsPageList");if(!list)return;list.innerHTML="";$("friendsCount").textContent=String(friendRows.length);
+    if(!friendRows.length){const empty=document.createElement("p");empty.className="muted small-text";empty.textContent="No friends yet. Add someone by username below or from the Online tab.";list.append(empty);return;}
+    friendRows.forEach(friend=>{const row=document.createElement("div");row.className="friend-page-row";const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=(friend.username||"F")[0].toUpperCase();const info=document.createElement("div");info.className="friend-page-info";const name=document.createElement("strong");name.textContent=friend.elo+" • "+friend.username;const sub=document.createElement("small");sub.textContent="ChessZone player";info.append(name,sub);const rating=document.createElement("span");rating.className="friend-elo";rating.textContent=friend.elo+" ELO";row.append(avatar,info,rating);list.append(row);});
+  }
   function renderFriends(){
     const select=$("friendSelect"),chosen=select.value;
     select.innerHTML="";
     const first=document.createElement("option");first.value="";first.textContent=friendRows.length?"Choose a friend":"No friends yet";select.append(first);
-    friendRows.forEach(friend=>{const option=document.createElement("option");option.value=friend.id;option.textContent=friend.username;select.append(option);});
+    friendRows.forEach(friend=>{const option=document.createElement("option");option.value=friend.id;option.textContent=(friend.elo??500)+" • "+friend.username;select.append(option);});
     if(friendRows.some(f=>f.id===chosen))select.value=chosen;
     $("removeFriendButton").disabled=!select.value;
   }
@@ -354,17 +359,17 @@ function clickMain(sq) {
     const {data,error}=await supabase.from("cz_friends").select("user_low,user_high,created_at").or("user_low.eq."+user.id+",user_high.eq."+user.id).order("created_at",{ascending:false});
     if(error){$("friendsMessage").textContent=/relation .* does not exist|not find the table/i.test(error.message)?"Run supabase-friends-setup.sql in Supabase first.":"Friends list unavailable: "+error.message;return;}
     const ids=(data||[]).map(row=>row.user_low===user.id?row.user_high:row.user_low);
-    if(!ids.length){friendRows=[];renderFriends();$("friendsMessage").textContent="No friends yet. Add someone by username.";return;}
-    const {data:profiles,error:profileError}=await supabase.from("cz_profiles").select("id,username").in("id",ids);
+    if(!ids.length){friendRows=[];renderFriends();renderFriendsPage();$("friendsMessage").textContent="No friends yet. Add someone by username.";return;}
+    const {data:profiles,error:profileError}=await supabase.from("cz_profiles").select("id,username,elo").in("id",ids);
     if(profileError){$("friendsMessage").textContent="Could not load friend names.";return;}
-    friendRows=(profiles||[]).map(p=>({id:p.id,username:p.username})).sort((a,b)=>a.username.localeCompare(b.username));
-    renderFriends();$("friendsMessage").textContent=friendRows.length+" friend"+(friendRows.length===1?"":"s")+" saved to your account.";
+    friendRows=(profiles||[]).map(p=>({id:p.id,username:p.username,elo:Number(p.elo)||500})).sort((a,b)=>a.username.localeCompare(b.username));
+    renderFriends();renderFriendsPage();$("friendsMessage").textContent=friendRows.length+" friend"+(friendRows.length===1?"":"s")+" saved to your account.";
   }
   async function addFriend(){
     if(!supabase||!user){$("friendsMessage").textContent="Connect to ChessZone to add friends.";return;}
     const name=$("addFriendUsername").value.trim();
     if(!isSafeUsername(name)){$("friendsMessage").textContent="Enter a safe ChessZone username (3–18 characters, no phone numbers, impersonation names or profanity).";return;}
-    const {data:profile,error}=await supabase.from("cz_profiles").select("id,username").eq("username_lower",name.toLowerCase()).maybeSingle();
+    const {data:profile,error}=await supabase.from("cz_profiles").select("id,username,elo").eq("username_lower",name.toLowerCase()).maybeSingle();
     if(error||!profile){$("friendsMessage").textContent="User not found. They need to open ChessZone first.";return;}
     if(profile.id===user.id){$("friendsMessage").textContent="You cannot add yourself.";return;}
     const low=user.id<profile.id?user.id:profile.id, high=user.id<profile.id?profile.id:user.id;
