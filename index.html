@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ChessZone — Play Chess</title>
-  <link rel="stylesheet" href="style.css?v=20261202-remove-learn-puzzles">
+  <link rel="stylesheet" href="style.css?v=20261202-resign-history-layout">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -70,7 +70,7 @@
             <div id="chessboard" class="chessboard" aria-label="Chess board"></div>
             <div id="gameResultOverlay" class="game-result-overlay" role="dialog" aria-modal="true" aria-labelledby="gameResultTitle" hidden><div class="game-result-card"><div class="game-result-mark" id="gameResultMark">½</div><p class="eyebrow" id="gameResultEyebrow">GAME OVER</p><strong id="gameResultTitle">Game over</strong><span id="gameResultText"></span><div class="game-result-actions"><button class="primary" id="resultNewGameButton">New game</button><button class="secondary" id="resultCloseButton">View board</button></div></div></div><div id="matchIntro" class="match-intro" hidden><strong id="matchIntroTitle"></strong><span>ONLINE MATCH</span></div>
             <div class="player-strip bottom-player"><div class="avatar red-avatar" id="myBoardAvatar">♔</div><div><strong id="myBoardName">Player</strong><small id="myBoardInfo">White pieces</small></div><span class="turn-pill red-pill" id="myTurn">WHITE</span></div>
-            <div class="board-actions"><button class="secondary" id="newGameBtn">New game</button><button class="secondary" id="changeModeBtn" hidden>Change game mode</button><button class="secondary" id="flipBtn">Flip board</button><button class="danger" id="resignBtn" type="button">Resign</button></div>
+            
             <p class="status-line" id="gameStatus">White to move</p>
           </div>
 
@@ -113,6 +113,7 @@
             <div class="panel-card">
               <div class="panel-heading"><div><p class="eyebrow">MOVE HISTORY</p><h3>Moves</h3></div><span class="count-badge" id="moveCount">0</span></div>
               <div id="moveHistory" class="move-history"><p class="muted small-text">Your moves will appear here.</p></div>
+              <div class="board-actions move-history-actions"><button class="secondary" id="newGameBtn">New game</button><button class="secondary" id="changeModeBtn" hidden>Change game mode</button><button class="secondary" id="flipBtn">Flip board</button><button class="resign-button" id="resignBtn" type="button" aria-label="Resign" title="Resign"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m1 1c5-4 8 3 13-1v11c-5 4-8-3-13 1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Resign</span></button></div>
               <button class="text-button" id="leaveGame" hidden>Leave online game</button>
             </div>
           </aside>
@@ -245,6 +246,6 @@
     <div class="toast-actions"><button class="secondary" id="declineInvite">Decline</button><button class="primary" id="acceptInvite">Accept</button></div>
   </div>
   <div id="globalMessage" class="global-message" role="status"></div>
-  <script src="script.js?v=20261202-resign-button"></script>
+  <script src="script.js?v=20261202-resign-history-layout"></script>
 </body>
 </html>
