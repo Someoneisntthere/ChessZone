@@ -6,6 +6,10 @@
 - `script.js` — chessboard, modes, username, puzzles, opening lessons, Supabase invitations
 - `supabase-setup.sql` — database tables, policies and RPC functions
 
+## Online play rebuild
+
+Before using the rebuilt online match system, run `supabase-online-relay-rebuild.sql` once in Supabase SQL Editor. It creates a private-per-game ordered move log and the `cz_relay_move` RPC. ChessZone then polls this log and replays each opponent move in order; online board sync no longer relies on Supabase Realtime channel subscription. Keep the existing `supabase-setup.sql` tables, policies, and invitation RPCs.
+
 ## Install on GitHub Pages
 1. Download and unzip this folder.
 2. In your GitHub `chesszone` repository, upload/replace `index.html`, `style.css`, and `script.js`.
