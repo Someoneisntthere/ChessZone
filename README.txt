@@ -3,7 +3,7 @@
 ## Files
 - `index.html` — app layout and screens
 - `style.css` — black/red responsive design
-- `script.js` — chessboard, modes, username, puzzles, opening lessons, Supabase invitations
+- `script.js` — chessboard, modes, username, shared ChessVox daily puzzle with local backup puzzles, lessons, opening trainer, Supabase invitations
 - `supabase-setup.sql` — database tables, policies and RPC functions
 
 ## Online play rebuild
@@ -25,5 +25,7 @@ The Supabase URL and publishable key already entered in `script.js` are the ones
 - Online invites are sent to a registered ChessZone username. The recipient must have opened the site at least once and created a username. The invite popup appears while their page is open.
 - The room-code join box is for joining a room you are already a participant in; normal friend challenges use the incoming invitation popup.
 - Chess legality is checked in the browser with chess.js. The current SQL move function checks player/turn ownership but does not independently validate the submitted FEN/PGN. Do not treat this as cheat-proof competitive play yet.
-- Puzzle content and lesson variations are starter examples, not a large curated puzzle database. Expand and validate the puzzle set before public launch.
+- Daily puzzle source: ChessVox free daily-puzzle API (`https://chessvox.com/daily-puzzle`), one shared UTC puzzle each day. If it is unavailable, ChessZone loads a built-in puzzle selected by UTC day.
+- The current offline practice path contains 10 bundled puzzles rated from beginner to advanced. Puzzle attempts and daily streaks are saved in the current browser on that device; they are not yet synced between devices.
+- The Learn section contains the existing 100-lesson course and interactive board tasks. Some task patterns are reused across lessons and still need a separate content pass for fully unique exercises.
 - Computer opponent is a simple starter opponent, not a strong chess engine.
