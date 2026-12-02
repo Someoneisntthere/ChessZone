@@ -338,7 +338,12 @@ function clickMain(sq) {
     host.classList.add("bot-face");
     host.style.setProperty("--bot-tone",profile.tone);
     host.setAttribute("aria-label",profile.name+" portrait");
-    host.innerHTML='<svg viewBox="0 0 64 64" role="img" aria-hidden="true"><path d="M8 64c2-15 10-22 24-22s22 7 24 22" fill="var(--bot-tone)"/><path d="M17 28c0-15 6-22 15-22s15 7 15 22v8c0 11-7 18-15 18s-15-7-15-18z" fill="#d8a17e"/><path d="M16 28C14 12 23 3 33 4c12 1 18 10 15 25l-5-9-8-5-10 7-5 9z" fill="#242124"/><path d="M23 31h5m8 0h5" stroke="#282126" stroke-width="3" stroke-linecap="round"/><path d="M27 43q5 4 10 0" fill="none" stroke="#75433d" stroke-width="2" stroke-linecap="round"/></svg>';
+    if(level==="Stockfish"||level==="Worstfish"){
+      const portrait=level==="Stockfish"?"stockfish.webp":"worstfish.webp";
+      host.innerHTML='<img src="assets/'+portrait+'" alt="" style="display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit">';
+    }else{
+      host.innerHTML='<svg viewBox="0 0 64 64" role="img" aria-hidden="true"><path d="M8 64c2-15 10-22 24-22s22 7 24 22" fill="var(--bot-tone)"/><path d="M17 28c0-15 6-22 15-22s15 7 15 22v8c0 11-7 18-15 18s-15-7-15-18z" fill="#d8a17e"/><path d="M16 28C14 12 23 3 33 4c12 1 18 10 15 25l-5-9-8-5-10 7-5 9z" fill="#242124"/><path d="M23 31h5m8 0h5" stroke="#282126" stroke-width="3" stroke-linecap="round"/><path d="M27 43q5 4 10 0" fill="none" stroke="#75433d" stroke-width="2" stroke-linecap="round"/></svg>';
+    }
   }
   $("botLevel").addEventListener("change",paintBotProfile);
   const pieceValue={p:100,n:320,b:330,r:500,q:900,k:20000};
