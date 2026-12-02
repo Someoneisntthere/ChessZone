@@ -338,7 +338,7 @@ function clickMain(sq) {
     host.classList.add("bot-face");
     host.style.setProperty("--bot-tone",profile.tone);
     host.setAttribute("aria-label",profile.name+" portrait");
-    if(level==="Stockfish"||level==="Worstfish"){
+    if(level==="Stockfish"){
       const portrait=level==="Stockfish"?"stockfish.webp":"worstfish.jpg";
       host.innerHTML='<img src="assets/'+portrait+'" alt="" style="display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit">';
     }else{
