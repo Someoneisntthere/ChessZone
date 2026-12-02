@@ -61,6 +61,11 @@
   function initSupabase(){if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){setConnection("Offline mode");return;}supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);supabase.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;await syncProfile();}else{const{data:d,error}=await supabase.auth.signInAnonymously();if(error){console.warn(error);setConnection("Offline mode");return;}user=d.user;await syncProfile();}setConnection("Connected",true);subscribeInvites();loadFriends();}).catch(e=>{console.warn(e);setConnection("Offline mode");});}
   async function syncProfile(){
     if(!supabase||!user||!username)return false;
+    const existing=await supabase.from("cz_profiles").select("elo").eq("id",user.id).maybeSingle();
+    if(!existing.error&&Number.isFinite(Number(existing.data?.elo))&&existing.data?.elo!==null){
+      playerElo=Number(existing.data.elo);localStorage.setItem("cz_elo",String(playerElo));
+      $("eloRating").textContent=playerElo;$("sideUsername").textContent=playerElo+" • "+username;$("topUsername").textContent=playerElo+" • "+username;
+    }
     const profile={id:user.id,username,username_lower:username.toLowerCase(),elo:playerElo,updated_at:new Date().toISOString()};
     const avatarData=localStorage.getItem("cz_avatar_data");
     if(avatarData)profile.avatar_data=avatarData;
