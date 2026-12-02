@@ -1243,7 +1243,31 @@ async function sendOnlineMove() {
 
   $("saveUsername").onclick=async()=>{const n=$("changeUsername").value.trim();if(!isSafeUsername(n)){$("profileMessage").textContent="Choose 3–18 letters or numbers with underscores only. Phone numbers, impersonation names and profanity are not allowed.";return;}applyUsername(n);const synced=await syncProfile();$("profileMessage").textContent=synced?"Username saved. Only your public username and profile picture are shared with other players.":"Username saved on this device; sync is not available yet.";};
   function updateStats(){$("statWins").textContent=wins;$("statXP").textContent=xp;}updateStats();
-  // Register all controls before starting the saved session, so a startup hiccup cannot disable navigation.
-  if(username){try{showApp();}catch(error){console.error("ChessZone startup error:",error);$("connectionLabel").textContent="Startup issue — refresh the page";}}
-  else{$("usernameInput").focus();}
+  // Restore a remembered local username or an existing Supabase session before showing the welcome screen.
+  async function restoreSavedLogin(){
+    if(username){showApp();return;}
+    if(!window.supabase){$("usernameInput").focus();return;}
+    try{
+      const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+      const {data,error}=await client.auth.getSession();
+      if(error)throw error;
+      if(data.session?.user){
+        const {data:profile,error:profileError}=await client.from("cz_profiles")
+          .select("username").eq("id",data.session.user.id).maybeSingle();
+        if(profileError)console.warn("Could not restore saved username:",profileError.message);
+        const saved=profile?.username||"";
+        if(isSafeUsername(saved)){
+          applyUsername(saved);
+          showApp();
+          return;
+        }
+      }
+    }catch(error){console.warn("Saved login restore:",error.message);}
+    $("usernameInput").focus();
+  }
+  // Register all controls before restoring the saved session.
+  restoreSavedLogin().catch(error=>{
+    console.error("ChessZone startup error:",error);
+    $("usernameInput").focus();
+  });
 })();
