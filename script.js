@@ -1178,6 +1178,7 @@ async function sendOnlineMove() {
       const from=puzzleSelected,expected=puzzleSolution[puzzlePly];if(!expected){puzzleSelected=null;puzzleTargets=[];renderPuzzle();return;}
       const target={from:expected.slice(0,2),to:expected.slice(2,4),promotion:expected[4]||""};
       const move=puzzleGame.move({from,to:square,promotion:target.promotion||"q"});puzzleSelected=null;puzzleTargets=[];
+      if(puzzleIsDaily)puzzleStats.attempts++;else puzzleStats.practiceAttempts++;savePuzzleStats();
       if(move&&(from+square+(move.promotion||"")===expected||(puzzleGame.game_over()&&puzzleGame.in_checkmate()))){
         puzzlePly++;if(puzzlePly<puzzleSolution.length){const reply=puzzleSolution[puzzlePly],played=puzzleGame.move({from:reply.slice(0,2),to:reply.slice(2,4),promotion:reply[4]||"q"});if(!played){puzzleGame.undo();$("puzzleFeedback").textContent="The puzzle reply could not be replayed. Please load another puzzle.";renderPuzzle();return;}puzzlePly++;}
         if(puzzlePly>=puzzleSolution.length)completePuzzle();else{$("puzzleFeedback").textContent="Correct. The opponent's best reply has been played. Continue.";renderPuzzle();}
