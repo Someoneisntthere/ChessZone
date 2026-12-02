@@ -25,7 +25,9 @@ The Supabase URL and publishable key already entered in `script.js` are the ones
 - Online invites are sent to a registered ChessZone username. The recipient must have opened the site at least once and created a username. The invite popup appears while their page is open.
 - The room-code join box is for joining a room you are already a participant in; normal friend challenges use the incoming invitation popup.
 - Chess legality is checked in the browser with chess.js. The current SQL move function checks player/turn ownership but does not independently validate the submitted FEN/PGN. Do not treat this as cheat-proof competitive play yet.
-- Daily puzzle source: ChessVox free daily-puzzle API (`https://chessvox.com/daily-puzzle`), one shared UTC puzzle each day. If it is unavailable, ChessZone loads a built-in puzzle selected by UTC day.
-- The current offline practice path contains 10 bundled puzzles rated from beginner to advanced. Puzzle attempts and daily streaks are saved in the current browser on that device; they are not yet synced between devices.
-- The Learn section contains the existing 100-lesson course and interactive board tasks. Some task patterns are reused across lessons and still need a separate content pass for fully unique exercises.
+- Daily puzzle source: Chess.com's public Published Data API (`https://api.chess.com/pub/puzzle`), which returns the same current daily puzzle to all players. ChessZone links to the source puzzle as requested by Chess.com.
+- Rated practice puzzles: the independently hosted Chess Puzzle API (`https://chess.mauriulloa.com`), a read-only service using a curated CC0 database. It does not depend on the Lichess website or live Lichess API being online. If it fails, ChessZone tries Chess.com's random public puzzle endpoint.
+- Practice difficulty bands: beginner (400–999), novice (1000–1399), intermediate (1400–1799), advanced (1800–2199), expert (2200+). Every returned puzzle position and complete solution line is validated with chess.js before display.
+- Daily and practice puzzle counts/streaks are saved in the current browser. They are not yet synced between devices.
+- The Learn area now presents 100 topic-specific reading lessons with a distinct knowledge-check question and four answer choices per lesson. The course difficulty advances through five bands. Lesson progress is saved locally.
 - Computer opponent is a simple starter opponent, not a strong chess engine.
