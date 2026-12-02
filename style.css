@@ -1699,3 +1699,20 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
 @media(max-width:480px) { .game-result-card { padding: 24px 16px 18px; } }
 
 
+
+/* Step 7: daily puzzle homepage and progress */
+.home-dashboard{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(230px,.7fr);gap:14px;margin:0 0 20px}
+.home-daily-card,.home-stats-card{background:#0b0b0b;border:1px solid #650018;border-radius:12px;padding:18px}
+.home-daily-card{background:linear-gradient(115deg,#170008,#0b0b0b 70%);display:flex;align-items:center;min-height:180px}
+.home-daily-card h3{margin:4px 0 6px;font-size:22px}
+.home-daily-card .muted{margin:4px 0}
+.daily-meta{color:#e00030;font-size:12px;font-weight:700;margin:8px 0 4px}
+.daily-status{color:#ddd;font-size:12px;margin:0 0 12px}
+.home-stat-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+.home-stat-grid>div{border-bottom:1px solid #39000d;padding-bottom:10px}
+.home-stat-grid>div:last-child{border:0;padding:0}
+.home-stat-grid strong,.home-stat-grid span{display:block}
+.home-stat-grid strong{font:700 22px 'Space Grotesk';color:#e00030}
+.home-stat-grid span{font-size:11px;color:#999;margin-top:3px}
+@media(max-width:850px){.home-dashboard{grid-template-columns:1fr}.home-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.home-stat-grid strong{font-size:18px}}
+@media(max-width:480px){.home-daily-card,.home-stats-card{padding:14px}.home-stat-grid{grid-template-columns:1fr 1fr}.home-stat-grid>div:last-child{grid-column:1/-1}}
