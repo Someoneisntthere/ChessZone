@@ -701,7 +701,22 @@ async function sendOnlineMove() {
   }finally{movePending=false;}
 }
 
-  $("leaveGame").onclick=async()=>{stopClock();resetOnlineConnection();prepareGameLobby();msg("You left the online game.");};
+  $("leaveGame").onclick=async()=>{
+    if(mode==="online"&&roomId&&user&&!resignation&&!game.game_over()){
+      if(!window.confirm("Leaving this online game counts as resigning. Your opponent will win. Leave?"))return;
+      const button=$("leaveGame");button.disabled=true;
+      try{
+        const saved=await supabase.rpc("cz_resign_game",{game_id:roomId});
+        if(saved.error)throw saved.error;
+        stopClock();resetOnlineConnection();prepareGameLobby();
+        msg("You left the online game. Your opponent has been awarded the win.");
+      }catch(error){
+        msg("Could not leave the online game: "+error.message+". Your opponent has not been awarded the win.");
+      }finally{button.disabled=false;}
+      return;
+    }
+    stopClock();resetOnlineConnection();prepareGameLobby();msg("You left the online game.");
+  };
   $("timeControl").addEventListener("change",()=>{if(mode==="online"&&roomId){msg("Time control is locked once an online match starts.");$("timeControl").value="600";return;}if(mode==="computer"||mode==="local")startClock(selectedTimeSeconds());});
   $("eloRating").textContent=playerElo;
   // Progressive 100-lesson chess course. Each lesson unlocks the next and is saved locally.
