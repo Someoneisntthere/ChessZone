@@ -149,7 +149,7 @@
       stopClock();
       if(!resultDismissed){
         let title="Draw!",detail="The game ended in a draw.",mark="½";
-        if(resignation){title=resignation.winner+" wins by resignation";detail=resignation.resigned+" resigned.";mark=resignation.winner==="White"?"1–0":"0–1";}
+        if(resignation){title=resignation.winner+" wins by resignation";detail=resignation.resigned+" resigned.";mark=resignation.online?(resignation.winnerColor==="w"?"1–0":"0–1"):(resignation.winner==="White"?"1–0":"0–1");}
         else if(clockExpired){
           const winner=game.turn()==="w"?"b":"w";
           const who=winner==="w"?(mode==="online"?(onlineColor==="w"?"You":$("opponentName").textContent):mode==="computer"?"You":"White"):(mode==="online"?(onlineColor==="b"?"You":$("opponentName").textContent):mode==="computer"?$("opponentName").textContent:"Black");
@@ -192,7 +192,7 @@
   console.log("ONLINE CHECK:", mode, onlineColor, game.turn());
   
 
-function dragMain(from,to){if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||!onlineColor||movePending||onlineColor!==game.turn()))return;const move=game.move({from,to,promotion:"q"});selected=null;legalTargets=[];if(move){boardArrows=[];if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();refreshBoard();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
+function dragMain(from,to){if(!gameStarted){msg("Press Start game to begin.");return;}if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||!onlineColor||movePending||onlineColor!==game.turn()))return;const move=game.move({from,to,promotion:"q"});selected=null;legalTargets=[];if(move){boardArrows=[];if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();refreshBoard();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
 function searchBotPosition(position, depth, alpha, beta, maximizingBlack){
   if(depth<=0||position.game_over())return evalForBlack(position);
   const moves=position.moves({verbose:true});
@@ -361,7 +361,7 @@ function clickMain(sq) {
     try{
       const response=await supabase.rpc("cz_resign_game",{game_id:roomId});
       if(response.error)throw response.error;
-      resignation={resigned:username||"You",winner:"Opponent"};
+      resignation={resigned:username||"You",winner:$("opponentName").textContent,online:true,winnerColor:onlineColor==="w"?"b":"w"};
       stopClock();refreshBoard();
       $("onlineMessage").textContent="You resigned. The game has ended.";
     }catch(error){msg("Online resignation could not be saved: "+error.message+" (apply the online resignation SQL setup).");}
@@ -620,6 +620,13 @@ async function enterOnlineGame(id, code, color) {
       if(result.error)throw result.error;
       if(syncEpoch!==onlineSyncEpoch||movePending||roomId!==id||mode!=="online")return;
       const saved=result.data;
+      if(saved?.status==="resigned_white"||saved?.status==="resigned_black"){
+        const resignedColor=saved.status==="resigned_white"?"w":"b",winnerColor=resignedColor==="w"?"b":"w";
+        const resignedName=resignedColor===onlineColor?(username||"You"):$("opponentName").textContent;
+        const winnerName=winnerColor===onlineColor?"You":$("opponentName").textContent;
+        resignation={resigned:resignedName,winner:winnerName,online:true,winnerColor};
+        stopClock();refreshBoard();$("onlineMessage").textContent="The online game ended by resignation.";return;
+      }
       if(!saved?.fen||saved.status!=="playing")return;
       if(saved.fen!==game.fen()){
         if(!game.load(saved.fen))throw new Error("Server returned an invalid chess position.");
