@@ -635,6 +635,9 @@ async function enterOnlineGame(id, code, color) {
         resignation={resigned:resignedName,winner:winnerName,online:true,winnerColor};
         stopClock();refreshBoard();$("onlineMessage").textContent="The online game ended by resignation.";return;
       }
+      if(saved?.status==="draw_agreed"){resignation={resigned:"Both players",winner:"Draw",online:true,winnerColor:null};stopClock();refreshBoard();$("onlineMessage").textContent="Draw accepted by both players.";return;}
+      const drawState=await supabase.from("cz_draw_offers").select("offered_by,white_accepted,black_accepted,status").eq("game_id",id).maybeSingle();
+      if(!drawState.error&&drawState.data?.status==="pending")$("onlineMessage").textContent=drawState.data.offered_by===user.id?"Draw offered. Waiting for opponent.":"Your opponent offered a draw. Press Offer Draw to accept.";
       if(!saved?.fen||saved.status!=="playing")return;
       if(saved.fen!==game.fen()){
         if(!game.load(saved.fen))throw new Error("Server returned an invalid chess position.");
@@ -701,6 +704,7 @@ async function sendOnlineMove() {
   }finally{movePending=false;}
 }
 
+  $("drawBtn").onclick=async()=>{if(mode!=="online"||!roomId||!user||!onlineReady||game.game_over()||resignation)return;const b=$("drawBtn");b.disabled=true;try{const result=await supabase.rpc("cz_draw_action",{game_id:roomId,action:"accept"});if(result.error)throw result.error;const d=Array.isArray(result.data)?result.data[0]:result.data;if(d?.status==="draw_agreed"){resignation={resigned:"Both players",winner:"Draw",online:true,winnerColor:null};stopClock();refreshBoard();$("onlineMessage").textContent="Draw accepted by both players.";}else $("onlineMessage").textContent="Draw request updated. Waiting for your opponent.";}catch(error){msg("Draw offer failed: "+error.message+" (run the online draw and Elo SQL setup).");}finally{b.disabled=false;}};
   $("leaveGame").onclick=async()=>{
     if(mode==="online"&&roomId&&user&&!resignation&&!game.game_over()){
       if(!window.confirm("Leaving this online game counts as resigning. Your opponent will win. Leave?"))return;
