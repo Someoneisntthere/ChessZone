@@ -635,9 +635,11 @@ async function enterOnlineGame(id, code, color) {
         resignation={resigned:resignedName,winner:winnerName,online:true,winnerColor};
         stopClock();refreshBoard();$("onlineMessage").textContent="The online game ended by resignation.";return;
       }
-      if(saved?.status==="draw_agreed"){resignation={resigned:"Both players",winner:"Draw",online:true,winnerColor:null};stopClock();refreshBoard();$("onlineMessage").textContent="Draw accepted by both players.";return;}
       const drawState=await supabase.from("cz_draw_offers").select("offered_by,white_accepted,black_accepted,status").eq("game_id",id).maybeSingle();
+      if(!drawState.error&&drawState.data?.status==="accepted"){resignation={resigned:"Both players",winner:"Draw",online:true,winnerColor:null};stopClock();refreshBoard();$("onlineMessage").textContent="Draw accepted by both players.";return;}
       if(!drawState.error&&drawState.data?.status==="pending")$("onlineMessage").textContent=drawState.data.offered_by===user.id?"Draw offered. Waiting for opponent.":"Your opponent offered a draw. Press Offer Draw to accept.";
+      const rated=await supabase.from("cz_game_results").select("white_score,white_change,black_change").eq("game_id",id).maybeSingle();
+      if(!rated.error&&rated.data&&!window.czRatedOnlineGameSeen){window.czRatedOnlineGameSeen=true;const delta=onlineColor==="w"?rated.data.white_change:rated.data.black_change;playerElo=Math.max(100,playerElo+Number(delta||0));localStorage.setItem("cz_elo",String(playerElo));$("eloRating").textContent=playerElo;$("sideUsername").textContent=playerElo+" • "+username;$("topUsername").textContent=playerElo+" • "+username;$("onlineMessage").textContent="Online game rating updated: "+(delta>=0?"+":"")+delta+" Elo.";}
       if(!saved?.fen||saved.status!=="playing")return;
       if(saved.fen!==game.fen()){
         if(!game.load(saved.fen))throw new Error("Server returned an invalid chess position.");
@@ -688,6 +690,7 @@ async function sendOnlineMove() {
     lastAppliedPly=Math.max(lastAppliedPly,ply);
     lastOnlineFen=moveFen;
     startOnlineClockIfNeeded();
+    if(game.game_over()){const whiteScore=game.in_checkmate()?(game.turn()==="b"?1:0):0.5;const finalScore=await supabase.rpc("cz_finish_online_game",{game_id:roomId,white_score:whiteScore});if(finalScore.error)throw finalScore.error;}
     $("onlineMessage").textContent="Move saved. Your opponent's board will receive it automatically.";
   }catch(error){
     console.error("ChessZone move submit:",error);
