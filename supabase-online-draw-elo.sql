@@ -81,3 +81,21 @@ grant execute on function public.cz_draw_action(uuid,text) to authenticated;
 
 -- Elo ratings are calculated by the database: expected-score formula, K=32.
 -- Rating changes are equal-and-opposite (zero-sum), and a result can only be recorded once.
+
+-- Apply online Elo for resignation and the Leave Online Game action too.
+create or replace function public.cz_resign_game(game_id uuid)
+returns jsonb language plpgsql security definer set search_path=public,extensions as $$
+declare g public.cz_games%rowtype; resigned_status text; white_score numeric;
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ select * into g from public.cz_games where id=game_id for update;
+ if not found then raise exception 'Game not found'; end if;
+ if auth.uid()=g.white_id then resigned_status:='resigned_white';white_score:=0;
+ elsif auth.uid()=g.black_id then resigned_status:='resigned_black';white_score:=1;
+ else raise exception 'You are not a player in this game'; end if;
+ if g.status<>'playing' then raise exception 'Game is already over'; end if;
+ update public.cz_games set status=resigned_status,updated_at=now() where id=game_id;
+ perform public.cz_finish_online_game(game_id,white_score);
+ return jsonb_build_object('status',resigned_status);
+end $$;
+grant execute on function public.cz_resign_game(uuid) to authenticated;
