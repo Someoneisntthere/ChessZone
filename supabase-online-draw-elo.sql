@@ -1,4 +1,5 @@
 -- ChessZone mutual draw offers and fair online Elo rating.
+alter table public.cz_profiles add column if not exists elo integer not null default 500;
 -- Run in Supabase SQL Editor after online relay/resignation setup.
 
 create table if not exists public.cz_draw_offers (
