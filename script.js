@@ -323,8 +323,8 @@ function clickMain(sq) {
 
  let gameStarted=false;
  function prepareGameLobby(){gameStarted=false;stopClock();resetOnlineConnection();mode="computer";onlineColor=null;roomId=null;game.reset();selected=null;legalTargets=[];boardArrows=[];$("gameModeCard").hidden=false;$("gameToolsPanel").hidden=true;$("changeModeBtn").hidden=true;$("resignBtn").hidden=true;$("leaveGame").hidden=true;paintBotProfile();refreshBoard();}
- function startComputerGame(hideModePanel=false,showTools=true){gameStarted=true;$("gameToolsPanel").hidden=!showTools;$("drawBtn").hidden=true;$("resignBtn").hidden=false;resetOnlineConnection();resignation=null;resultDismissed=false;computerReplyPending=false;beginnerReplyPending=false;ratedResultApplied=false;startClock(selectedTimeSeconds());$("gameModeCard").hidden=!!hideModePanel;$("changeModeBtn").hidden=!hideModePanel;boardArrows=[];mode="computer";game.reset();flipped=false;onlineColor=null;try{paintBotProfile();}catch(error){console.error("Bot portrait could not load:",error);$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";} $("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
-  function startLocalGame(hideModePanel=false){gameStarted=true;$("gameToolsPanel").hidden=false;$("drawBtn").hidden=true;$("resignBtn").hidden=false;resetOnlineConnection();resignation=null;resultDismissed=false;ratedResultApplied=true;startClock(selectedTimeSeconds());$("gameModeCard").hidden=!!hideModePanel;$("changeModeBtn").hidden=!hideModePanel;boardArrows=[];mode="local";game.reset();flipped=false;onlineColor=null;paintAvatar("opponentBoardAvatar",null,"♚");$("opponentName").textContent="Local player";$("opponentInfo").textContent="Black pieces";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
+ function startComputerGame(hideModePanel=false,showTools=true){gameStarted=true;$("gameToolsPanel").hidden=!showTools;$("resignBtn").hidden=false;resetOnlineConnection();resignation=null;resultDismissed=false;computerReplyPending=false;beginnerReplyPending=false;ratedResultApplied=false;startClock(selectedTimeSeconds());$("gameModeCard").hidden=!!hideModePanel;$("changeModeBtn").hidden=!hideModePanel;boardArrows=[];mode="computer";game.reset();flipped=false;onlineColor=null;try{paintBotProfile();}catch(error){console.error("Bot portrait could not load:",error);$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";} $("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
+  function startLocalGame(hideModePanel=false){gameStarted=true;$("gameToolsPanel").hidden=false;$("resignBtn").hidden=false;resetOnlineConnection();resignation=null;resultDismissed=false;ratedResultApplied=true;startClock(selectedTimeSeconds());$("gameModeCard").hidden=!!hideModePanel;$("changeModeBtn").hidden=!hideModePanel;boardArrows=[];mode="local";game.reset();flipped=false;onlineColor=null;paintAvatar("opponentBoardAvatar",null,"♚");$("opponentName").textContent="Local player";$("opponentInfo").textContent="Black pieces";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
   const botProfiles = {
     Beginner:{name:"Rookie",rating:100,tagline:"Learning the rules",tone:"#4b718c"},
     Easy:{name:"Scout",rating:300,tagline:"A casual challenger",tone:"#477b62"},
@@ -515,7 +515,6 @@ async function enterOnlineGame(id, code, color) {
   if(!id||!supabase||!user)return;
   gameStarted=true;
   $("gameToolsPanel").hidden=false;
-  $("drawBtn").hidden=false;window.czRatedOnlineGameSeen=false;
   $("resignBtn").hidden=false;
   onlineReady=false;resultDismissed=false;movePending=false;
   if(onlinePollTimer){clearInterval(onlinePollTimer);onlinePollTimer=null;}lastOnlineFen=null;
@@ -636,11 +635,6 @@ async function enterOnlineGame(id, code, color) {
         resignation={resigned:resignedName,winner:winnerName,online:true,winnerColor};
         stopClock();refreshBoard();$("onlineMessage").textContent="The online game ended by resignation.";return;
       }
-      const drawState=await supabase.from("cz_draw_offers").select("offered_by,white_accepted,black_accepted,status").eq("game_id",id).maybeSingle();
-      if(!drawState.error&&drawState.data?.status==="accepted"){resignation={resigned:"Both players",winner:"Draw",online:true,winnerColor:null};stopClock();refreshBoard();$("onlineMessage").textContent="Draw accepted by both players.";return;}
-      if(!drawState.error&&drawState.data?.status==="pending")$("onlineMessage").textContent=drawState.data.offered_by===user.id?"Draw offered. Waiting for opponent.":"Your opponent offered a draw. Press Offer Draw to accept.";
-      const rated=await supabase.from("cz_game_results").select("white_score,white_change,black_change").eq("game_id",id).maybeSingle();
-      if(!rated.error&&rated.data&&!window.czRatedOnlineGameSeen){window.czRatedOnlineGameSeen=true;const delta=onlineColor==="w"?rated.data.white_change:rated.data.black_change;playerElo=Math.max(100,playerElo+Number(delta||0));localStorage.setItem("cz_elo",String(playerElo));$("eloRating").textContent=playerElo;$("sideUsername").textContent=playerElo+" • "+username;$("topUsername").textContent=playerElo+" • "+username;loadFriends();$("onlineMessage").textContent="Online game rating updated: "+(delta>=0?"+":"")+delta+" Elo.";}
       if(!saved?.fen||saved.status!=="playing")return;
       if(saved.fen!==game.fen()){
         if(!game.load(saved.fen))throw new Error("Server returned an invalid chess position.");
@@ -691,7 +685,6 @@ async function sendOnlineMove() {
     lastAppliedPly=Math.max(lastAppliedPly,ply);
     lastOnlineFen=moveFen;
     startOnlineClockIfNeeded();
-    if(game.game_over()){const whiteScore=game.in_checkmate()?(game.turn()==="b"?1:0):0.5;const finalScore=await supabase.rpc("cz_finish_online_game",{game_id:roomId,white_score:whiteScore});if(finalScore.error)throw finalScore.error;}
     $("onlineMessage").textContent="Move saved. Your opponent's board will receive it automatically.";
   }catch(error){
     console.error("ChessZone move submit:",error);
@@ -708,7 +701,6 @@ async function sendOnlineMove() {
   }finally{movePending=false;}
 }
 
-  $("drawBtn").onclick=async()=>{if(mode!=="online"||!roomId||!user||!onlineReady||game.game_over()||resignation)return;const b=$("drawBtn");b.disabled=true;try{const result=await supabase.rpc("cz_draw_action",{game_id:roomId,action:"accept"});if(result.error)throw result.error;const d=Array.isArray(result.data)?result.data[0]:result.data;if(d?.status==="draw_agreed"){resignation={resigned:"Both players",winner:"Draw",online:true,winnerColor:null};stopClock();refreshBoard();$("onlineMessage").textContent="Draw accepted by both players.";}else $("onlineMessage").textContent="Draw request updated. Waiting for your opponent.";}catch(error){msg("Draw offer failed: "+error.message+" (run the online draw and Elo SQL setup).");}finally{b.disabled=false;}};
   $("leaveGame").onclick=async()=>{
     if(mode==="online"&&roomId&&user&&!resignation&&!game.game_over()){
       if(!window.confirm("Leaving this online game counts as resigning. Your opponent will win. Leave?"))return;
