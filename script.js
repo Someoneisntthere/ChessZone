@@ -373,7 +373,14 @@ function clickMain(sq) {
   function renderFriendsPage(){
     const list=$("friendsPageList");if(!list)return;list.innerHTML="";$("friendsCount").textContent=String(friendRows.length);
     if(!friendRows.length){const empty=document.createElement("p");empty.className="muted small-text";empty.textContent="No friends yet. Add someone by username below or from the Online tab.";list.append(empty);return;}
-    friendRows.forEach(friend=>{const row=document.createElement("div");row.className="friend-page-row";const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=(friend.username||"F")[0].toUpperCase();const info=document.createElement("div");info.className="friend-page-info";const name=document.createElement("strong");name.textContent=friend.elo+" • "+friend.username;const sub=document.createElement("small");sub.textContent="ChessZone player";info.append(name,sub);const rating=document.createElement("span");rating.className="friend-elo";rating.textContent=friend.elo+" ELO";row.append(avatar,info,rating);list.append(row);});
+    friendRows.forEach(friend=>{
+      const row=document.createElement("div");row.className="friend-page-row";
+      const avatar=document.createElement("div");avatar.className="avatar friend-page-avatar";
+      const fallback=(friend.username||"F")[0].toUpperCase();
+      const showFallback=()=>{avatar.classList.remove("has-photo");avatar.textContent=fallback;};
+      if(friend.avatar_data){const img=document.createElement("img");img.src=friend.avatar_data;img.alt=friend.username+" profile picture";img.onerror=showFallback;avatar.classList.add("has-photo");avatar.append(img);}else showFallback();
+      const info=document.createElement("div");info.className="friend-page-info";const name=document.createElement("strong");name.textContent=friend.elo+" • "+friend.username;const sub=document.createElement("small");sub.textContent="ChessZone player";info.append(name,sub);const rating=document.createElement("span");rating.className="friend-elo";rating.textContent=friend.elo+" ELO";row.append(avatar,info,rating);list.append(row);
+    });
   }
   function renderFriends(){
     const select=$("friendSelect"),chosen=select.value;
@@ -389,9 +396,10 @@ function clickMain(sq) {
     if(error){$("friendsMessage").textContent=/relation .* does not exist|not find the table/i.test(error.message)?"Run supabase-friends-setup.sql in Supabase first.":"Friends list unavailable: "+error.message;return;}
     const ids=(data||[]).map(row=>row.user_low===user.id?row.user_high:row.user_low);
     if(!ids.length){friendRows=[];renderFriends();renderFriendsPage();$("friendsMessage").textContent="No friends yet. Add someone by username.";return;}
-    const {data:profiles,error:profileError}=await supabase.from("cz_profiles").select("id,username").in("id",ids);
-    if(profileError){$("friendsMessage").textContent="Could not load friend names.";return;}
-    friendRows=(profiles||[]).map(p=>({id:p.id,username:p.username,elo:Number(p.elo)||500})).sort((a,b)=>a.username.localeCompare(b.username));
+    let profileQuery=await supabase.from("cz_profiles").select("id,username,avatar_data").in("id",ids);
+    if(profileQuery.error&&/avatar_data|column/i.test(profileQuery.error.message))profileQuery=await supabase.from("cz_profiles").select("id,username").in("id",ids);
+    if(profileQuery.error){$("friendsMessage").textContent="Could not load friend names: "+profileQuery.error.message;return;}
+    friendRows=(profileQuery.data||[]).map(p=>({id:p.id,username:p.username,avatar_data:p.avatar_data||null,elo:Number(p.elo)||500})).sort((a,b)=>a.username.localeCompare(b.username));
     renderFriends();renderFriendsPage();$("friendsMessage").textContent=friendRows.length+" friend"+(friendRows.length===1?"":"s")+" saved to your account.";
   }
   async function removeSelectedFriend(){
