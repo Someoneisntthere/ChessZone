@@ -389,7 +389,7 @@ function clickMain(sq) {
     if(error){$("friendsMessage").textContent=/relation .* does not exist|not find the table/i.test(error.message)?"Run supabase-friends-setup.sql in Supabase first.":"Friends list unavailable: "+error.message;return;}
     const ids=(data||[]).map(row=>row.user_low===user.id?row.user_high:row.user_low);
     if(!ids.length){friendRows=[];renderFriends();renderFriendsPage();$("friendsMessage").textContent="No friends yet. Add someone by username.";return;}
-    const {data:profiles,error:profileError}=await supabase.from("cz_profiles").select("id,username,elo").in("id",ids);
+    const {data:profiles,error:profileError}=await supabase.from("cz_profiles").select("id,username").in("id",ids);
     if(profileError){$("friendsMessage").textContent="Could not load friend names.";return;}
     friendRows=(profiles||[]).map(p=>({id:p.id,username:p.username,elo:Number(p.elo)||500})).sort((a,b)=>a.username.localeCompare(b.username));
     renderFriends();renderFriendsPage();$("friendsMessage").textContent=friendRows.length+" friend"+(friendRows.length===1?"":"s")+" saved to your account.";
@@ -411,7 +411,7 @@ function clickMain(sq) {
     if(!isSafeUsername(name)){status.textContent="Enter a valid username (3–18 letters, numbers or underscores).";field.focus();return;}
     button.disabled=true;button.textContent="ADDING…";status.textContent="Looking up "+name+"…";
     try{
-      const lookup=await supabase.from("cz_profiles").select("id,username,elo").eq("username_lower",name.toLowerCase()).maybeSingle();
+      const lookup=await supabase.from("cz_profiles").select("id,username").eq("username_lower",name.toLowerCase()).maybeSingle();
       if(lookup.error)throw new Error("Username lookup failed: "+lookup.error.message);
       const profile=lookup.data;
       if(!profile){status.textContent="User not found. They must create/open ChessZone and save a username first.";return;}
