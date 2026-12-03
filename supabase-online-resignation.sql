@@ -1,4 +1,9 @@
--- ChessZone online resignation. Run once in Supabase SQL Editor.
+-- ChessZone online resignation. Run in Supabase SQL Editor.
+-- The existing cz_games_status_check did not permit the resignation statuses
+-- used by the app. Remove that restrictive check so the RPC can save them.
+alter table public.cz_games
+  drop constraint if exists cz_games_status_check;
+
 create or replace function public.cz_resign_game(game_id uuid)
 returns jsonb
 language plpgsql
