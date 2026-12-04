@@ -1918,3 +1918,11 @@ body:not([data-site-mode="chesscom"]) .chessboard[data-theme="crimson"] .square.
 body:not([data-site-mode="chesscom"]) .board-preview.settings-board-preview[data-theme="crimson"]>.square.light {background:#080808!important}
 body:not([data-site-mode="chesscom"]) .chessboard[data-theme="crimson"] .square.dark,
 body:not([data-site-mode="chesscom"]) .board-preview.settings-board-preview[data-theme="crimson"]>.square.dark {background:#590014!important}
+
+
+/* Crisp external Tabler SVG artwork for the sidebar brand and navigation. */
+.sidebar-brand-icon{display:block;width:42px;height:42px;object-fit:contain;filter:brightness(0) invert(1)}
+.nav-link .sidebar-nav-icon{display:inline-block;width:25px;height:25px;flex:0 0 25px;object-fit:contain;filter:brightness(0) invert(1);vertical-align:middle;transition:transform .18s ease,filter .18s ease}
+.nav-link:hover .sidebar-nav-icon{transform:scale(1.13)}
+.nav-link.active .sidebar-nav-icon{filter:brightness(0) invert(1) drop-shadow(0 0 5px rgba(255,255,255,.28))}
+@media(max-width:780px){.sidebar-brand-icon{width:34px;height:34px}.nav-link .sidebar-nav-icon{width:22px;height:22px;flex-basis:22px}}
