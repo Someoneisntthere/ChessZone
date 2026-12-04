@@ -490,3 +490,41 @@ html body[data-site-mode="chesscom"] .invite-toast .toast-actions .primary{
   background:linear-gradient(135deg,#f1d65a,#c8a92f) !important;
   color:#142719 !important;border-color:#ffe77a !important;
 }
+
+
+/* Win / draw / loss result screen — match the green Chess.com palette. */
+html body[data-site-mode="chesscom"] .game-result-overlay{
+  background:rgba(2,15,8,.88) !important;
+  backdrop-filter:blur(9px) !important;
+}
+html body[data-site-mode="chesscom"] .game-result-card{
+  background:linear-gradient(150deg,#1b4a2d 0%,#102d1d 58%,#081b11 100%) !important;
+  border:2px solid #78b957 !important;
+  color:#f2f8ed !important;
+  box-shadow:0 24px 90px rgba(0,0,0,.8),0 0 34px rgba(105,190,75,.22) !important;
+}
+html body[data-site-mode="chesscom"] .game-result-mark{
+  background:linear-gradient(145deg,#2c7842,#123b25) !important;
+  border:2px solid #f0d45a !important;
+  color:#ffe77a !important;
+  box-shadow:0 0 24px rgba(242,211,79,.16) !important;
+}
+html body[data-site-mode="chesscom"] .game-result-card .eyebrow{
+  color:#f2d34f !important;
+}
+html body[data-site-mode="chesscom"] .game-result-card strong{
+  color:#f2f8ed !important;
+}
+html body[data-site-mode="chesscom"] .game-result-card > span{
+  color:#c8ddc8 !important;
+}
+html body[data-site-mode="chesscom"] .game-result-actions .primary{
+  background:linear-gradient(135deg,#f1d65a,#c5a62c) !important;
+  color:#132719 !important;
+  border:1px solid #ffe77a !important;
+}
+html body[data-site-mode="chesscom"] .game-result-actions .secondary{
+  background:#1b4b2d !important;
+  color:#eff8ed !important;
+  border:1px solid #78b957 !important;
+}
