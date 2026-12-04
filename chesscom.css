@@ -293,3 +293,99 @@ html body[data-site-mode="chesscom"] textarea:focus-visible {
   border-color: #83c66a !important;
   box-shadow: 0 0 0 3px rgba(105, 190, 75, .2) !important;
 }
+
+
+/* Chess.com Mode: eliminate inherited crimson styling on Friends, Settings and Profile. */
+html body[data-site-mode="chesscom"] #page-friends,
+html body[data-site-mode="chesscom"] #page-settings,
+html body[data-site-mode="chesscom"] #page-profile {
+  --red:#78c96b !important;
+  --red2:#286b3b !important;
+  --redglow:rgba(105,190,75,.2) !important;
+}
+html body[data-site-mode="chesscom"] #page-friends .panel-card,
+html body[data-site-mode="chesscom"] #page-profile .panel-card,
+html body[data-site-mode="chesscom"] #page-settings .panel-card,
+html body[data-site-mode="chesscom"] #page-friends .friends-page-card,
+html body[data-site-mode="chesscom"] #page-profile .profile-card,
+html body[data-site-mode="chesscom"] #page-profile .account-security {
+  background:linear-gradient(145deg,#1d3828,#11251a) !important;
+  border:1px solid #56865a !important;
+  outline-color:#83c66a !important;
+  box-shadow:0 10px 28px rgba(0,0,0,.28),0 0 0 1px rgba(111,190,91,.12) !important;
+}
+html body[data-site-mode="chesscom"] #page-friends .friends-page-list > *,
+html body[data-site-mode="chesscom"] #page-friends .friend-row,
+html body[data-site-mode="chesscom"] #page-friends .friend-item,
+html body[data-site-mode="chesscom"] #page-profile .stats-grid > div {
+  border-color:#56865a !important;
+  outline-color:#83c66a !important;
+}
+html body[data-site-mode="chesscom"] #page-friends .count-badge,
+html body[data-site-mode="chesscom"] #page-friends .tag,
+html body[data-site-mode="chesscom"] #page-friends .red-pill,
+html body[data-site-mode="chesscom"] #page-profile .tag,
+html body[data-site-mode="chesscom"] #page-profile .red-pill {
+  color:#e7f5e4 !important;
+  background:#194b2b !important;
+  border:1px solid #70b85a !important;
+  box-shadow:none !important;
+}
+html body[data-site-mode="chesscom"] #page-friends input,
+html body[data-site-mode="chesscom"] #page-friends select,
+html body[data-site-mode="chesscom"] #page-profile input,
+html body[data-site-mode="chesscom"] #page-profile select,
+html body[data-site-mode="chesscom"] #page-settings input,
+html body[data-site-mode="chesscom"] #page-settings select,
+html body[data-site-mode="chesscom"] #page-settings textarea {
+  color:#f1f5ef !important;
+  background:#172b1e !important;
+  border:1px solid #56865a !important;
+  outline-color:#83c66a !important;
+  accent-color:#70b85a !important;
+}
+html body[data-site-mode="chesscom"] #page-friends button,
+html body[data-site-mode="chesscom"] #page-profile button,
+html body[data-site-mode="chesscom"] #page-settings button:not(#siteModeSwitch) {
+  border-color:#70b85a !important;
+}
+html body[data-site-mode="chesscom"] #page-friends .primary,
+html body[data-site-mode="chesscom"] #page-profile .primary,
+html body[data-site-mode="chesscom"] #page-settings .primary {
+  background:linear-gradient(135deg,#3b9b55,#246d3a) !important;
+  color:#fff !important;
+}
+html body[data-site-mode="chesscom"] #page-profile .avatar,
+html body[data-site-mode="chesscom"] #page-profile .large-avatar,
+html body[data-site-mode="chesscom"] #page-friends .avatar {
+  background:linear-gradient(145deg,#398d4a,#1e6035) !important;
+  border:2px solid #83c66a !important;
+  outline:2px solid rgba(131,198,106,.35) !important;
+  color:#f1f5e9 !important;
+  box-shadow:0 0 0 3px rgba(105,190,75,.12) !important;
+}
+html body[data-site-mode="chesscom"] #page-profile h1 span,
+html body[data-site-mode="chesscom"] #page-profile .eyebrow,
+html body[data-site-mode="chesscom"] #page-friends .eyebrow,
+html body[data-site-mode="chesscom"] #page-settings .eyebrow,
+html body[data-site-mode="chesscom"] #page-profile .stat-row strong,
+html body[data-site-mode="chesscom"] #page-profile .stats-grid strong {
+  color:#8bd36c !important;
+}
+html body[data-site-mode="chesscom"] #page-friends *,
+html body[data-site-mode="chesscom"] #page-settings *,
+html body[data-site-mode="chesscom"] #page-profile * {
+  scrollbar-color:#56865a #14271b;
+}
+html body[data-site-mode="chesscom"] #page-friends :focus-visible,
+html body[data-site-mode="chesscom"] #page-settings :focus-visible,
+html body[data-site-mode="chesscom"] #page-profile :focus-visible {
+  outline:2px solid #83c66a !important;
+  outline-offset:3px !important;
+  border-color:#83c66a !important;
+  box-shadow:0 0 0 3px rgba(105,190,75,.2) !important;
+}
+html body[data-site-mode="chesscom"] #siteModeSwitch:focus-visible {
+  outline:3px solid #83c66a !important;
+  outline-offset:4px !important;
+}
