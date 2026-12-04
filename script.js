@@ -118,7 +118,7 @@
     localStorage.setItem("cz_site_mode",enabled?"chesscom":"chesszone");
   }
   applySiteMode(localStorage.getItem("cz_site_mode")==="chesscom");
-  window.czSetSiteMode=function(enabled){applySiteMode(!!enabled);refreshBoard();renderSettingsBoardPreview();renderLesson();if(typeof renderPuzzle==="function")renderPuzzle();};
+  window.czSetSiteMode=function(enabled){const body=document.body;body.classList.remove("mode-switching");void body.offsetWidth;body.classList.add("mode-switching");applySiteMode(!!enabled);refreshBoard();renderSettingsBoardPreview();renderLesson();if(typeof renderPuzzle==="function")renderPuzzle();window.setTimeout(()=>body.classList.remove("mode-switching"),850);};
   document.querySelectorAll(".cc-time-tile").forEach(tile=>tile.addEventListener("click",()=>{
     document.querySelectorAll(".cc-time-tile").forEach(x=>x.classList.toggle("selected",x===tile));
     const seconds=Number(tile.dataset.seconds||0);
