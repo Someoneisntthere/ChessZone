@@ -68,7 +68,21 @@
   }
   function applyUsername(name){username=name;localStorage.setItem("cz_username",name);$("sideUsername").textContent=playerElo+" • "+name;$("topUsername").textContent=playerElo+" • "+name;$("myBoardName").textContent=name;$("profileUsername").textContent=name;$("changeUsername").value=name;updateAvatarDisplay();}
   function showApp(){ $("welcome").hidden=true;$("app").hidden=false;applyUsername(username);initSupabase();prepareGameLobby();}
-  $("usernameForm").addEventListener("submit",e=>{e.preventDefault();const n=$("usernameInput").value.trim();if(!isSafeUsername(n)){msg("Choose 3–18 letters, numbers or underscores. No phone numbers, impersonation names or profanity.");return;}applyUsername(n);showApp();});
+  function enterChessZone(e){
+    if(e)e.preventDefault();
+    const input=$("usernameInput"),note=$("usernameEntryMessage");
+    const n=input.value.trim();
+    if(!isSafeUsername(n)){
+      if(note)note.textContent="Please choose a valid username: 3–18 letters, numbers or underscores. Avoid reserved words and personal information.";
+      input.setAttribute("aria-invalid","true");input.focus();return;
+    }
+    if(note)note.textContent="";
+    input.removeAttribute("aria-invalid");
+    try{applyUsername(n);showApp();}
+    catch(error){console.error("Could not enter ChessZone:",error);if(note)note.textContent="ChessZone couldn't open. Refresh the page and try again."; }
+  }
+  $("usernameForm").addEventListener("submit",enterChessZone);
+  $("enterChessZoneButton")?.addEventListener("click",enterChessZone);
   $("signInForm").addEventListener("submit",async e=>{
     e.preventDefault();
     const button=$("signInButton"),message=$("signInMessage");
