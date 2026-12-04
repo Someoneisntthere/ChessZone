@@ -1222,7 +1222,7 @@ async function sendOnlineMove() {
       const sample=[["w","r"],["w","n"],["w","b"],["w","q"],["w","k"],["w","p"],["b","p"],["b","k"],["b","q"],["b","b"],["b","n"],["b","r"],["w","p"],["b","p"],["w","p"],["b","p"]];
       sample.forEach((p,i)=>{
         const cell=document.createElement("span");cell.className="preview-square "+(((Math.floor(i/4)+i%4)%2===0)?"light":"dark");
-        const img=document.createElement("img");img.src=pieces==="chessnut"?"pieces/chessnut/"+p[0]+p[1].toUpperCase()+".svg":"pieces/"+pieces+"/"+p[1]+".svg";img.alt="";img.className=p[0]==="w"?"preview-white":"preview-black";cell.append(img);
+        const img=document.createElement("img");img.src=pieces==="chessnut"?"pieces/chessnut/"+p[0]+p[1].toUpperCase()+".svg":"pieces/"+pieces+"/"+p[1]+".svg";img.alt="";img.className=p[0]==="w"?"preview-white":"preview-black";img.onerror=()=>{const glyph=document.createElement("span");glyph.className="preview-piece-glyph "+(p[0]==="w"?"white":"black");glyph.textContent=({k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"})[p[1]]||"♟";img.replaceWith(glyph);};cell.append(img);
         preview.append(cell);
       });
     }
