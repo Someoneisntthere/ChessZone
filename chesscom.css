@@ -720,3 +720,22 @@ html body[data-site-mode="chesscom"] #page-play .cc-right-stack > #gameToolsPane
   html body[data-site-mode="chesscom"] #page-play .board-column{order:1 !important}
   html body[data-site-mode="chesscom"] #page-play #gameModeCard{order:2 !important}
 }
+
+
+/* Keep Game Information and Move History beside the board at laptop/tablet widths. */
+@media (max-width:1180px) and (min-width:781px){
+  html body[data-site-mode="chesscom"] #page-play .play-layout{
+    grid-template-columns:minmax(0,1fr) minmax(230px,32%) !important;
+    align-items:start !important;
+  }
+  html body[data-site-mode="chesscom"] #page-play .board-column{
+    grid-column:1 !important;grid-row:1 !important;min-width:0 !important;
+  }
+  html body[data-site-mode="chesscom"] #page-play #gameModeCard{
+    grid-column:1 !important;grid-row:2 !important;
+  }
+  html body[data-site-mode="chesscom"] #page-play .cc-right-stack{
+    grid-column:2 !important;grid-row:1 / span 2 !important;
+    align-self:start !important;
+  }
+}
