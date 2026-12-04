@@ -1250,25 +1250,49 @@ async function sendOnlineMove() {
   });
   renderOpeningTree();
   startTrainerLine(0);
-  // Board themes and piece previews.
+  // Live Settings preview: always read the current controls, save them, and redraw
+  // with the same renderer and piece assets used by the Play board.
   function renderSettingsBoardPreview(){
     const preview=$("boardPreview");
     if(!preview)return;
-    // Use the exact same board renderer as Play, with a fresh standard chess position.
-    // This keeps square markup, piece assets, fallbacks and theme handling identical.
+    const theme=$("boardTheme")?.value||localStorage.getItem("cz_board_theme")||"crimson";
+    const pieces=$("pieceSet")?.value||localStorage.getItem("cz_piece_set")||"chessnut";
+    localStorage.setItem("cz_board_theme",theme);
+    localStorage.setItem("cz_piece_set",pieces);
     boardHTML(preview,new Chess(),{flipped:false});
     preview.classList.add("chessboard","settings-board-preview");
+    preview.dataset.theme=theme;
+    preview.dataset.pieceSet=pieces;
+    preview.setAttribute("aria-label","Live board preview: "+theme+" board with "+pieces+" pieces");
+    preview.classList.remove("preview-updating");
+    void preview.offsetWidth;
+    preview.classList.add("preview-updating");
   }
   function applyDisplayPrefs(){
-    renderSettingsBoardPreview();
     const theme=localStorage.getItem("cz_board_theme")||"crimson";
     const pieces=getPieceSet();
     if($("boardTheme"))$("boardTheme").value=theme;
     if($("pieceSet"))$("pieceSet").value=pieces;
-    document.querySelectorAll(".chessboard").forEach(board=>{board.dataset.theme=theme;board.dataset.pieceSet=pieces;});
+    renderSettingsBoardPreview();
+    document.querySelectorAll(".chessboard").forEach(board=>{
+      board.dataset.theme=theme;
+      board.dataset.pieceSet=pieces;
+    });
   }
-  $("boardTheme").addEventListener("change",()=>{localStorage.setItem("cz_board_theme",$("boardTheme").value);applyDisplayPrefs();});
-  $("pieceSet").addEventListener("change",()=>{localStorage.setItem("cz_piece_set",$("pieceSet").value);applyDisplayPrefs();refreshBoard();renderLesson();if(typeof renderPuzzle==="function")renderPuzzle();});
+  function updateDisplayPrefs(){
+    const theme=$("boardTheme")?.value||"crimson";
+    const pieces=$("pieceSet")?.value||"chessnut";
+    localStorage.setItem("cz_board_theme",theme);
+    localStorage.setItem("cz_piece_set",pieces);
+    renderSettingsBoardPreview();
+    refreshBoard();
+    renderLesson();
+    if(typeof renderPuzzle==="function")renderPuzzle();
+  }
+  $("boardTheme")?.addEventListener("input",updateDisplayPrefs);
+  $("boardTheme")?.addEventListener("change",updateDisplayPrefs);
+  $("pieceSet")?.addEventListener("input",updateDisplayPrefs);
+  $("pieceSet")?.addEventListener("change",updateDisplayPrefs);
   applyDisplayPrefs();
 
   // ChessZone puzzle library: local levels always work; ChessVox supplies the shared daily puzzle.
