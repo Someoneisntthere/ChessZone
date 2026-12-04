@@ -19,7 +19,7 @@
       <form id="usernameForm" novalidate>
         <label for="usernameInput">Username</label>
         <input id="usernameInput" minlength="3" maxlength="18" autocomplete="nickname" placeholder="e.g. KnightMaster" aria-describedby="usernameEntryMessage">
-        <button class="primary wide" id="enterChessZoneButton" type="button">ENTER CHESSZONE</button>
+        <button class="primary wide" id="enterChessZoneButton" type="button" onclick="(function(){var input=document.getElementById('usernameInput'),name=(input.value||'').trim(),note=document.getElementById('usernameEntryMessage');if(!/^[A-Za-z0-9_]{3,18}$/.test(name)){note.textContent='Use 3–18 letters, numbers, or underscores.';input.focus();return;}try{localStorage.setItem('cz_username',name);}catch(e){}document.getElementById('welcome').hidden=true;document.getElementById('app').hidden=false;['sideUsername','topUsername','profileUsername','myBoardName'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent=name;});})()">ENTER CHESSZONE</button>
         <p class="tiny muted" id="usernameEntryMessage" role="status" aria-live="polite"></p>
       </form>
       <p class="tiny muted">Use a nickname only. Do not use your real name, email, phone number or password.</p>
