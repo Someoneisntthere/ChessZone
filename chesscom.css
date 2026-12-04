@@ -528,3 +528,58 @@ html body[data-site-mode="chesscom"] .game-result-actions .secondary{
   color:#eff8ed !important;
   border:1px solid #78b957 !important;
 }
+
+
+/* Final Chess.com Mode outline/border override: prevent legacy red theme leaks. */
+html body[data-site-mode="chesscom"] button:focus-visible,
+html body[data-site-mode="chesscom"] input:focus-visible,
+html body[data-site-mode="chesscom"] select:focus-visible,
+html body[data-site-mode="chesscom"] textarea:focus-visible,
+html body[data-site-mode="chesscom"] a:focus-visible,
+html body[data-site-mode="chesscom"] [tabindex]:focus-visible{
+  outline:2px solid #f0d65a !important;
+  outline-offset:3px !important;
+}
+html body[data-site-mode="chesscom"] .chessboard,
+html body[data-site-mode="chesscom"] .panel-card,
+html body[data-site-mode="chesscom"] .welcome-card,
+html body[data-site-mode="chesscom"] .profile-mini,
+html body[data-site-mode="chesscom"] .stats-grid div,
+html body[data-site-mode="chesscom"] .player-strip,
+html body[data-site-mode="chesscom"] input,
+html body[data-site-mode="chesscom"] select,
+html body[data-site-mode="chesscom"] textarea,
+html body[data-site-mode="chesscom"] .secondary,
+html body[data-site-mode="chesscom"] .variation,
+html body[data-site-mode="chesscom"] .feedback,
+html body[data-site-mode="chesscom"] .invite-toast,
+html body[data-site-mode="chesscom"] .global-message{
+  border-color:#39794b !important;
+}
+html body[data-site-mode="chesscom"] .nav-link.active{
+  box-shadow:inset 3px 0 #f0d65a !important;
+}
+html body[data-site-mode="chesscom"] .chessboard{
+  border-color:#39794b !important;
+  box-shadow:0 0 0 1px #244f32,0 16px 45px #000 !important;
+}
+html body[data-site-mode="chesscom"] .square.light,
+html body[data-site-mode="chesscom"] .square.dark{
+  box-shadow:inset 0 0 0 1px rgba(30,75,43,.55) !important;
+}
+html body[data-site-mode="chesscom"] .square.selected{
+  box-shadow:inset 0 0 0 4px #f0d65a !important;
+}
+html body[data-site-mode="chesscom"] .square.capture:after{
+  border-color:#f0d65a !important;
+}
+html body[data-site-mode="chesscom"] .text-button,
+html body[data-site-mode="chesscom"] .stat-row strong,
+html body[data-site-mode="chesscom"] h1 span,
+html body[data-site-mode="chesscom"] .brand span span,
+html body[data-site-mode="chesscom"] .eyebrow{
+  color:#f0d65a !important;
+}
+html body[data-site-mode="chesscom"] .feedback{
+  background:#102a1b !important;color:#eaf5e9 !important;
+}
