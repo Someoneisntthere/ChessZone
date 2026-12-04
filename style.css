@@ -1873,6 +1873,4 @@ button.mode-switch:focus-visible{outline:3px solid #f3d54b!important;outline-off
   #boardPreview.settings-board-preview .chess-piece {transition:none!important;animation:none!important}
 }
 
-/* Align the thumb with the selected label: Chess.com is left, ChessZone is right. */
-button.mode-switch .mode-switch-thumb{transform:translateX(26px)!important}
-button.mode-switch.is-on .mode-switch-thumb{transform:translateX(0)!important}
+/* ChessZone is the left/default mode; Chess.com is the right/active mode. */
