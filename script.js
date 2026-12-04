@@ -4,7 +4,7 @@
   const SUPABASE_URL = "https://lltjxmtmnhggbcjgjomt.supabase.co";
   const SUPABASE_KEY = "sb_publishable_ANnW5ZEzuPm0TQQS0fR_zQ_Nwp1wa8f";
   const $ = id => document.getElementById(id);
-  let supabase = null, user = null, username = localStorage.getItem("cz_username") || "", movePending = false;
+  let supabase = null, user = null, username = localStorage.getItem("cz_username") || "", movePending = false, invitePollTimer = null;
   let game = new Chess(), mode = "computer", selected = null, legalTargets = [], flipped = false, roomId = null, gameChannel = null, inviteChannel = null, pendingInvite = null, onlineColor = null;
   let lessonIndex = 0, lessonGame = null, currentLesson = 0, dragStart = null, suppressBoardClickUntil = 0, boardArrows = [];
   let wins = Number(localStorage.getItem("cz_wins") || 0), xp = Number(localStorage.getItem("cz_xp") || 0);
@@ -42,7 +42,7 @@
     if(gameChannel&&supabase)supabase.removeChannel(gameChannel);
     gameChannel=null;roomId=null;onlineColor=null;movePending=false;
   }
-  function initSupabase(){if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){setConnection("Offline mode");return;}supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);supabase.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;await syncProfile();}else{const{data:d,error}=await supabase.auth.signInAnonymously();if(error){console.warn(error);setConnection("Offline mode");return;}user=d.user;await syncProfile();}setConnection("Connected",true);subscribeInvites();loadFriends();}).catch(e=>{console.warn(e);setConnection("Offline mode");});}
+  function initSupabase(){if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){setConnection("Offline mode");return;}supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);supabase.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;await syncProfile();}else{const{data:d,error}=await supabase.auth.signInAnonymously();if(error){console.warn(error);setConnection("Offline mode");return;}user=d.user;await syncProfile();}setConnection("Connected",true);loadFriends();try{subscribeInvites();}catch(inviteError){console.warn("Invitation listener setup:",inviteError);}}).catch(e=>{console.warn(e);setConnection("Offline mode");});}
   async function syncProfile(){
     if(!supabase||!user||!username)return false;
     const existing=await supabase.from("cz_profiles").select("elo").eq("id",user.id).maybeSingle();
@@ -529,7 +529,7 @@ function clickMain(sq) {
       }catch(error){console.warn("Invitation backup check:",error.message);}
     },1500);
   }
-  async function sendInvite(){if(!supabase||!user){msg("Online invitations need a Supabase connection.");return;}const target=$("inviteUsername").value.trim();if(!isSafeUsername(target)){msg("Enter a valid ChessZone username, not an email address or phone number.");return;}const{data:friend,error:findErr}=await supabase.from("cz_profiles").select("id,username").eq("username_lower",target.toLowerCase()).maybeSingle();if(findErr||!friend){msg("We couldn't find that username. They need to open ChessZone first.");return;}if(friend.id===user.id){msg("You can't challenge yourself.");return;}const choice=$("inviteColor").value;const color=choice==="random"?(Math.random()<.5?"w":"b"):choice;const{error}=await supabase.from("cz_invites").insert({from_id:user.id,to_id:friend.id,from_color:color,to_color:color==="w"?"b":"w",status:"pending"});if(error){msg("Invite could not be sent: "+error.message);return;}msg("Challenge sent to "+friend.username+"!");}
+  async function sendInvite(){const button=$("sendInvite"),status=$("onlineMessage");if(!supabase||!user){status.textContent="ChessZone is not connected yet. Wait for Connected, then try again.";return;}const target=$("inviteUsername").value.trim();if(!isSafeUsername(target)){status.textContent="Enter a valid ChessZone username (3–18 letters, numbers or underscores).";$("inviteUsername").focus();return;}button.disabled=true;button.textContent="SENDING…";status.textContent="Finding "+target+"…";try{const{data:friend,error:findErr}=await supabase.from("cz_profiles").select("id,username").eq("username_lower",target.toLowerCase()).maybeSingle();if(findErr)throw new Error("Username lookup failed: "+findErr.message);if(!friend)throw new Error("Player not found. They must open ChessZone and create a username first.");if(friend.id===user.id)throw new Error("You cannot challenge yourself.");const choice=$("inviteColor").value;const color=choice==="random"?(Math.random()<.5?"w":"b"):choice;const{error}=await supabase.from("cz_invites").insert({from_id:user.id,to_id:friend.id,from_color:color,to_color:color==="w"?"b":"w",status:"pending"});if(error)throw new Error("Invite could not be sent: "+error.message);status.textContent="Challenge sent to "+friend.username+". Waiting for them to respond…";}catch(error){console.error("Send friend invite:",error);status.textContent=error.message||"Invite failed. Check your connection and Supabase invite setup.";}finally{button.disabled=false;button.textContent="Send challenge";}}
   $("sendInvite").onclick=sendInvite;
   async function declineInvite(){if(!pendingInvite)return;await supabase.from("cz_invites").update({status:"declined"}).eq("id",pendingInvite.id);$("inviteToast").hidden=true;pendingInvite=null;}
   async function acceptInvite(){
