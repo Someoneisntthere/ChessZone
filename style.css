@@ -1763,3 +1763,11 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
 .friend-page-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;}
 
 /* Chess.com-specific presentation lives in chesscom.css. */
+
+/* Settings preview is deliberately independent of piece image paths and selected board theme. */
+.board-preview .preview-square{display:grid!important;place-items:center!important;min-width:0;min-height:0}
+.board-preview .preview-square.light{background:#eeeed2!important}
+.board-preview .preview-square.dark{background:#769656!important}
+.board-preview .preview-piece-glyph{display:block;font-family:"DejaVu Sans","Segoe UI Symbol","Arial Unicode MS",serif;font-size:clamp(20px,5vw,39px);line-height:1}
+.board-preview .preview-piece-glyph.white{color:#fff;text-shadow:-1px -1px 1px #333,1px -1px 1px #333,-1px 1px 1px #333,1px 1px 1px #333}
+.board-preview .preview-piece-glyph.black{color:#202020;text-shadow:0 1px 2px #fff}
