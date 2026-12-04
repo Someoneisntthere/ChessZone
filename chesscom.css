@@ -276,3 +276,20 @@ html body[data-site-mode="chesscom"] .turn-pill {
   background: #194b2b !important;
   border-color: #70b85a !important;
 }
+
+
+/* Chess.com Mode: focused form controls use green, never the global crimson outline. */
+html body[data-site-mode="chesscom"] button:focus,
+html body[data-site-mode="chesscom"] button:focus-visible,
+html body[data-site-mode="chesscom"] input:focus,
+html body[data-site-mode="chesscom"] input:focus-visible,
+html body[data-site-mode="chesscom"] select:focus,
+html body[data-site-mode="chesscom"] select:focus-visible,
+html body[data-site-mode="chesscom"] textarea:focus,
+html body[data-site-mode="chesscom"] textarea:focus-visible {
+  outline: 2px solid #83c66a !important;
+  outline-color: #83c66a !important;
+  outline-offset: 2px !important;
+  border-color: #83c66a !important;
+  box-shadow: 0 0 0 3px rgba(105, 190, 75, .2) !important;
+}
