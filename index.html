@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ChessZone — Play Chess</title>
-  <link rel="stylesheet" href="style.css?v=displayfix20261204">
-  <link id="chesscomStylesheet" rel="stylesheet" href="chesscom.css?v=displayfix20261204" disabled>
+  <link rel="stylesheet" href="style.css?v=livepreview20261204">
+  <link id="chesscomStylesheet" rel="stylesheet" href="chesscom.css?v=livepreview20261204" disabled>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -212,7 +212,7 @@
           <h3>Choose your mode</h3>
           <div class="appearance-mode-switch-row">
             <label for="siteModeSwitch" class="appearance-mode-label">Chess.com Mode <span>(OW)</span></label>
-            <button type="button" id="siteModeSwitch" class="mode-switch" role="switch" aria-checked="false" aria-label="Switch between Chess.com Mode and ChessZone Mode" ><span class="mode-switch-thumb" style="display:block!important;position:absolute!important;left:4px!important;top:4px!important;width:26px!important;height:26px!important;border-radius:50%!important;background:#fff!important;box-shadow:0 1px 5px #0008!important;transform:translateX(0)!important;transition:transform .18s ease!important;"></span></button>
+            <button type="button" id="siteModeSwitch" class="mode-switch" role="switch" aria-checked="false" aria-label="Switch between Chess.com Mode and ChessZone Mode" ><span class="mode-switch-thumb" aria-hidden="true"></span></button>
             <label for="siteModeSwitch" class="appearance-mode-label">ChessZone Mode</label>
           </div>
           <p class="tiny muted">This changes the look of ChessZone on this device. Your account, games and board preferences stay the same.</p>
@@ -273,6 +273,6 @@
     <div class="toast-actions"><button class="secondary" id="declineInvite">Decline</button><button class="primary" id="acceptInvite">Accept</button></div>
   </div>
   <div id="globalMessage" class="global-message" role="status"></div>
-  <script src="script.js?v=displayfix20261204"></script>
+  <script src="script.js?v=livepreview20261204"></script>
 </body>
 </html>
