@@ -142,7 +142,7 @@
     localStorage.setItem("cz_site_mode",enabled?"chesscom":"chesszone");
   }
   applySiteMode(localStorage.getItem("cz_site_mode")==="chesscom");
-  $("siteModeSwitch")?.addEventListener("click",()=>applySiteMode(document.body.dataset.siteMode!=="chesscom"));
+  $("siteModeSwitch")?.addEventListener("click",()=>{applySiteMode(document.body.dataset.siteMode!=="chesscom");refreshBoard();renderSettingsBoardPreview();renderLesson();if(typeof renderPuzzle==="function")renderPuzzle();});
   document.querySelectorAll(".cc-time-tile").forEach(tile=>tile.addEventListener("click",()=>{
     document.querySelectorAll(".cc-time-tile").forEach(x=>x.classList.toggle("selected",x===tile));
     const seconds=Number(tile.dataset.seconds||0);
@@ -168,14 +168,20 @@
   div.classList.add(piece.color === "w" ? "white-piece" : "black-piece");
   const img = document.createElement("img");
   img.className = "chess-piece";
-  const chessComPieces=document.body.dataset.siteMode==="chesscom";
+  const chessComPieces=document.body.dataset.siteMode==="chesscom"&&pieceSet==="chessnut";
   img.src = chessComPieces
     ? "https://images.chesscomfiles.com/chess-themes/pieces/neo/150/" + piece.color + piece.type + ".png"
     : pieceSet === "chessnut" ? "pieces/chessnut/" + piece.color + piece.type.toUpperCase() + ".svg" : "pieces/" + pieceSet + "/" + piece.type + ".svg";
-  if(chessComPieces){img.onerror=()=>{img.onerror=null;img.src="https://www.chess.com/chess-themes/pieces/neo/150/"+piece.color+piece.type+".png";};}
   img.alt = (piece.color === "w" ? "White " : "Black ") + piece.type;
   img.draggable = false;
-  img.onerror = () => { img.onerror = null; const glyphs={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}; const fallback=document.createElement("span"); fallback.className="chess-piece-glyph"; fallback.textContent=glyphs[piece.type]||"?"; div.replaceChild(fallback,img); };
+  let chessComFallbackTried=false;
+  img.onerror = () => {
+    if(chessComPieces&&!chessComFallbackTried){chessComFallbackTried=true;img.src="https://www.chess.com/chess-themes/pieces/neo/150/"+piece.color+piece.type+".png";return;}
+    img.onerror=null;
+    const glyphs={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+    const fallback=document.createElement("span");fallback.className="chess-piece-glyph";fallback.textContent=glyphs[piece.type]||"?";
+    if(img.parentNode===div)div.replaceChild(fallback,img);
+  };
   div.append(img);
 }if(opts.selected===sq)div.classList.add("selected");if(opts.targets?.includes(sq))div.classList.add(piece?"capture":"legal");if(fi===0){const rankLabel=document.createElement("span");rankLabel.className="coord";rankLabel.textContent=ranks[ri];div.append(rankLabel);}if(ri===7){const fileLabel=document.createElement("span");fileLabel.className="coord-file";fileLabel.textContent=files[fi];div.append(fileLabel);}div.onclick = function(e) {
   e.preventDefault();
