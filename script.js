@@ -167,6 +167,7 @@
   if(chessComPieces){img.onerror=()=>{img.onerror=null;img.src="https://www.chess.com/chess-themes/pieces/neo/150/"+piece.color+piece.type+".png";};}
   img.alt = (piece.color === "w" ? "White " : "Black ") + piece.type;
   img.draggable = false;
+  img.onerror = () => { img.onerror = null; const glyphs={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}; const fallback=document.createElement("span"); fallback.className="chess-piece-glyph"; fallback.textContent=glyphs[piece.type]||"?"; div.replaceChild(fallback,img); };
   div.append(img);
 }if(opts.selected===sq)div.classList.add("selected");if(opts.targets?.includes(sq))div.classList.add(piece?"capture":"legal");if(fi===0){const rankLabel=document.createElement("span");rankLabel.className="coord";rankLabel.textContent=ranks[ri];div.append(rankLabel);}if(ri===7){const fileLabel=document.createElement("span");fileLabel.className="coord-file";fileLabel.textContent=files[fi];div.append(fileLabel);}div.onclick = function(e) {
   e.preventDefault();
