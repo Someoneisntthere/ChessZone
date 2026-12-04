@@ -397,3 +397,96 @@ body[data-site-mode="chesscom"] .nav-link{display:inline-flex;align-items:center
 body[data-site-mode="chesscom"] .nav-link .sidebar-nav-icon{width:28px;height:28px;flex-basis:28px;filter:brightness(0) invert(1)}
 body[data-site-mode="chesscom"] .nav-link.active .sidebar-nav-icon{filter:brightness(0) invert(1) drop-shadow(0 0 7px rgba(150,225,120,.5))}
 @media(max-width:780px){body[data-site-mode="chesscom"] .sidebar-brand-icon{width:38px;height:38px}body[data-site-mode="chesscom"] .nav-link .sidebar-nav-icon{width:23px;height:23px;flex-basis:23px}}
+
+
+/* Final Chess.com Mode palette: forest green, deep green and warm yellow. */
+html body[data-site-mode="chesscom"]{
+  --bg:#071b12 !important;
+  --panel:#102b1c !important;
+  --panel2:#183b26 !important;
+  --line:#386847 !important;
+  --text:#f0f7ed !important;
+  --muted:#b7cbb9 !important;
+  --red:#79c85b !important;
+  --red2:#286b3d !important;
+  --redglow:rgba(117,205,83,.24) !important;
+  --gold:#f2d34f !important;
+  --gold-light:#ffe77a !important;
+  background:radial-gradient(ellipse at 50% -15%,#245d36 0,#0b2618 48%,#06140d 100%) !important;
+  color:#f0f7ed !important;
+}
+html body[data-site-mode="chesscom"] .panel-card,
+html body[data-site-mode="chesscom"] .panel,
+html body[data-site-mode="chesscom"] .home-dashboard > *,
+html body[data-site-mode="chesscom"] .section-intro,
+html body[data-site-mode="chesscom"] .study-library,
+html body[data-site-mode="chesscom"] .study-trainer,
+html body[data-site-mode="chesscom"] .puzzle-path-card,
+html body[data-site-mode="chesscom"] .puzzle-play-card,
+html body[data-site-mode="chesscom"] .lesson-path-card,
+html body[data-site-mode="chesscom"] .lesson-content-card{
+  color:#f0f7ed !important;
+}
+html body[data-site-mode="chesscom"] .sidebar{
+  background:linear-gradient(100deg,#092719,#16472b 58%,#0b2b1b) !important;
+  border-bottom:1px solid #4d8c50 !important;
+}
+html body[data-site-mode="chesscom"] .nav-link.active,
+html body[data-site-mode="chesscom"] .mode-tab.selected,
+html body[data-site-mode="chesscom"] .primary,
+html body[data-site-mode="chesscom"] button.primary{
+  background:linear-gradient(135deg,#3b9850,#1d6036) !important;
+  border-color:#83c95d !important;
+  color:#fff !important;
+}
+html body[data-site-mode="chesscom"] .primary:hover,
+html body[data-site-mode="chesscom"] button.primary:hover{
+  background:linear-gradient(135deg,#4cac5d,#287541) !important;
+  border-color:#f0d45a !important;
+}
+html body[data-site-mode="chesscom"] button,
+html body[data-site-mode="chesscom"] input,
+html body[data-site-mode="chesscom"] select,
+html body[data-site-mode="chesscom"] textarea{
+  accent-color:#8bd263;
+}
+html body[data-site-mode="chesscom"] button.secondary,
+html body[data-site-mode="chesscom"] .secondary,
+html body[data-site-mode="chesscom"] .mode-tab{
+  background:#173b27 !important;
+  border-color:#4b8153 !important;
+  color:#eaf5e9 !important;
+}
+html body[data-site-mode="chesscom"] .eyebrow,
+html body[data-site-mode="chesscom"] .brand-mark,
+html body[data-site-mode="chesscom"] .turn-pill,
+html body[data-site-mode="chesscom"] .count-badge,
+html body[data-site-mode="chesscom"] .tag,
+html body[data-site-mode="chesscom"] .cc-time-icon{
+  color:#f1d65a !important;
+}
+html body[data-site-mode="chesscom"] .chessboard .square.light{background:#dce9c9 !important}
+html body[data-site-mode="chesscom"] .chessboard .square.dark{background:#39734b !important}
+html body[data-site-mode="chesscom"] .chessboard .square.selected{box-shadow:inset 0 0 0 5px #f4d34e !important}
+html body[data-site-mode="chesscom"] .chessboard .square.legal:after{background:#2c9b4e !important}
+html body[data-site-mode="chesscom"] .invite-toast{
+  background:linear-gradient(145deg,#173e28,#0b2417) !important;
+  color:#f0f7ed !important;
+  border:1px solid #72b95b !important;
+  box-shadow:0 18px 55px rgba(0,0,0,.58),0 0 0 2px rgba(242,211,79,.14) !important;
+}
+html body[data-site-mode="chesscom"] .invite-toast .toast-top{color:#f2d34f !important}
+html body[data-site-mode="chesscom"] .invite-toast .toast-body p,
+html body[data-site-mode="chesscom"] .invite-toast .toast-body small{color:#c3d8c5 !important}
+html body[data-site-mode="chesscom"] .invite-toast .avatar{
+  background:#1b6036 !important;
+  border:2px solid #f2d34f !important;
+  overflow:hidden;
+}
+html body[data-site-mode="chesscom"] .invite-toast .avatar img{
+  display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;
+}
+html body[data-site-mode="chesscom"] .invite-toast .toast-actions .primary{
+  background:linear-gradient(135deg,#f1d65a,#c8a92f) !important;
+  color:#142719 !important;border-color:#ffe77a !important;
+}
