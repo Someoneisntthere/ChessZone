@@ -238,60 +238,7 @@
           <div class="panel-card settings-preview">
             <p class="eyebrow">LIVE PREVIEW</p><h3>Board preview</h3>
             <div id="boardPreview" class="board-preview" aria-label="Board theme preview"></div>
-            <script>
-            (function(){
-              var el=document.getElementById("boardPreview");
-              if(!el)return;
-              var glyph={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
-              var palettes={crimson:["#090909","#650018"],emerald:["#173b2d","#075b3a"],ocean:["#102a40","#07517a"],purple:["#261333","#55206d"]};
-              function draw(){
-                var theme=document.getElementById("boardTheme")?.value||localStorage.getItem("cz_board_theme")||"crimson";
-                var set=document.getElementById("pieceSet")?.value||localStorage.getItem("cz_piece_set")||"chessnut";
-                var colors=palettes[theme]||palettes.crimson;
-                var back=["r","n","b","q","k","b","n","r"];
-                el.replaceChildren();
-                el.style.setProperty("display","grid","important");
-                el.style.setProperty("grid-template-columns","repeat(8,minmax(0,1fr))","important");
-                el.style.setProperty("grid-template-rows","repeat(8,minmax(0,1fr))","important");
-                el.style.setProperty("aspect-ratio","1 / 1","important");
-                for(var i=0;i<64;i++){
-                  var row=Math.floor(i/8),file=i%8,light=(row+file)%2===0;
-                  var cell=document.createElement("span");
-                  cell.className="preview-square "+(light?"light":"dark");
-                  cell.style.setProperty("display","grid","important");
-                  cell.style.setProperty("place-items","center","important");
-                  cell.style.setProperty("background",light?colors[0]:colors[1],"important");
-                  var color=null,type=null;
-                  if(row===0){color="b";type=back[file];}
-                  else if(row===1){color="b";type="p";}
-                  else if(row===6){color="w";type="p";}
-                  else if(row===7){color="w";type=back[file];}
-                  if(type){
-                    var piece=document.createElement("img");
-                    piece.alt=(color==="w"?"White ":"Black ")+type;
-                    piece.draggable=false;
-                    piece.style.setProperty("width","88%","important");
-                    piece.style.setProperty("height","88%","important");
-                    piece.style.setProperty("object-fit","contain","important");
-                    piece.style.setProperty("display","block","important");
-                    piece.src=set==="chessnut"?"pieces/chessnut/"+color+type.toUpperCase()+".svg":"pieces/"+set+"/"+type+".svg";
-                    piece.onerror=function(){
-                      piece.onerror=null;
-                      var fallback=document.createElement("span");
-                      fallback.className="preview-piece-glyph "+(color==="w"?"white":"black");
-                      fallback.textContent=glyph[type];
-                      piece.replaceWith(fallback);
-                    };
-                    cell.appendChild(piece);
-                  }
-                  el.appendChild(cell);
-                }
-              }
-              draw();
-              document.getElementById("boardTheme")?.addEventListener("change",draw);
-              document.getElementById("pieceSet")?.addEventListener("change",draw);
-            })();
-            </script>
+            
             <p class="muted small-text">The preview updates as soon as you change a setting.</p>
           </div>
         </div>
