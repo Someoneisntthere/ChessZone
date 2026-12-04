@@ -212,3 +212,38 @@ body[data-site-mode="chesscom"] .welcome-card input:focus {
 body[data-site-mode="chesscom"] .welcome-card .eyebrow {
   color: #9bd17e !important;
 }
+
+
+/* Final high-specificity Chess.com green override.
+   style.css contains global crimson square/check annotations; these rules win in this mode. */
+html body[data-site-mode="chesscom"] .chessboard .square.selected,
+html body[data-site-mode="chesscom"] .chessboard .square.selected:hover {
+  background-color: #d7ed75 !important;
+  background-image: linear-gradient(rgba(139, 195, 74, .38), rgba(139, 195, 74, .38)) !important;
+  box-shadow: inset 0 0 0 4px #72bd55 !important;
+}
+html body[data-site-mode="chesscom"] .chessboard .square.last-move {
+  background-color: #b7d66a !important;
+  background-image: linear-gradient(rgba(103, 166, 65, .48), rgba(103, 166, 65, .48)) !important;
+  box-shadow: inset 0 0 0 4px #78bd50 !important;
+}
+html body[data-site-mode="chesscom"] .chessboard .square.legal::after {
+  background: rgba(54, 132, 58, .72) !important;
+}
+html body[data-site-mode="chesscom"] .chessboard .square.capture::after {
+  border-color: #79c65a !important;
+  box-shadow: inset 0 0 0 3px rgba(91, 166, 65, .65) !important;
+}
+html body[data-site-mode="chesscom"] .chessboard .square.in-check,
+html body[data-site-mode="chesscom"] .chessboard .square.check {
+  background-color: #9acb62 !important;
+  background-image: radial-gradient(circle, rgba(151, 211, 91, .86) 0%, rgba(91, 164, 65, .68) 58%, rgba(35, 91, 43, .28) 100%) !important;
+  box-shadow: inset 0 0 0 4px #80c85b, 0 0 14px rgba(103, 190, 75, .55) !important;
+}
+html body[data-site-mode="chesscom"] .chessboard .square.hint,
+html body[data-site-mode="chesscom"] .chessboard .square.move-highlight,
+html body[data-site-mode="chesscom"] .chessboard .square.highlight {
+  background-color: #b7d66a !important;
+  background-image: linear-gradient(rgba(103, 166, 65, .42), rgba(103, 166, 65, .42)) !important;
+  box-shadow: inset 0 0 0 3px rgba(104, 170, 67, .9) !important;
+}
