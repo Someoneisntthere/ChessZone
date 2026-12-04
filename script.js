@@ -1231,31 +1231,39 @@ async function sendOnlineMove() {
   renderOpeningTree();
   startTrainerLine(0);
   // Board themes and piece previews.
+  function renderSettingsBoardPreview(){
+    const preview=$("boardPreview");if(!preview)return;
+    preview.innerHTML="";preview.style.setProperty("display","grid","important");
+    preview.style.setProperty("grid-template-columns","repeat(8,minmax(0,1fr))","important");
+    preview.style.setProperty("grid-template-rows","repeat(8,minmax(0,1fr))","important");
+    preview.style.setProperty("background","#769656","important");
+    const rank=["r","n","b","q","k","b","n","r"],glyphs={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+    for(let i=0;i<64;i++){
+      const row=Math.floor(i/8),file=i%8,cell=document.createElement("span");
+      const light=(row+file)%2===0;
+      cell.className="preview-square "+(light?"light":"dark");
+      cell.style.setProperty("display","grid","important");cell.style.setProperty("place-items","center","important");
+      cell.style.setProperty("background-color",light?"#eeeed2":"#769656","important");
+      cell.style.setProperty("min-width","0","important");cell.style.setProperty("min-height","0","important");
+      let piece=null;if(row===0)piece=["b",rank[file]];else if(row===1)piece=["b","p"];else if(row===6)piece=["w","p"];else if(row===7)piece=["w",rank[file]];
+      if(piece){
+        const el=document.createElement("span");el.textContent=glyphs[piece[1]];el.style.setProperty("display","block","important");
+        el.style.setProperty("font-family","'DejaVu Sans','Segoe UI Symbol','Arial Unicode MS',serif","important");
+        el.style.setProperty("font-size","clamp(20px,5vw,39px)","important");el.style.setProperty("line-height","1","important");
+        el.style.setProperty("color",piece[0]==="w"?"#fff":"#202020","important");
+        el.style.setProperty("text-shadow",piece[0]==="w"?"-1px -1px 1px #333,1px -1px 1px #333,-1px 1px 1px #333,1px 1px 1px #333":"0 1px 2px #fff","important");
+        cell.append(el);
+      }
+      preview.append(cell);
+    }
+  }
   function applyDisplayPrefs(){
     const theme=localStorage.getItem("cz_board_theme")||"crimson";
     const pieces=getPieceSet();
     if($("boardTheme"))$("boardTheme").value=theme;
     if($("pieceSet"))$("pieceSet").value=pieces;
     document.querySelectorAll(".chessboard").forEach(board=>{board.dataset.theme=theme;board.dataset.pieceSet=pieces;});
-    const preview=$("boardPreview");
-    if(preview){
-      preview.dataset.theme=theme;preview.dataset.pieceSet=pieces;preview.innerHTML="";
-      const sample=Array(64).fill(null),backRank=["r","n","b","q","k","b","n","r"];for(let f=0;f<8;f++){sample[f]=["b",backRank[f]];sample[8+f]=["b","p"];sample[48+f]=["w","p"];sample[56+f]=["w",backRank[f]];}
-      sample.forEach((p,i)=>{
-        const cell=document.createElement("span");
-        const light=((Math.floor(i/8)+i%8)%2===0);
-        cell.className="preview-square "+(light?"light":"dark");
-        cell.style.backgroundColor=light?"#eeeed2":"#769656";
-        if(p){
-          const glyph=document.createElement("span");
-          glyph.className="preview-piece-glyph "+(p[0]==="w"?"white":"black");
-          glyph.textContent=({k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"})[p[1]]||"♟";
-          glyph.setAttribute("aria-hidden","true");
-          cell.append(glyph);
-        }
-        preview.append(cell);
-      });
-    }
+    renderSettingsBoardPreview();
   }
   $("boardTheme").addEventListener("change",()=>{localStorage.setItem("cz_board_theme",$("boardTheme").value);applyDisplayPrefs();});
   $("pieceSet").addEventListener("change",()=>{localStorage.setItem("cz_piece_set",$("pieceSet").value);applyDisplayPrefs();refreshBoard();renderLesson();if(typeof renderPuzzle==="function")renderPuzzle();});
