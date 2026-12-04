@@ -131,7 +131,7 @@
     }finally{button.disabled=false;button.textContent="SIGN IN";}
   });
 
-  function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",puzzles:"Puzzle journey",friends:"Friends",settings:"Settings",profile:"Your profile"})[page];}
+  function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",puzzles:"Puzzle journey",friends:"Friends",settings:"Settings",profile:"Your profile"})[page];if(page==="settings"&&typeof renderSettingsBoardPreview==="function")renderSettingsBoardPreview();}
   document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
   function applySiteMode(chessComMode){
     const enabled=!!chessComMode;
@@ -142,7 +142,7 @@
     localStorage.setItem("cz_site_mode",enabled?"chesscom":"chesszone");
   }
   applySiteMode(localStorage.getItem("cz_site_mode")==="chesscom");
-  $("siteModeSwitch")?.addEventListener("click",()=>{applySiteMode(document.body.dataset.siteMode!=="chesscom");refreshBoard();renderSettingsBoardPreview();renderLesson();if(typeof renderPuzzle==="function")renderPuzzle();});
+  window.czSetSiteMode=function(enabled){applySiteMode(!!enabled);refreshBoard();renderSettingsBoardPreview();renderLesson();if(typeof renderPuzzle==="function")renderPuzzle();};
   document.querySelectorAll(".cc-time-tile").forEach(tile=>tile.addEventListener("click",()=>{
     document.querySelectorAll(".cc-time-tile").forEach(x=>x.classList.toggle("selected",x===tile));
     const seconds=Number(tile.dataset.seconds||0);
@@ -1289,9 +1289,8 @@ async function sendOnlineMove() {
     renderLesson();
     if(typeof renderPuzzle==="function")renderPuzzle();
   }
-  $("boardTheme")?.addEventListener("input",updateDisplayPrefs);
+  window.czUpdateDisplayPrefs=updateDisplayPrefs;
   $("boardTheme")?.addEventListener("change",updateDisplayPrefs);
-  $("pieceSet")?.addEventListener("input",updateDisplayPrefs);
   $("pieceSet")?.addEventListener("change",updateDisplayPrefs);
   applyDisplayPrefs();
 
