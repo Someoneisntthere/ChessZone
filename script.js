@@ -1386,28 +1386,45 @@ async function sendOnlineMove() {
   if($("dailyPuzzleButton"))$("dailyPuzzleButton").onclick=loadDailyPuzzle;
   renderPuzzlePath();renderDailyPanel();loadPuzzle(0);
 
-  // Resize uploaded pictures before syncing them to the player's online profile.
-  $("profilePhotoInput").addEventListener("change",event=>{
-    const file=event.target.files&&event.target.files[0];if(!file)return;
-    if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type)||file.size>1024*1024){$("photoMessage").textContent="Choose a PNG, JPG, WEBP or GIF image under 1 MB.";event.target.value="";return;}
-    const reader=new FileReader();
-    reader.onload=()=>{
-      const image=new Image();
-      image.onload=()=>{
-        const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
-        const scale=Math.min(1,256/Math.max(image.width,image.height));
-        canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
-        ctx.drawImage(image,0,0,canvas.width,canvas.height);
-        const data=canvas.toDataURL("image/jpeg",0.78);
-        localStorage.setItem("cz_avatar_data",data);updateAvatarDisplay();
-        $("photoMessage").textContent="Picture saved. Syncing it to your online profile…";
-        syncProfile().then(synced=>$("photoMessage").textContent=synced?"Picture saved and synced to your online profile.":"Picture saved on this device. Run the avatar setup SQL in Supabase to share it online.");
-      };
-      image.onerror=()=>$("photoMessage").textContent="That image could not be opened.";
-      image.src=String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
+  // Friendly profile photo picker with drag-and-drop, preview and automatic resizing.
+  const profilePhotoInput=$("profilePhotoInput"),profilePhotoDrop=$("profilePhotoDrop");
+  async function handleProfilePhoto(file){
+    if(!file)return;
+    const message=$("photoMessage"),choose=$("chooseProfilePhoto");
+    if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>5*1024*1024){
+      message.textContent="Please choose a JPG, PNG or WEBP image smaller than 5 MB.";
+      profilePhotoInput.value="";return;
+    }
+    choose.disabled=true;choose.textContent="Preparing photo…";message.textContent="Preparing your profile picture…";
+    try{
+      const source=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error("Could not read that file."));reader.readAsDataURL(file);
+      });
+      const image=await new Promise((resolve,reject)=>{
+        const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("That image could not be opened."));img.src=source;
+      });
+      const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+      const scale=Math.min(1,384/Math.max(image.width,image.height));
+      canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+      ctx.drawImage(image,0,0,canvas.width,canvas.height);
+      const data=canvas.toDataURL("image/jpeg",0.84);
+      localStorage.setItem("cz_avatar_data",data);updateAvatarDisplay();
+      message.textContent="Photo updated. Syncing it to your ChessZone profile…";
+      const synced=await syncProfile();
+      message.textContent=synced?"Your new profile picture is saved and synced.":"Photo saved on this device, but online sync needs the avatar_data column configured in Supabase.";
+    }catch(error){
+      console.error("Profile photo upload failed:",error);
+      message.textContent=error.message||"Could not save that picture. Please try another image.";
+    }finally{
+      choose.disabled=false;choose.textContent="Change photo";
+      profilePhotoInput.value="";
+    }
+  }
+  $("chooseProfilePhoto").addEventListener("click",()=>profilePhotoInput.click());
+  profilePhotoInput.addEventListener("change",event=>handleProfilePhoto(event.target.files&&event.target.files[0]));
+  ["dragenter","dragover"].forEach(name=>profilePhotoDrop.addEventListener(name,event=>{event.preventDefault();profilePhotoDrop.classList.add("drag-over");}));
+  ["dragleave","drop"].forEach(name=>profilePhotoDrop.addEventListener(name,event=>{event.preventDefault();profilePhotoDrop.classList.remove("drag-over");}));
+  profilePhotoDrop.addEventListener("drop",event=>handleProfilePhoto(event.dataTransfer&&event.dataTransfer.files&&event.dataTransfer.files[0]));
 
 
   $("secureAccountForm").addEventListener("submit",async e=>{
