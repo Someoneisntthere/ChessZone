@@ -636,3 +636,12 @@ html body[data-site-mode="chesscom"] #gameResultOverlay .game-result-actions .se
   border-color:#78b957 !important;
   background:#1b4b2d !important;
 }
+
+
+/* The mode layout uses display:block for the info card; respect its hidden state in the lobby. */
+html body[data-site-mode="chesscom"] .cc-game-info[hidden]{
+  display:none !important;
+}
+html body[data-site-mode="chesscom"] #gameToolsPanel[hidden]{
+  display:none !important;
+}
