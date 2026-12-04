@@ -437,14 +437,14 @@ function clickMain(sq) {
   async function loadFriends(){
     if(!supabase||!user)return;
     const {data,error}=await supabase.from("cz_friends").select("user_low,user_high,created_at").or("user_low.eq."+user.id+",user_high.eq."+user.id).order("created_at",{ascending:false});
-    if(error){$("friendsMessage").textContent=/relation .* does not exist|not find the table/i.test(error.message)?"Run supabase-friends-setup.sql in Supabase first.":"Friends list unavailable: "+error.message;return;}
+    if(error){const message=/relation .* does not exist|not find the table/i.test(error.message)?"Friends table is missing. Run supabase-friends-setup.sql in Supabase first.":"Friends list unavailable: "+error.message;$("friendsMessage").textContent=message;if($("friendsPageMessage"))$("friendsPageMessage").textContent=message;return;}
     const ids=(data||[]).map(row=>row.user_low===user.id?row.user_high:row.user_low);
     if(!ids.length){friendRows=[];renderFriends();renderFriendsPage();$("friendsMessage").textContent="No friends yet. Add someone by username.";return;}
-    let profileQuery=await supabase.from("cz_profiles").select("id,username,avatar_data").in("id",ids);
-    if(profileQuery.error&&/avatar_data|column/i.test(profileQuery.error.message))profileQuery=await supabase.from("cz_profiles").select("id,username").in("id",ids);
-    if(profileQuery.error){$("friendsMessage").textContent="Could not load friend names: "+profileQuery.error.message;return;}
-    friendRows=(profileQuery.data||[]).map(p=>({id:p.id,username:p.username,avatar_data:p.avatar_data||null,elo:Number(p.elo)||500})).sort((a,b)=>a.username.localeCompare(b.username));
-    renderFriends();renderFriendsPage();$("friendsMessage").textContent=friendRows.length+" friend"+(friendRows.length===1?"":"s")+" saved to your account.";
+    let profileQuery=await supabase.from("cz_profiles").select("id,username,elo,avatar_data").in("id",ids);
+    if(profileQuery.error&&/avatar_data|column/i.test(profileQuery.error.message))profileQuery=await supabase.from("cz_profiles").select("id,username,elo").in("id",ids);
+    if(profileQuery.error){const message="Could not load friend names: "+profileQuery.error.message;$("friendsMessage").textContent=message;if($("friendsPageMessage"))$("friendsPageMessage").textContent=message;return;}
+    friendRows=(profileQuery.data||[]).map(p=>({id:p.id,username:p.username||"Unknown player",avatar_data:p.avatar_data||null,elo:Number(p.elo)||500})).sort((a,b)=>a.username.localeCompare(b.username));
+    renderFriends();renderFriendsPage();$("friendsMessage").textContent=friendRows.length+" friend"+(friendRows.length===1?"":"s")+" saved to your account.";if($("friendsPageMessage"))$("friendsPageMessage").textContent=friendRows.length?friendRows.length+" friend"+(friendRows.length===1?"":"s")+" loaded.":"No friends yet. Add someone by username.";
   }
   async function removeSelectedFriend(){
     const friendId=$("friendSelect").value;if(!friendId||!supabase||!user)return;
