@@ -528,6 +528,28 @@ function clickMain(sq) {
   
 function startOnlineClockIfNeeded(){if(onlineClockStarted||mode!=="online"||!onlineInitialFen||game.fen()===onlineInitialFen)return;onlineClockStarted=true;startClock(600);}
 
+async function restoreOnlineMoveHistory(saved, id) {
+  // Loading only FEN recreates the position but discards the move list.
+  // Prefer the saved PGN; if it is missing/stale, rebuild from the relay log.
+  if(saved.pgn&&String(saved.pgn).trim()){
+    const fromPgn=new Chess();
+    try{
+      if(fromPgn.load_pgn(saved.pgn)&&fromPgn.fen()===saved.fen){game=fromPgn;return true;}
+    }catch(error){console.warn("Saved PGN could not be replayed:",error.message);}
+  }
+  const relay=await supabase.from("cz_game_moves").select("uci,ply").eq("game_id",id).order("ply",{ascending:true});
+  if(!relay.error&&Array.isArray(relay.data)&&relay.data.length){
+    const rebuilt=new Chess();
+    for(const row of relay.data){
+      const uci=String(row.uci||"");
+      const move=rebuilt.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"});
+      if(!move){console.warn("Invalid move in online relay at ply",row.ply);break;}
+    }
+    if(rebuilt.fen()===saved.fen){game=rebuilt;return true;}
+  }else if(relay.error){console.warn("Online move-history relay unavailable:",relay.error.message);}
+  return game.load(saved.fen);
+}
+
 async function enterOnlineGame(id, code, color) {
   if(!id||!supabase||!user)return;
   gameStarted=true;
@@ -641,7 +663,7 @@ async function enterOnlineGame(id, code, color) {
     const syncEpoch=onlineSyncEpoch;
     try {
       const result=await supabase.from("cz_games")
-        .select("fen,current_turn,status,updated_at").eq("id",id).maybeSingle();
+        .select("fen,pgn,current_turn,status,updated_at").eq("id",id).maybeSingle();
       if(result.error)throw result.error;
       if(syncEpoch!==onlineSyncEpoch||movePending||roomId!==id||mode!=="online")return;
       const saved=result.data;
@@ -657,7 +679,7 @@ async function enterOnlineGame(id, code, color) {
       const offer=await supabase.from("cz_game_draw_offers").select("offered_by").eq("game_id",id).maybeSingle();
       if(!offer.error){drawOfferBy=offer.data?.offered_by||null;$("drawOfferBtn").textContent=drawOfferBy?(drawOfferBy===user.id?"Draw offered — waiting":"Accept draw"):"Offer draw";}
       if(saved.fen!==game.fen()){
-        if(!game.load(saved.fen))throw new Error("Server returned an invalid chess position.");
+        if(!await restoreOnlineMoveHistory(saved,id))throw new Error("Server returned an invalid chess position or move history.");
         lastOnlineFen=saved.fen;selected=null;legalTargets=[];boardArrows=[];
         startOnlineClockIfNeeded();refreshBoard();
         $("onlineMessage").textContent=saved.current_turn===onlineColor?"Opponent move received. Board synchronized.":"Board synchronized with the saved game.";
