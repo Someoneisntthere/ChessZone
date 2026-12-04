@@ -271,6 +271,8 @@ h1 span, .brand span span {
   margin-top: 3px;
 }
 
+.avatar svg { display:block; width:100%; height:100%; }
+
 .avatar {
   width: 38px;
   height: 38px;
