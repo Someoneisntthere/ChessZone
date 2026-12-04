@@ -1789,3 +1789,11 @@ button.mode-switch:focus-visible{outline:3px solid #f3d54b!important;outline-off
 .board-preview>.preview-square.light{background:#eeeed2!important}
 .board-preview>.preview-square.dark{background:#769656!important}
 .board-preview .preview-piece-glyph{display:block!important;font-size:clamp(17px,5vw,36px)!important;line-height:1!important;visibility:visible!important;opacity:1!important}
+
+/* Hard overrides for the Settings mode control and preview regression. */
+#siteModeSwitch{width:68px!important;min-width:68px!important;height:38px!important;min-height:38px!important;flex:0 0 68px!important;display:inline-flex!important;position:relative!important;border-radius:22px!important;background:#3d4854!important;border:2px solid #87939e!important;padding:4px!important;opacity:1!important;visibility:visible!important;cursor:pointer!important;}
+#siteModeSwitch.is-on{justify-content:flex-end!important;background:#26883f!important;border-color:#76d66a!important;}
+#siteModeSwitch .mode-switch-thumb{width:26px!important;height:26px!important;position:absolute!important;left:4px!important;top:4px!important;transform:translateX(0)!important;background:#fff!important;border-radius:50%!important;display:block!important;}
+#siteModeSwitch.is-on .mode-switch-thumb{transform:translateX(26px)!important;}
+#boardPreview{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;grid-template-rows:repeat(8,minmax(0,1fr))!important;width:min(100%,340px)!important;height:min(82vw,340px)!important;min-height:260px!important;aspect-ratio:1/1!important;overflow:hidden!important;}
+#boardPreview>div{display:grid!important;place-items:center!important;min-width:0!important;min-height:0!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;box-sizing:border-box!important;}
