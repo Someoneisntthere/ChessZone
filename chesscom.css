@@ -583,3 +583,23 @@ html body[data-site-mode="chesscom"] .eyebrow{
 html body[data-site-mode="chesscom"] .feedback{
   background:#102a1b !important;color:#eaf5e9 !important;
 }
+
+
+/* Keep match information at the top of the play layout on compact screens. */
+@media(max-width:1180px){
+  html body[data-site-mode="chesscom"] .cc-game-info{
+    grid-column:1 !important;
+    grid-row:1 !important;
+    align-self:start !important;
+  }
+  html body[data-site-mode="chesscom"] #gameToolsPanel{
+    grid-column:1 !important;
+    grid-row:2 !important;
+  }
+}
+@media(max-width:780px){
+  html body[data-site-mode="chesscom"] #page-play .cc-game-info{order:0 !important;width:100%}
+  html body[data-site-mode="chesscom"] #page-play .board-column{order:1 !important}
+  html body[data-site-mode="chesscom"] #page-play #gameModeCard{order:2 !important;width:100%}
+  html body[data-site-mode="chesscom"] #page-play #gameToolsPanel{order:3 !important;width:100%}
+}
