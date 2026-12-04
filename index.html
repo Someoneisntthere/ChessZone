@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ChessZone — Play Chess</title>
-  <link rel="stylesheet" href="style.css?v=livepreview20261204">
-  <link id="chesscomStylesheet" rel="stylesheet" href="chesscom.css?v=livepreview20261204" disabled>
+  <link rel="stylesheet" href="style.css?v=controlsrepair20261204">
+  <link id="chesscomStylesheet" rel="stylesheet" href="chesscom.css?v=controlsrepair20261204" disabled>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -212,7 +212,7 @@
           <h3>Choose your mode</h3>
           <div class="appearance-mode-switch-row">
             <label for="siteModeSwitch" class="appearance-mode-label">Chess.com Mode <span>(OW)</span></label>
-            <button type="button" id="siteModeSwitch" class="mode-switch" role="switch" aria-checked="false" aria-label="Switch between Chess.com Mode and ChessZone Mode" ><span class="mode-switch-thumb" aria-hidden="true"></span></button>
+            <button type="button" id="siteModeSwitch" class="mode-switch" role="switch" aria-checked="false" aria-label="Switch between Chess.com Mode and ChessZone Mode" onclick="(function(b){var enabled=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',String(enabled));b.classList.toggle('is-on',enabled);document.body.dataset.siteMode=enabled?'chesscom':'chesszone';var css=document.getElementById('chesscomStylesheet');if(css)css.disabled=!enabled;try{localStorage.setItem('cz_site_mode',enabled?'chesscom':'chesszone')}catch(e){}if(window.czSetSiteMode)window.czSetSiteMode(enabled)})(this)"><span class="mode-switch-thumb" aria-hidden="true"></span></button>
             <label for="siteModeSwitch" class="appearance-mode-label">ChessZone Mode</label>
           </div>
           <p class="tiny muted">This changes the look of ChessZone on this device. Your account, games and board preferences stay the same.</p>
@@ -220,14 +220,14 @@
         <div class="settings-layout">
           <div class="panel-card settings-controls">
             <label for="boardTheme">Board theme</label>
-            <select id="boardTheme">
+            <select id="boardTheme" onchange="if(window.czUpdateDisplayPrefs)window.czUpdateDisplayPrefs()">
               <option value="crimson">Crimson & black</option>
               <option value="emerald">Forest green</option>
               <option value="ocean">Ocean blue</option>
               <option value="purple">Royal purple</option>
             </select>
             <label for="pieceSet">Piece style</label>
-            <select id="pieceSet">
+            <select id="pieceSet" onchange="if(window.czUpdateDisplayPrefs)window.czUpdateDisplayPrefs()">
               <option value="chessnut">Chessnut</option>
               <option value="fantasy">Fantasy</option>
               <option value="spatial">Spatial</option>
@@ -273,6 +273,6 @@
     <div class="toast-actions"><button class="secondary" id="declineInvite">Decline</button><button class="primary" id="acceptInvite">Accept</button></div>
   </div>
   <div id="globalMessage" class="global-message" role="status"></div>
-  <script src="script.js?v=livepreview20261204"></script>
+  <script src="script.js?v=controlsrepair20261204"></script>
 </body>
 </html>
