@@ -4,6 +4,12 @@
   const SUPABASE_URL = "https://lltjxmtmnhggbcjgjomt.supabase.co";
   const SUPABASE_KEY = "sb_publishable_ANnW5ZEzuPm0TQQS0fR_zQ_Nwp1wa8f";
   const $ = id => document.getElementById(id);
+  let supabase = null, user = null, username = localStorage.getItem("cz_username") || "", movePending = false;
+  let game = new Chess(), mode = "computer", selected = null, legalTargets = [], flipped = false, roomId = null, gameChannel = null, inviteChannel = null, pendingInvite = null, onlineColor = null;
+  let lessonIndex = 0, lessonGame = null, currentLesson = 0, dragStart = null, suppressBoardClickUntil = 0, boardArrows = [];
+  let wins = Number(localStorage.getItem("cz_wins") || 0), xp = Number(localStorage.getItem("cz_xp") || 0);
+  let clockMs={w:0,b:0}, clockLast=0, clockTimer=null, clockEnabled=false, clockExpired=false, ratedResultApplied=false;
+  let playerElo=Number(localStorage.getItem("cz_elo")||500);
   // Immediate preview uses the same renderer and saved preferences as Settings.
   function renderBoardPreviewImmediate(){renderSettingsBoardPreview();}
   function formatClock(ms){if(ms<=0)return "0:00";const total=Math.ceil(ms/1000),m=Math.floor(total/60),sec=total%60;return m+":"+String(sec).padStart(2,"0");}
@@ -59,8 +65,8 @@
   function paintAvatar(id,data,fallback){
     const el=$(id);if(!el)return;
     el.innerHTML="";
-    if(data){const img=document.createElement("img");img.src=data;img.alt="Profile picture";el.append(img);el.classList.add("has-photo");}
-    else{el.classList.remove("has-photo");el.textContent=fallback||"P";}
+    if(data){const img=document.createElement("img");img.src=data;img.alt="Profile picture";img.onerror=()=>{el.classList.remove("has-photo");el.innerHTML='<svg viewBox="0 0 64 64" aria-label="ChessZone profile avatar"><circle cx="32" cy="32" r="30" fill="#650018"/><path d="M20 46h24l-3-7H23zM24 35c-2-4-1-8 2-11-2-7 2-13 8-13 7 0 10 7 7 13 4 5 3 10-1 13z" fill="#fff"/><path d="M25 47h14" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';};el.append(img);el.classList.add("has-photo");}
+    else{el.classList.remove("has-photo");el.innerHTML='<svg viewBox="0 0 64 64" role="img" aria-label="Default ChessZone profile picture"><circle cx="32" cy="32" r="30" fill="#650018"/><path d="M20 46h24l-3-7H23zM24 35c-2-4-1-8 2-11-2-7 2-13 8-13 7 0 10 7 7 13 4 5 3 10-1 13z" fill="#fff"/><path d="M25 47h14" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';}
   }
   function updateAvatarDisplay(){
     const saved=localStorage.getItem("cz_avatar_data");
