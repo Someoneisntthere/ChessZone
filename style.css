@@ -1799,3 +1799,17 @@ button.mode-switch:focus-visible{outline:3px solid #f3d54b!important;outline-off
 #siteModeSwitch.is-on .mode-switch-thumb{transform:translateX(26px)!important;}
 #boardPreview{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;grid-template-rows:repeat(8,minmax(0,1fr))!important;width:min(100%,340px)!important;height:min(82vw,340px)!important;min-height:260px!important;aspect-ratio:1/1!important;overflow:hidden!important;}
 #boardPreview>div{display:grid!important;place-items:center!important;min-width:0!important;min-height:0!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;box-sizing:border-box!important;}
+
+
+/* Settings preview uses the same .square elements as the live Play board. */
+.board-preview.settings-board-preview{position:relative!important;width:min(100%,340px)!important;height:auto!important;min-height:0!important;aspect-ratio:1/1!important;display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;grid-template-rows:repeat(8,minmax(0,1fr))!important;overflow:hidden!important;}
+.board-preview.settings-board-preview>.square{box-sizing:border-box!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;}
+.board-preview.settings-board-preview[data-theme="crimson"]>.square.light{background:#090909!important}
+.board-preview.settings-board-preview[data-theme="crimson"]>.square.dark{background:#650018!important}
+.board-preview.settings-board-preview[data-theme="emerald"]>.square.light{background:#173b2d!important}
+.board-preview.settings-board-preview[data-theme="emerald"]>.square.dark{background:#075b3a!important}
+.board-preview.settings-board-preview[data-theme="ocean"]>.square.light{background:#102a40!important}
+.board-preview.settings-board-preview[data-theme="ocean"]>.square.dark{background:#07517a!important}
+.board-preview.settings-board-preview[data-theme="purple"]>.square.light{background:#261333!important}
+.board-preview.settings-board-preview[data-theme="purple"]>.square.dark{background:#55206d!important}
+.board-preview.settings-board-preview .chess-piece{width:88%;height:88%;object-fit:contain;display:block;pointer-events:none;}
