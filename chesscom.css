@@ -603,3 +603,36 @@ html body[data-site-mode="chesscom"] .feedback{
   html body[data-site-mode="chesscom"] #page-play #gameModeCard{order:2 !important;width:100%}
   html body[data-site-mode="chesscom"] #page-play #gameToolsPanel{order:3 !important;width:100%}
 }
+
+
+/* Result dialog: explicitly neutralize legacy crimson border, outline and glow styles. */
+html body[data-site-mode="chesscom"] #gameResultOverlay .game-result-card,
+html body[data-site-mode="chesscom"] #gameResultOverlay .game-result-card::before,
+html body[data-site-mode="chesscom"] #gameResultOverlay .game-result-card::after{
+  outline:0 !important;
+  border-color:#78b957 !important;
+  box-shadow:0 24px 90px rgba(0,0,0,.8),0 0 34px rgba(105,190,75,.22) !important;
+}
+html body[data-site-mode="chesscom"] #gameResultOverlay .game-result-mark{
+  outline:0 !important;
+  border-color:#f0d45a !important;
+  box-shadow:0 0 24px rgba(242,211,79,.16) !important;
+}
+html body[data-site-mode="chesscom"] #gameResultOverlay .game-result-card *,
+html body[data-site-mode="chesscom"] #gameResultOverlay .game-result-card *::before,
+html body[data-site-mode="chesscom"] #gameResultOverlay .game-result-card *::after{
+  outline-color:#f0d45a !important;
+  accent-color:#f0d45a !important;
+}
+html body[data-site-mode="chesscom"] #gameResultOverlay .game-result-actions button{
+  outline-color:#f0d45a !important;
+  box-shadow:none !important;
+}
+html body[data-site-mode="chesscom"] #gameResultOverlay .game-result-actions .primary{
+  border-color:#ffe77a !important;
+  background:linear-gradient(135deg,#f1d65a,#c5a62c) !important;
+}
+html body[data-site-mode="chesscom"] #gameResultOverlay .game-result-actions .secondary{
+  border-color:#78b957 !important;
+  background:#1b4b2d !important;
+}
