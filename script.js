@@ -123,6 +123,7 @@
   function applySiteMode(chessComMode){
     const enabled=!!chessComMode;
     document.body.dataset.siteMode=enabled?"chesscom":"chesszone";
+    const modeStyles=$("chesscomStylesheet");if(modeStyles)modeStyles.disabled=!enabled;
     const toggle=$("siteModeSwitch");
     if(toggle){toggle.setAttribute("aria-checked",String(enabled));toggle.classList.toggle("is-on",enabled);}
     localStorage.setItem("cz_site_mode",enabled?"chesscom":"chesszone");
