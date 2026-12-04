@@ -1251,7 +1251,7 @@ async function sendOnlineMove() {
     // Use the exact same board renderer as Play, with a fresh standard chess position.
     // This keeps square markup, piece assets, fallbacks and theme handling identical.
     boardHTML(preview,new Chess(),{flipped:false});
-    preview.classList.add("settings-board-preview");
+    preview.classList.add("chessboard","settings-board-preview");
   }
   function applyDisplayPrefs(){
     renderSettingsBoardPreview();
