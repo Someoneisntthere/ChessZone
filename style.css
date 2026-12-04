@@ -1874,3 +1874,47 @@ button.mode-switch:focus-visible{outline:3px solid #f3d54b!important;outline-off
 }
 
 /* ChessZone is the left/default mode; Chess.com is the right/active mode. */
+
+
+/* CHESSZONE MODE: deep-black / crimson palette (never pale blue). */
+body:not([data-site-mode="chesscom"]) {
+  --bg:#030303; --panel:#090909; --panel2:#101010; --line:#35000d;
+  --text:#f4f1f2; --muted:#a9a0a3;
+  background:#030303!important; color:#f4f1f2!important;
+}
+body:not([data-site-mode="chesscom"]) .app-shell,
+body:not([data-site-mode="chesscom"]) .main-content,
+body:not([data-site-mode="chesscom"]) main {background:#030303!important;color:#f4f1f2!important}
+body:not([data-site-mode="chesscom"]) .sidebar {background:linear-gradient(180deg,#090909,#030303)!important;border-right:1px solid #35000d!important}
+body:not([data-site-mode="chesscom"]) .topbar {background:#030303!important;border-color:#35000d!important}
+body:not([data-site-mode="chesscom"]) .panel-card,
+body:not([data-site-mode="chesscom"]) .welcome-card,
+body:not([data-site-mode="chesscom"]) .profile-mini,
+body:not([data-site-mode="chesscom"]) .home-stats-card,
+body:not([data-site-mode="chesscom"]) .home-daily-card,
+body:not([data-site-mode="chesscom"]) .training-board-wrap,
+body:not([data-site-mode="chesscom"]) .stats-grid>div,
+body:not([data-site-mode="chesscom"]) .player-strip,
+body:not([data-site-mode="chesscom"]) .study-summary>div {
+  background:#0a0a0a!important;color:#f4f1f2!important;border-color:#450012!important;box-shadow:0 10px 28px #0009!important;
+}
+body:not([data-site-mode="chesscom"]) .nav-link {color:#bdb5b8!important}
+body:not([data-site-mode="chesscom"]) .nav-link.active,
+body:not([data-site-mode="chesscom"]) .nav-link:hover {background:#260008!important;color:#fff!important}
+body:not([data-site-mode="chesscom"]) .nav-link.active {box-shadow:inset 3px 0 #d00030!important}
+body:not([data-site-mode="chesscom"]) .primary,
+body:not([data-site-mode="chesscom"]) .brand-mark,
+body:not([data-site-mode="chesscom"]) .avatar {background:linear-gradient(135deg,#b00028,#570012)!important;border-color:#df1740!important;color:#fff!important}
+body:not([data-site-mode="chesscom"]) .secondary,
+body:not([data-site-mode="chesscom"]) .mode-tabs,
+body:not([data-site-mode="chesscom"]) .variation,
+body:not([data-site-mode="chesscom"]) .study-line {background:#101010!important;color:#f2edef!important;border-color:#450012!important}
+body:not([data-site-mode="chesscom"]) input,
+body:not([data-site-mode="chesscom"]) select,
+body:not([data-site-mode="chesscom"]) textarea {background:#070707!important;color:#fff!important;border-color:#550018!important}
+body:not([data-site-mode="chesscom"]) input::placeholder,
+body:not([data-site-mode="chesscom"]) textarea::placeholder {color:#81777b!important}
+body:not([data-site-mode="chesscom"]) .chessboard[data-theme="crimson"] .square.light,
+body:not([data-site-mode="chesscom"]) .board-preview.settings-board-preview[data-theme="crimson"]>.square.light {background:#080808!important}
+body:not([data-site-mode="chesscom"]) .chessboard[data-theme="crimson"] .square.dark,
+body:not([data-site-mode="chesscom"]) .board-preview.settings-board-preview[data-theme="crimson"]>.square.dark {background:#590014!important}
