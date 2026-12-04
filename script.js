@@ -97,7 +97,7 @@
     showApp();
   }
   $("usernameForm").addEventListener("submit",enterChessZone);
-  $("enterChessZoneButton")?.addEventListener("click",enterChessZone);
+  $("enterChessZoneButton")?.addEventListener("click",e=>{e.preventDefault();enterChessZone(e);});
   $("signInForm").addEventListener("submit",async e=>{
     e.preventDefault();
     const button=$("signInButton"),message=$("signInMessage");
