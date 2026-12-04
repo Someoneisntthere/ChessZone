@@ -502,8 +502,15 @@ function clickMain(sq) {
     inviteChannel=supabase.channel("cz-invites-"+user.id)
       .on("postgres_changes",{event:"INSERT",schema:"public",table:"cz_invites",filter:"to_id=eq."+user.id},async payload=>{
         const inv=payload.new;if(inv.status!=="pending")return;
-        const{data:profile}=await supabase.from("cz_profiles").select("username").eq("id",inv.from_id).maybeSingle();
-        pendingInvite=inv;$("incomingName").textContent=profile?.username||"A friend";
+        let profile=null;
+        let profileResult=await supabase.from("cz_profiles").select("username,avatar_data").eq("id",inv.from_id).maybeSingle();
+        if(profileResult.error&&/avatar_data|column/i.test(profileResult.error.message)){
+          profileResult=await supabase.from("cz_profiles").select("username").eq("id",inv.from_id).maybeSingle();
+        }
+        profile=profileResult.data||null;
+        pendingInvite=inv;
+        $("incomingName").textContent=profile?.username||"A friend";
+        paintAvatar("incomingAvatar",profile?.avatar_data||null,(profile?.username||"A")[0].toUpperCase());
         $("incomingColor").textContent="You will play "+(inv.to_color==="w"?"White":"Black");$("inviteToast").hidden=false;
       })
       .on("postgres_changes",{event:"UPDATE",schema:"public",table:"cz_invites",filter:"from_id=eq."+user.id},payload=>{
