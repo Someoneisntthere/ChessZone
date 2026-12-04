@@ -664,3 +664,35 @@ html body[data-site-mode="chesscom"] #page-play #gameToolsPanel{
   html body[data-site-mode="chesscom"] #page-play .board-column{order:2 !important}
   html body[data-site-mode="chesscom"] #page-play #gameModeCard{order:3 !important}
 }
+
+
+/* Structural right-side stack: Move History is always immediately below Game Information. */
+html body[data-site-mode="chesscom"] #page-play .cc-right-stack{
+  grid-column:3 !important;
+  grid-row:1 / span 2 !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-self:start !important;
+  gap:14px !important;
+  min-width:0;
+}
+html body[data-site-mode="chesscom"] #page-play .cc-right-stack > #ccGameInfo,
+html body[data-site-mode="chesscom"] #page-play .cc-right-stack > #gameToolsPanel{
+  width:100% !important;
+  margin:0 !important;
+  flex:0 0 auto !important;
+}
+@media (max-width:1180px) and (min-width:781px){
+  html body[data-site-mode="chesscom"] #page-play .cc-right-stack{
+    grid-column:1 !important;
+    grid-row:2 !important;
+  }
+}
+@media (max-width:780px){
+  html body[data-site-mode="chesscom"] #page-play .cc-right-stack{
+    order:0 !important;
+    width:100% !important;
+  }
+  html body[data-site-mode="chesscom"] #page-play .board-column{order:1 !important}
+  html body[data-site-mode="chesscom"] #page-play #gameModeCard{order:2 !important}
+}
