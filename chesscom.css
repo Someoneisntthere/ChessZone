@@ -118,3 +118,47 @@ body[data-site-mode="chesscom"] .square .chess-piece {
     max-width: 100%;
   }
 }
+
+
+/* Premium styling isolated to Chess.com Mode only. */
+body[data-site-mode="chesscom"]{
+  background:radial-gradient(ellipse at 50% -20%,#28493655,transparent 55%),#101712;
+}
+body[data-site-mode="chesscom"] .sidebar{
+  background:linear-gradient(180deg,#17251c,#101812);
+  border-right:1px solid #304537;
+  box-shadow:12px 0 38px #0004;
+}
+body[data-site-mode="chesscom"] .profile-mini,
+body[data-site-mode="chesscom"] .panel-card,
+body[data-site-mode="chesscom"] .home-stats-card,
+body[data-site-mode="chesscom"] .home-daily-card{
+  background:linear-gradient(145deg,#24352a,#19251d);
+  border:1px solid #3c5745;
+  border-radius:15px;
+  box-shadow:0 12px 30px #0003;
+}
+body[data-site-mode="chesscom"] .nav-link{border-radius:10px;transition:background .2s,transform .2s}
+body[data-site-mode="chesscom"] .nav-link:hover{transform:translateX(2px);background:#2b4232}
+body[data-site-mode="chesscom"] .nav-link.active{background:#284b34;border:1px solid #52765a;box-shadow:inset 3px 0 #9cce7b}
+body[data-site-mode="chesscom"] .topbar{border-color:#34483a}
+body[data-site-mode="chesscom"] .chessboard{
+  border:6px solid #27372c;border-radius:8px;
+  box-shadow:0 18px 48px #0008,0 0 0 1px #6c8c68;
+}
+body[data-site-mode="chesscom"] .primary{
+  background:linear-gradient(135deg,#3b9b55,#246d3a);
+  border:1px solid #70b77b;border-radius:10px;
+  box-shadow:0 6px 18px #1a5b3040;
+}
+body[data-site-mode="chesscom"] .secondary{
+  border-radius:10px;background:#293b2e;border:1px solid #49634e;
+}
+body[data-site-mode="chesscom"] input,
+body[data-site-mode="chesscom"] select,
+body[data-site-mode="chesscom"] textarea{
+  border-radius:9px;background:#17231b;color:#f1f5ef;border-color:#49634e;
+}
+@media(max-width:680px){
+ body[data-site-mode="chesscom"] .sidebar{background:#142018}
+}
