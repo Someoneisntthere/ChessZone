@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ChessZone — Play Chess</title>
-  <link rel="stylesheet" href="style.css?v=sidebaricons20261204">
-  <link id="chesscomStylesheet" rel="stylesheet" href="chesscom.css?v=sidebaricons20261204" disabled>
+  <link rel="stylesheet" href="style.css?v=sidebarrevert20261204">
+  <link id="chesscomStylesheet" rel="stylesheet" href="chesscom.css?v=sidebarrevert20261204" disabled>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -28,16 +28,16 @@
 
   <div id="app" class="app-shell" hidden>
     <aside class="sidebar">
-      <a class="brand" href="#" data-page="play"><span class="brand-mark small"><img class="sidebar-brand-icon" src="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/outline/chess-knight.svg" alt="" aria-hidden="true"></span><span>CHESS<span>ZONE</span></span></a>
+      <a class="brand" href="#" data-page="play"><span class="brand-mark small">♞</span><span>CHESS<span>ZONE</span></span></a>
       <div class="profile-mini">
         <div class="avatar" id="avatar">C</div>
         <div><strong id="sideUsername">Player</strong><small>ChessZone player</small></div>
       </div>
       <nav>
-        <button class="nav-link active" data-page="play"><img class="sidebar-nav-icon" src="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/outline/chess-knight.svg" alt="" aria-hidden="true"><span>Play</span></button>
-        <button class="nav-link" data-page="friends"><img class="sidebar-nav-icon" src="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/outline/users.svg" alt="" aria-hidden="true"><span>Friends</span></button>
-        <button class="nav-link" data-page="settings"><img class="sidebar-nav-icon" src="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/outline/settings.svg" alt="" aria-hidden="true"><span>Settings</span></button>
-        <button class="nav-link" data-page="profile"><img class="sidebar-nav-icon" src="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/outline/user-circle.svg" alt="" aria-hidden="true"><span>Profile</span></button>
+        <button class="nav-link active" data-page="play">♟<span>Play</span></button>
+        <button class="nav-link" data-page="friends">♟<span>Friends</span></button>
+        <button class="nav-link" data-page="settings">⚙<span>Settings</span></button>
+        <button class="nav-link" data-page="profile">♙<span>Profile</span></button>
       </nav>
       <div class="sidebar-bottom">
         <span class="live-dot"></span><span id="connectionLabel">Connecting…</span>
@@ -239,6 +239,6 @@
     <div class="toast-actions"><button class="secondary" id="declineInvite">Decline</button><button class="primary" id="acceptInvite">Accept</button></div>
   </div>
   <div id="globalMessage" class="global-message" role="status"></div>
-  <script src="script.js?v=controlsrepair20261204"></script>
+  <script src="script.js?v=nosigninfix20261204"></script>
 </body>
 </html>
