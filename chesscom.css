@@ -92,3 +92,29 @@ body[data-site-mode="chesscom"] .cc-rating-card span{line-height:1.4;overflow-wr
 .board-preview .preview-piece-glyph{display:block;font-family:"DejaVu Sans","Arial Unicode MS",serif;font-size:clamp(20px,5vw,39px);line-height:1}
 .board-preview .preview-piece-glyph.white{color:#fff;text-shadow:-1px -1px 1px #333,1px -1px 1px #333,-1px 1px 1px #333,1px 1px 1px #333}
 .board-preview .preview-piece-glyph.black{color:#222;text-shadow:0 1px 2px #fff}
+
+
+/* Keep the Chess.com Neo pieces true to their original colours.
+   The ChessZone red/black piece filters must not tint these external piece images. */
+body[data-site-mode="chesscom"] .square.white-piece .chess-piece,
+body[data-site-mode="chesscom"] .square.black-piece .chess-piece {
+  filter: none !important;
+  -webkit-filter: none !important;
+}
+body[data-site-mode="chesscom"] .chessboard {
+  border: 6px solid #27372c;
+  box-shadow: 0 16px 42px #0008;
+}
+body[data-site-mode="chesscom"] .square .chess-piece {
+  width: 92%;
+  height: 92%;
+  max-width: 92%;
+  max-height: 92%;
+  object-fit: contain;
+}
+@media (max-width: 780px) {
+  body[data-site-mode="chesscom"] .chessboard {
+    width: 100%;
+    max-width: 100%;
+  }
+}
