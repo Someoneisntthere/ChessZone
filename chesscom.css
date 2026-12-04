@@ -75,3 +75,20 @@ body[data-site-mode="chesscom"] .secondary{background:#293832;border-color:#4c62
 @media(max-width:780px){body[data-site-mode="chesscom"] .sidebar{position:relative;inset:auto;display:block;height:auto;padding:12px}body[data-site-mode="chesscom"] .brand{font-size:22px;margin-bottom:10px}body[data-site-mode="chesscom"] .sidebar nav{margin:0;overflow-x:auto}body[data-site-mode="chesscom"] .main-content{margin:0;padding:12px}body[data-site-mode="chesscom"] #page-play .play-layout{display:flex;flex-direction:column}body[data-site-mode="chesscom"] #page-play .board-column{order:0;width:100%}body[data-site-mode="chesscom"] #gameModeCard{order:1;width:100%}body[data-site-mode="chesscom"] .cc-game-info{order:2;width:100%}body[data-site-mode="chesscom"] #gameToolsPanel{order:3;width:100%}body[data-site-mode="chesscom"] .cc-time-chooser{grid-template-columns:repeat(3,minmax(0,1fr))}body[data-site-mode="chesscom"] .cc-time-tile{min-height:88px}body[data-site-mode="chesscom"] .chessboard{width:100%}}
 /* Prevent inserted mode-only UI from showing on ChessZone default. */
 .cc-time-chooser,.cc-rating-card,.cc-game-info{display:none}
+
+/* Screenshot regression repairs: explicit controls, squares and preview piece fallbacks. */
+body[data-site-mode="chesscom"] .cc-time-tile,
+body[data-site-mode="chesscom"] .cc-time-tile *{color:#f4f7f4!important;opacity:1!important;visibility:visible!important}
+body[data-site-mode="chesscom"] .cc-time-tile{appearance:none!important;-webkit-appearance:none!important;background:#27382e!important;border:1px solid #53675b!important}
+body[data-site-mode="chesscom"] .cc-time-tile.selected{background:#236f39!important;border:2px solid #8bd76a!important}
+body[data-site-mode="chesscom"] .cc-rating-card{width:100%;min-width:0;gap:12px;flex-wrap:wrap}
+body[data-site-mode="chesscom"] .cc-rating-card>div{min-width:0;flex:1}
+body[data-site-mode="chesscom"] .cc-rating-card strong{line-height:1.15;overflow-wrap:anywhere}
+body[data-site-mode="chesscom"] .cc-rating-card span{line-height:1.4;overflow-wrap:anywhere}
+.board-preview{background:#769656!important}
+.board-preview .preview-square{background:#eeeed2!important}
+.board-preview .preview-square.dark{background:#769656!important}
+.board-preview .preview-square.light{background:#eeeed2!important}
+.board-preview .preview-piece-glyph{display:block;font-family:"DejaVu Sans","Arial Unicode MS",serif;font-size:clamp(20px,5vw,39px);line-height:1}
+.board-preview .preview-piece-glyph.white{color:#fff;text-shadow:-1px -1px 1px #333,1px -1px 1px #333,-1px 1px 1px #333,1px 1px 1px #333}
+.board-preview .preview-piece-glyph.black{color:#222;text-shadow:0 1px 2px #fff}
