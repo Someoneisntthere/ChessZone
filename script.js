@@ -1258,12 +1258,12 @@ async function sendOnlineMove() {
     }
   }
   function applyDisplayPrefs(){
+    renderSettingsBoardPreview();
     const theme=localStorage.getItem("cz_board_theme")||"crimson";
     const pieces=getPieceSet();
     if($("boardTheme"))$("boardTheme").value=theme;
     if($("pieceSet"))$("pieceSet").value=pieces;
     document.querySelectorAll(".chessboard").forEach(board=>{board.dataset.theme=theme;board.dataset.pieceSet=pieces;});
-    renderSettingsBoardPreview();
   }
   $("boardTheme").addEventListener("change",()=>{localStorage.setItem("cz_board_theme",$("boardTheme").value);applyDisplayPrefs();});
   $("pieceSet").addEventListener("change",()=>{localStorage.setItem("cz_piece_set",$("pieceSet").value);applyDisplayPrefs();refreshBoard();renderLesson();if(typeof renderPuzzle==="function")renderPuzzle();});
