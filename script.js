@@ -120,6 +120,16 @@
 
   function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",puzzles:"Puzzle journey",friends:"Friends",settings:"Settings",profile:"Your profile"})[page];}
   document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
+  function applySiteMode(chessComMode){
+    const enabled=!!chessComMode;
+    document.body.dataset.siteMode=enabled?"chesscom":"chesszone";
+    const toggle=$("siteModeSwitch");
+    if(toggle){toggle.setAttribute("aria-checked",String(enabled));toggle.classList.toggle("is-on",enabled);}
+    localStorage.setItem("cz_site_mode",enabled?"chesscom":"chesszone");
+  }
+  applySiteMode(localStorage.getItem("cz_site_mode")==="chesscom");
+  $("siteModeSwitch")?.addEventListener("click",()=>applySiteMode(document.body.dataset.siteMode!=="chesscom"));
+
   function getPieceSet(){const saved=localStorage.getItem("cz_piece_set")||"chessnut";return ["chessnut","fantasy","spatial","celtic"].includes(saved)?saved:"chessnut";}
   function boardHTML(el, g, opts={}){if(!el||!g)return;el.innerHTML="";el.dataset.theme=localStorage.getItem("cz_board_theme")||"crimson";el.dataset.pieceSet=getPieceSet();const boardFlipped=opts.flipped??flipped;const files=boardFlipped?["h","g","f","e","d","c","b","a"]:["a","b","c","d","e","f","g","h"];const ranks=boardFlipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1],hist=g.history({verbose:true}),last=hist.length?hist[hist.length-1]:null,boardState=g.board(),checkSquare=g.in_check()?(()=>{for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=boardState[r][f];if(p&&p.type==="k"&&p.color===g.turn())return "abcdefgh"[f]+(8-r);}return null;})():null;for(let ri=0;ri<8;ri++)for(let fi=0;fi<8;fi++){const sq=files[fi]+ranks[ri],piece=g.get(sq),color=piece?piece.color:null;const div=document.createElement("button");div.type="button";div.className="square "+(((ri+fi)%2===0)?"light":"dark");div.dataset.square=sq;if(last&&(sq===last.from||sq===last.to))div.classList.add("last-move");if(sq===checkSquare)div.classList.add("in-check");div.addEventListener("pointerdown",e=>{if(e.button===0)dragStart=sq;});div.addEventListener("pointerup",e=>{if(e.button!==0||!dragStart)return;const from=dragStart;dragStart=null;const dest=document.elementFromPoint(e.clientX,e.clientY)?.closest?.("[data-square]")?.dataset.square;if(!dest||dest===from)return;suppressBoardClickUntil=Date.now()+350;const canMove=g.get(from)?.color===g.turn()&&g.moves({square:from,verbose:true}).some(m=>m.to===dest);if(canMove&&opts.onDrag){opts.onDrag(from,dest);}else{const existing=boardArrows.findIndex(a=>a.from===from&&a.to===dest);if(existing>=0)boardArrows.splice(existing,1);else boardArrows.push({from,to:dest});drawBoardArrows(el,boardFlipped);}});div.addEventListener("contextmenu",e=>e.preventDefault());if (piece) {
   const pieceSet = getPieceSet();
@@ -611,6 +621,8 @@ async function enterOnlineGame(id, code, color) {
     msg("The saved chess position could not be loaded.");
     return;
   }
+  // Rebuild move history at entry: FEN alone only stores the current position.
+  if(data.fen)await restoreOnlineMoveHistory(data,id);
 
   flipped = onlineColor === "b";
   lastOnlineFen = game.fen();
