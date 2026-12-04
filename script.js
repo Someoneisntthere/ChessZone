@@ -1246,32 +1246,12 @@ async function sendOnlineMove() {
   startTrainerLine(0);
   // Board themes and piece previews.
   function renderSettingsBoardPreview(){
-    const preview=$("boardPreview");if(!preview)return;
-    const theme=localStorage.getItem("cz_board_theme")||"crimson",set=getPieceSet();
-    const palettes={crimson:["#090909","#650018"],emerald:["#173b2d","#075b3a"],ocean:["#102a40","#07517a"],purple:["#261333","#55206d"]};
-    const colors=palettes[theme]||palettes.crimson;
-    preview.innerHTML="";preview.dataset.theme=theme;preview.dataset.pieceSet=set;
-    preview.style.setProperty("display","grid","important");
-    preview.style.setProperty("grid-template-columns","repeat(8,minmax(0,1fr))","important");
-    preview.style.setProperty("grid-template-rows","repeat(8,minmax(0,1fr))","important");
-    preview.style.setProperty("aspect-ratio","1 / 1","important");
-    const back=["r","n","b","q","k","b","n","r"],glyph={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
-    for(let i=0;i<64;i++){
-      const row=Math.floor(i/8),file=i%8,cell=document.createElement("span"),light=(row+file)%2===0;
-      cell.className="preview-square "+(light?"light":"dark");
-      cell.style.setProperty("display","grid","important");cell.style.setProperty("place-items","center","important");
-      cell.style.setProperty("background-color",light?colors[0]:colors[1],"important");
-      cell.style.setProperty("min-width","0","important");cell.style.setProperty("min-height","0","important");
-      let p=null;if(row===0)p=["b",back[file]];else if(row===1)p=["b","p"];else if(row===6)p=["w","p"];else if(row===7)p=["w",back[file]];
-      if(p){
-        const img=document.createElement("img");img.alt=(p[0]==="w"?"White ":"Black ")+p[1];img.draggable=false;
-        img.style.setProperty("width","88%","important");img.style.setProperty("height","88%","important");img.style.setProperty("object-fit","contain","important");img.style.setProperty("display","block","important");
-        img.src=set==="chessnut"?"pieces/chessnut/"+p[0]+p[1].toUpperCase()+".svg":"pieces/"+set+"/"+p[1]+".svg";
-        img.onerror=()=>{img.onerror=null;const fallback=document.createElement("span");fallback.textContent=glyph[p[1]];fallback.style.fontSize="clamp(20px,5vw,39px)";fallback.style.color=p[0]==="w"?"#fff":"#202020";fallback.style.textShadow=p[0]==="w"?"0 1px 3px #222":"0 1px 2px #fff";img.replaceWith(fallback);};
-        cell.append(img);
-      }
-      preview.append(cell);
-    }
+    const preview=$("boardPreview");
+    if(!preview)return;
+    // Use the exact same board renderer as Play, with a fresh standard chess position.
+    // This keeps square markup, piece assets, fallbacks and theme handling identical.
+    boardHTML(preview,new Chess(),{flipped:false});
+    preview.classList.add("settings-board-preview");
   }
   function applyDisplayPrefs(){
     renderSettingsBoardPreview();
