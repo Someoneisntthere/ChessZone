@@ -1821,3 +1821,7 @@ body[data-site-mode="chesscom"] .game-result-mark{background:#354d39;border-colo
 .mode-switch.is-on .mode-switch-thumb{transform:translateX(26px);background:#fff;}
 .mode-switch:focus-visible{outline:3px solid var(--gold-light);outline-offset:3px;}
 @media(max-width:520px){.appearance-mode-switch-row{justify-content:flex-start;gap:10px}.appearance-mode-label{font-size:12px}.appearance-mode-switch-row .appearance-mode-label:last-child{margin-left:auto;}}
+
+.board-preview .preview-piece-glyph{display:grid;place-items:center;width:100%;height:100%;font-family:"Segoe UI Symbol",serif;font-size:clamp(28px,6vw,48px);line-height:1;}
+.board-preview .preview-piece-glyph.white{color:#f5f2e8;text-shadow:0 1px 3px #111;}
+.board-preview .preview-piece-glyph.black{color:#161616;-webkit-text-stroke:1px #f4f0e5;text-shadow:0 1px 2px #000;}
