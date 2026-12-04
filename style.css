@@ -1401,7 +1401,7 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#e
 .settings-controls label { font-size:13px; font-weight:700; margin-top:5px; }
 .settings-controls select { width:100%; background:#080808; color:#fff; border:1px solid #650018; border-radius:8px; padding:12px; }
 .settings-preview h3 { margin-bottom:14px; }
-.board-preview { width:min(100%,340px); aspect-ratio:1; display:grid; grid-template-columns:repeat(4,1fr); overflow:hidden; border:4px solid #a00020; border-radius:8px; margin:0 auto 12px; }
+.board-preview { width:min(100%,340px); aspect-ratio:1; display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); grid-template-rows:repeat(8,minmax(0,1fr)); overflow:hidden; border:4px solid #a00020; border-radius:8px; margin:0 auto 12px; }
 .preview-square { display:grid; place-items:center; min-width:0; min-height:0; font-size:clamp(28px,6vw,48px); }
 .preview-square img { width:86%; height:86%; object-fit:contain; }
 .preview-square .preview-white { filter:brightness(0) saturate(100%) invert(12%) sepia(96%) saturate(5680%) hue-rotate(337deg) brightness(91%) contrast(112%); }
@@ -1825,3 +1825,69 @@ body[data-site-mode="chesscom"] .game-result-mark{background:#354d39;border-colo
 .board-preview .preview-piece-glyph{display:grid;place-items:center;width:100%;height:100%;font-family:"Segoe UI Symbol",serif;font-size:clamp(28px,6vw,48px);line-height:1;}
 .board-preview .preview-piece-glyph.white{color:#f5f2e8;text-shadow:0 1px 3px #111;}
 .board-preview .preview-piece-glyph.black{color:#161616;-webkit-text-stroke:1px #f4f0e5;text-shadow:0 1px 2px #000;}
+
+
+/* Chess.com-style full play layout (keeps ChessZone controls and board logic). */
+body[data-site-mode="chesscom"] .sidebar{
+  position:fixed;inset:0 0 auto 0;width:100%;height:88px;padding:12px 24px;
+  flex-direction:row;align-items:center;gap:24px;border-right:0;border-bottom:1px solid #34513c;
+}
+body[data-site-mode="chesscom"] .brand{padding:0;white-space:nowrap;font-size:25px;}
+body[data-site-mode="chesscom"] .brand-mark.small{width:48px;height:48px;font-size:35px;}
+body[data-site-mode="chesscom"] .profile-mini,body[data-site-mode="chesscom"] .sidebar-bottom{display:none;}
+body[data-site-mode="chesscom"] .sidebar nav{display:flex;align-items:center;gap:8px;margin-left:auto;}
+body[data-site-mode="chesscom"] .nav-link{padding:14px 16px;font-size:15px;white-space:nowrap;}
+body[data-site-mode="chesscom"] .nav-link span{display:inline;}
+body[data-site-mode="chesscom"] .nav-link.active{border-radius:10px;box-shadow:none;}
+body[data-site-mode="chesscom"] .main-content{margin:88px 0 0;padding:20px 20px 30px;max-width:none;}
+body[data-site-mode="chesscom"] .topbar{display:none;}
+body[data-site-mode="chesscom"] .home-dashboard{display:none;}
+body[data-site-mode="chesscom"] #page-play .play-layout{
+  max-width:none;display:grid;grid-template-columns:minmax(230px,24vw) minmax(360px,1fr) minmax(250px,24vw);
+  gap:12px;align-items:start;
+}
+body[data-site-mode="chesscom"] #page-play .board-column{grid-column:2;grid-row:1;min-width:0;padding:0 4px;}
+body[data-site-mode="chesscom"] #page-play .side-panel{display:contents;}
+body[data-site-mode="chesscom"] #gameModeCard{grid-column:1;grid-row:1;align-self:start;}
+body[data-site-mode="chesscom"] #gameToolsPanel{grid-column:3;grid-row:1;align-self:start;}
+body[data-site-mode="chesscom"] #gameModeCard,body[data-site-mode="chesscom"] #gameToolsPanel{padding:16px;background:linear-gradient(145deg,#173b29,#10291e);border-color:#416849;}
+body[data-site-mode="chesscom"] #gameModeCard .panel-heading h3{font-size:22px;}
+body[data-site-mode="chesscom"] #gameModeCard .time-control-row select{font-size:14px;padding:12px;background:#293b31;border-color:#53675b;}
+body[data-site-mode="chesscom"] #gameModeCard .mode-tabs{margin:12px 0;}
+body[data-site-mode="chesscom"] .player-strip{background:#172a20;border-color:#34513c;padding:12px;}
+body[data-site-mode="chesscom"] .player-strip strong{font-size:15px;}
+body[data-site-mode="chesscom"] .player-strip small{font-size:12px;}
+body[data-site-mode="chesscom"] .clock-bar{margin:10px 0;gap:10px;}
+body[data-site-mode="chesscom"] .clock-box{background:#202b25;border-color:#48594d;padding:10px 14px;}
+body[data-site-mode="chesscom"] .clock-box strong{font-size:27px;}
+body[data-site-mode="chesscom"] .chessboard{width:min(100%,min(72vh,720px));margin:0 auto;border:5px solid #28372d;border-radius:3px;}
+body[data-site-mode="chesscom"] .square{font-size:clamp(24px,4.2vw,64px);}
+body[data-site-mode="chesscom"] .status-line{margin-top:10px;text-align:center;}
+body[data-site-mode="chesscom"] #gameToolsPanel .move-history{max-height:34vh;overflow:auto;}
+body[data-site-mode="chesscom"] #gameToolsPanel .board-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+body[data-site-mode="chesscom"] #gameToolsPanel .board-actions button{min-height:44px;}
+body[data-site-mode="chesscom"] .rating-line{font-size:14px;}
+@media(max-width:1050px){
+ body[data-site-mode="chesscom"] .sidebar{height:auto;min-height:72px;padding:10px 12px;gap:10px;flex-wrap:wrap;}
+ body[data-site-mode="chesscom"] .brand{font-size:19px;}
+ body[data-site-mode="chesscom"] .brand-mark.small{width:36px;height:36px;font-size:26px;}
+ body[data-site-mode="chesscom"] .sidebar nav{gap:2px;}
+ body[data-site-mode="chesscom"] .nav-link{padding:9px 10px;font-size:12px;}
+ body[data-site-mode="chesscom"] .main-content{margin-top:100px;padding:12px;}
+ body[data-site-mode="chesscom"] #page-play .play-layout{grid-template-columns:minmax(190px,28%) minmax(300px,1fr);}
+ body[data-site-mode="chesscom"] #page-play .board-column{grid-column:2;}
+ body[data-site-mode="chesscom"] #gameModeCard{grid-column:1;grid-row:1;}
+ body[data-site-mode="chesscom"] #gameToolsPanel{grid-column:1;grid-row:2;margin-top:12px;}
+ body[data-site-mode="chesscom"] .chessboard{width:100%;}
+}
+@media(max-width:650px){
+ body[data-site-mode="chesscom"] .sidebar{position:relative;inset:auto;display:block;height:auto;}
+ body[data-site-mode="chesscom"] .brand{margin-bottom:10px;}
+ body[data-site-mode="chesscom"] .sidebar nav{margin:0;overflow-x:auto;}
+ body[data-site-mode="chesscom"] .main-content{margin:0;}
+ body[data-site-mode="chesscom"] #page-play .play-layout{display:flex;flex-direction:column;}
+ body[data-site-mode="chesscom"] #page-play .board-column{order:0;width:100%;}
+ body[data-site-mode="chesscom"] #gameModeCard{order:1;width:100%;}
+ body[data-site-mode="chesscom"] #gameToolsPanel{order:2;width:100%;}
+ body[data-site-mode="chesscom"] .chessboard{width:100%;}
+}
