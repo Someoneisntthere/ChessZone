@@ -4,6 +4,33 @@
   const SUPABASE_URL = "https://lltjxmtmnhggbcjgjomt.supabase.co";
   const SUPABASE_KEY = "sb_publishable_ANnW5ZEzuPm0TQQS0fR_zQ_Nwp1wa8f";
   const $ = id => document.getElementById(id);
+  // Early, self-contained settings preview: independent of the later game/UI setup.
+  function renderBoardPreviewImmediate(){
+    const host=$("boardPreview");if(!host)return;
+    host.innerHTML="";
+    host.style.setProperty("display","grid","important");
+    host.style.setProperty("grid-template-columns","repeat(8,minmax(0,1fr))","important");
+    host.style.setProperty("grid-template-rows","repeat(8,minmax(0,1fr))","important");
+    host.style.setProperty("width","min(100%,340px)","important");
+    host.style.setProperty("height","min(82vw,340px)","important");
+    host.style.setProperty("min-height","260px","important");
+    host.style.setProperty("aspect-ratio","1 / 1","important");
+    host.style.setProperty("overflow","hidden","important");
+    host.style.setProperty("background","#769656","important");
+    host.style.setProperty("border","3px solid #526b43","important");
+    const back=["r","n","b","q","k","b","n","r"],glyph={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+    for(let n=0;n<64;n++){
+      const rank=Math.floor(n/8),file=n%8,cell=document.createElement("div");
+      cell.style.cssText="display:grid!important;place-items:center!important;min-width:0!important;min-height:0!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;box-sizing:border-box!important;background:"+(rank+file)%2===0?"#eeeed2":"#769656";
+      // Set square colour separately to avoid any CSS shorthand parsing issues.
+      cell.style.setProperty("background-color",(rank+file)%2===0?"#eeeed2":"#769656","important");
+      let pc=null;if(rank===0)pc=["b",back[file]];else if(rank===1)pc=["b","p"];else if(rank===6)pc=["w","p"];else if(rank===7)pc=["w",back[file]];
+      if(pc){const piece=document.createElement("span");piece.textContent=glyph[pc[1]];piece.style.cssText="display:block!important;visibility:visible!important;opacity:1!important;font-family:'Segoe UI Symbol','Arial Unicode MS','DejaVu Sans',serif!important;font-size:clamp(20px,7vw,37px)!important;line-height:1!important;color:"+(pc[0]==="w"?"#fff":"#202020")+"!important;text-shadow:"+(pc[0]==="w"?"-1px -1px 1px #333,1px -1px 1px #333,-1px 1px 1px #333,1px 1px 1px #333":"0 1px 2px #fff")+"!important;";cell.appendChild(piece);}
+      host.appendChild(cell);
+    }
+  }
+  renderBoardPreviewImmediate();
+
   let supabase = null, user = null, username = localStorage.getItem("cz_username") || "", movePending = false, onlineReady = false, resultDismissed = false, resignation = null, onlineDrawAgreed = false, drawOfferBy = null;
   let game = new Chess(), mode = "computer", selected = null, legalTargets = [], flipped = false, roomId = null, gameChannel = null, inviteChannel = null, pendingInvite = null, onlineColor = null, beginnerReplyPending = false, computerReplyPending = false;
   let lessonIndex = 0, lessonGame = null, currentLesson = 0, dragStart = null, suppressBoardClickUntil = 0, boardArrows = [];
