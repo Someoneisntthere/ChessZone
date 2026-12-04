@@ -1219,9 +1219,9 @@ async function sendOnlineMove() {
     const preview=$("boardPreview");
     if(preview){
       preview.dataset.theme=theme;preview.dataset.pieceSet=pieces;preview.innerHTML="";
-      const sample=[["w","r"],["w","n"],["w","b"],["w","q"],["w","k"],["w","p"],["b","p"],["b","k"],["b","q"],["b","b"],["b","n"],["b","r"],["w","p"],["b","p"],["w","p"],["b","p"]];
+      const sample=[];const backRank=["r","n","b","q","k","b","n","r"];for(let f=0;f<8;f++){sample.push(["b",backRank[f]],["b","p"]);}for(let f=0;f<8;f++){sample.push(["w","p"],["w",backRank[f]]);}
       sample.forEach((p,i)=>{
-        const cell=document.createElement("span");cell.className="preview-square "+(((Math.floor(i/4)+i%4)%2===0)?"light":"dark");
+        const cell=document.createElement("span");cell.className="preview-square "+(((Math.floor(i/8)+i%8)%2===0)?"light":"dark");
         const img=document.createElement("img");img.src=pieces==="chessnut"?"pieces/chessnut/"+p[0]+p[1].toUpperCase()+".svg":"pieces/"+pieces+"/"+p[1]+".svg";img.alt="";img.className=p[0]==="w"?"preview-white":"preview-black";img.onerror=()=>{const glyph=document.createElement("span");glyph.className="preview-piece-glyph "+(p[0]==="w"?"white":"black");glyph.textContent=({k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"})[p[1]]||"♟";img.replaceWith(glyph);};cell.append(img);
         preview.append(cell);
       });
