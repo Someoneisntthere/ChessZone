@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ChessZone — Play Chess</title>
-  <link rel="stylesheet" href="style.css?v=switchorientation20261204">
+  <link rel="stylesheet" href="style.css?v=swapsides20261204">
   <link id="chesscomStylesheet" rel="stylesheet" href="chesscom.css?v=controlsrepair20261204" disabled>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -211,9 +211,9 @@
           <p class="eyebrow">SITE APPEARANCE</p>
           <h3>Choose your mode</h3>
           <div class="appearance-mode-switch-row">
-            <label for="siteModeSwitch" class="appearance-mode-label">Chess.com Mode <span>(OW)</span></label>
-            <button type="button" id="siteModeSwitch" class="mode-switch" role="switch" aria-checked="false" aria-label="Switch between Chess.com Mode and ChessZone Mode" onclick="(function(b){var enabled=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',String(enabled));b.classList.toggle('is-on',enabled);document.body.dataset.siteMode=enabled?'chesscom':'chesszone';var css=document.getElementById('chesscomStylesheet');if(css)css.disabled=!enabled;try{localStorage.setItem('cz_site_mode',enabled?'chesscom':'chesszone')}catch(e){}if(window.czSetSiteMode)window.czSetSiteMode(enabled)})(this)"><span class="mode-switch-thumb" aria-hidden="true"></span></button>
             <label for="siteModeSwitch" class="appearance-mode-label">ChessZone Mode</label>
+            <button type="button" id="siteModeSwitch" class="mode-switch" role="switch" aria-checked="false" aria-label="Switch between Chess.com Mode and ChessZone Mode" onclick="(function(b){var enabled=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',String(enabled));b.classList.toggle('is-on',enabled);document.body.dataset.siteMode=enabled?'chesscom':'chesszone';var css=document.getElementById('chesscomStylesheet');if(css)css.disabled=!enabled;try{localStorage.setItem('cz_site_mode',enabled?'chesscom':'chesszone')}catch(e){}if(window.czSetSiteMode)window.czSetSiteMode(enabled)})(this)"><span class="mode-switch-thumb" aria-hidden="true"></span></button>
+            <label for="siteModeSwitch" class="appearance-mode-label">Chess.com Mode <span>(OW)</span></label>
           </div>
           <p class="tiny muted">This changes the look of ChessZone on this device. Your account, games and board preferences stay the same.</p>
         </div>
