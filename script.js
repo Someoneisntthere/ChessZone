@@ -68,29 +68,33 @@
   }
   function applyUsername(name){username=name;localStorage.setItem("cz_username",name);$("sideUsername").textContent=playerElo+" • "+name;$("topUsername").textContent=playerElo+" • "+name;$("myBoardName").textContent=name;$("profileUsername").textContent=name;$("changeUsername").value=name;updateAvatarDisplay();}
   function showApp(){
-    $("welcome").hidden=true;$("app").hidden=false;
-    applyUsername(username);
+    // Open the app shell first; profile/network/game initialization must not
+    // be able to leave the user blocked at the welcome form.
+    $("welcome").hidden=true;
+    $("app").hidden=false;
+    try{applyUsername(username);}catch(error){console.error("Profile UI startup:",error);}
     try{initSupabase();}catch(error){console.error("Supabase startup:",error);}
     try{prepareGameLobby();}
     catch(error){
       console.error("Game lobby startup failed:",error);
       const note=$("usernameEntryMessage");
-      if(note)note.textContent="ChessZone opened, but game setup failed: "+(error?.message||String(error));
+      if(note)note.textContent="ChessZone is open, but game setup failed: "+(error?.message||String(error));
       try{game.reset();refreshBoard();}catch(boardError){console.error("Board recovery failed:",boardError);}
     }
   }
   function enterChessZone(e){
     if(e)e.preventDefault();
     const input=$("usernameInput"),note=$("usernameEntryMessage");
-    const n=input.value.trim();
+    const n=(input?.value||"").trim();
     if(!isSafeUsername(n)){
-      if(note)note.textContent="Please choose a valid username: 3–18 letters, numbers or underscores. Avoid reserved words and personal information.";
-      input.setAttribute("aria-invalid","true");input.focus();return;
+      if(note)note.textContent="Choose a valid username (3–18 letters, numbers or underscores).";
+      input?.setAttribute("aria-invalid","true");input?.focus();return;
     }
     if(note)note.textContent="";
-    input.removeAttribute("aria-invalid");
-    try{applyUsername(n);showApp();}
-    catch(error){console.error("Could not enter ChessZone:",error);if(note)note.textContent="Could not enter ChessZone: "+(error?.message||String(error)); }
+    input?.removeAttribute("aria-invalid");
+    username=n;
+    try{localStorage.setItem("cz_username",n);}catch(error){console.warn("Could not save username:",error);}
+    showApp();
   }
   $("usernameForm").addEventListener("submit",enterChessZone);
   $("enterChessZoneButton")?.addEventListener("click",enterChessZone);
