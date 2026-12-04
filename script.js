@@ -106,30 +106,6 @@
   }
   $("usernameForm").addEventListener("submit",enterChessZone);
   $("enterChessZoneButton")?.addEventListener("click",e=>{e.preventDefault();enterChessZone(e);});
-  $("signInForm").addEventListener("submit",async e=>{
-    e.preventDefault();
-    const button=$("signInButton"),message=$("signInMessage");
-    const email=$("loginEmail").value.trim(),password=$("loginPassword").value;
-    button.disabled=true;button.textContent="SIGNING IN…";message.textContent="Checking your account…";
-    try{
-      const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-      const {data,error}=await client.auth.signInWithPassword({email,password});
-      if(error)throw error;
-      const {data:profile,error:profileError}=await client.from("cz_profiles").select("username").eq("id",data.user.id).maybeSingle();
-      if(profileError)console.warn("Could not load username:",profileError.message);
-      const saved=profile?.username||"";
-      if(!isSafeUsername(saved)){
-        message.textContent="Your account is signed in. Choose a safe public username above, then select ENTER CHESSZONE. Do not use your email or real name.";
-        $("usernameInput").focus();
-        return;
-      }
-      applyUsername(saved);
-      showApp();
-    }catch(error){
-      console.error("Sign in failed:",error);
-      message.textContent=error.message||"Could not sign in. Check your email and password.";
-    }finally{button.disabled=false;button.textContent="SIGN IN";}
-  });
 
   function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",puzzles:"Puzzle journey",friends:"Friends",settings:"Settings",profile:"Your profile"})[page];if(page==="settings"&&typeof renderSettingsBoardPreview==="function")renderSettingsBoardPreview();}
   document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
