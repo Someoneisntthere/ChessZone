@@ -645,3 +645,22 @@ html body[data-site-mode="chesscom"] .cc-game-info[hidden]{
 html body[data-site-mode="chesscom"] #gameToolsPanel[hidden]{
   display:none !important;
 }
+
+
+/* Keep Move History directly beneath Game Information in the right column. */
+html body[data-site-mode="chesscom"] #page-play #ccGameInfo{
+  grid-column:3 !important;grid-row:1 !important;align-self:start !important;
+}
+html body[data-site-mode="chesscom"] #page-play #gameToolsPanel{
+  grid-column:3 !important;grid-row:2 !important;align-self:start !important;margin-top:0 !important;
+}
+@media (max-width:1180px) and (min-width:781px){
+  html body[data-site-mode="chesscom"] #page-play #ccGameInfo{grid-column:1 !important;grid-row:1 !important}
+  html body[data-site-mode="chesscom"] #page-play #gameToolsPanel{grid-column:1 !important;grid-row:2 !important}
+}
+@media (max-width:780px){
+  html body[data-site-mode="chesscom"] #page-play #ccGameInfo{order:0 !important}
+  html body[data-site-mode="chesscom"] #page-play #gameToolsPanel{order:1 !important}
+  html body[data-site-mode="chesscom"] #page-play .board-column{order:2 !important}
+  html body[data-site-mode="chesscom"] #page-play #gameModeCard{order:3 !important}
+}
