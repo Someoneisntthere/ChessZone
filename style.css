@@ -1969,3 +1969,9 @@ body[data-site-mode="chesscom"] .cc-time-chooser,body[data-site-mode="chesscom"]
  body[data-site-mode="chesscom"] .cc-time-tile{min-height:92px;}
  body[data-site-mode="chesscom"] .chessboard{width:100%;}
 }
+
+/* Keep Chess.com-only UI additions completely out of the default ChessZone layout. */
+.cc-time-chooser,.cc-rating-card,.cc-game-info{display:none;}
+body[data-site-mode="chesscom"] .cc-time-chooser,
+body[data-site-mode="chesscom"] .cc-rating-card{display:grid;}
+body[data-site-mode="chesscom"] .cc-rating-card{display:flex;}
