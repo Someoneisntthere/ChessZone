@@ -4,59 +4,8 @@
   const SUPABASE_URL = "https://lltjxmtmnhggbcjgjomt.supabase.co";
   const SUPABASE_KEY = "sb_publishable_ANnW5ZEzuPm0TQQS0fR_zQ_Nwp1wa8f";
   const $ = id => document.getElementById(id);
-  // Early, self-contained settings preview: independent of the later game/UI setup.
-  function renderBoardPreviewImmediate(){
-    const host=$("boardPreview");if(!host)return;
-    host.innerHTML="";
-    host.style.setProperty("display","grid","important");
-    host.style.setProperty("grid-template-columns","repeat(8,minmax(0,1fr))","important");
-    host.style.setProperty("grid-template-rows","repeat(8,minmax(0,1fr))","important");
-    host.style.setProperty("width","min(100%,340px)","important");
-    host.style.setProperty("height","min(82vw,340px)","important");
-    host.style.setProperty("min-height","260px","important");
-    host.style.setProperty("aspect-ratio","1 / 1","important");
-    host.style.setProperty("overflow","hidden","important");
-    host.style.setProperty("background","#769656","important");
-    host.style.setProperty("border","3px solid #526b43","important");
-    const back=["r","n","b","q","k","b","n","r"],glyph={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
-    for(let n=0;n<64;n++){
-      const rank=Math.floor(n/8),file=n%8,cell=document.createElement("div");
-      cell.style.cssText="display:grid!important;place-items:center!important;min-width:0!important;min-height:0!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;box-sizing:border-box!important;background:"+(rank+file)%2===0?"#eeeed2":"#769656";
-      // Set square colour separately to avoid any CSS shorthand parsing issues.
-      cell.style.setProperty("background-color",(rank+file)%2===0?"#eeeed2":"#769656","important");
-      let pc=null;if(rank===0)pc=["b",back[file]];else if(rank===1)pc=["b","p"];else if(rank===6)pc=["w","p"];else if(rank===7)pc=["w",back[file]];
-      if(pc){const piece=document.createElement("span");piece.textContent=glyph[pc[1]];piece.style.cssText="display:block!important;visibility:visible!important;opacity:1!important;font-family:'Segoe UI Symbol','Arial Unicode MS','DejaVu Sans',serif!important;font-size:clamp(20px,7vw,37px)!important;line-height:1!important;color:"+(pc[0]==="w"?"#fff":"#202020")+"!important;text-shadow:"+(pc[0]==="w"?"-1px -1px 1px #333,1px -1px 1px #333,-1px 1px 1px #333,1px 1px 1px #333":"0 1px 2px #fff")+"!important;";cell.appendChild(piece);}
-      host.appendChild(cell);
-    }
-  }
-  renderBoardPreviewImmediate();
-
-  let supabase = null, user = null, username = localStorage.getItem("cz_username") || "", movePending = false, onlineReady = false, resultDismissed = false, resignation = null, onlineDrawAgreed = false, drawOfferBy = null;
-  let game = new Chess(), mode = "computer", selected = null, legalTargets = [], flipped = false, roomId = null, gameChannel = null, inviteChannel = null, pendingInvite = null, onlineColor = null, beginnerReplyPending = false, computerReplyPending = false;
-  let lessonIndex = 0, lessonGame = null, currentLesson = 0, dragStart = null, suppressBoardClickUntil = 0, boardArrows = [];
-  let wins = Number(localStorage.getItem("cz_wins") || 0), xp = Number(localStorage.getItem("cz_xp") || 0);
-  let clockMs={w:0,b:0}, clockLast=0, clockTimer=null, clockEnabled=false, clockExpired=false, ratedResultApplied=false, onlinePollTimer=null, invitePollTimer=null, lastOnlineFen=null, onlineInitialFen=null, onlineClockStarted=false, lastAppliedPly=0, onlinePollBusy=false, onlineSyncEpoch=0;
-  let playerElo=Number(localStorage.getItem("cz_elo")||500);
-  const openings = [
-    {name:"Sicilian Defence",items:[
-      {name:"Closed Sicilian",level:"Beginner",line:["e2e4","c7c5","b1c3","b8c6","g2g3","g7g6","f1g2"],notes:["White claims the centre with the king's pawn.","Black challenges the centre from the c-file.","White develops the knight without opening the centre immediately.","Black develops and adds pressure to d4.","White prepares to fianchetto the bishop.","Black mirrors the kingside fianchetto plan.","The bishop takes a long diagonal."]},
-      {name:"Open Sicilian",level:"Intermediate",line:["e2e4","c7c5","g1f3","d7d6","d2d4","c5d4","f3d4"],notes:["White takes central space.","Black attacks the d4 square.","White develops and prepares d4.","Black supports the centre.","White opens the centre.","Black captures the pawn.","White recaptures with a developed piece."]},
-      {name:"Najdorf Variation",level:"Advanced",line:["e2e4","c7c5","g1f3","d7d6","d2d4","c5d4","f3d4","g8f6","b1c3","a7a6"],notes:["A flexible Sicilian structure.","Black contests the centre.","Develop with tempo in mind.","Black supports e5 and controls key squares.","White opens the centre.","Black exchanges pawns.","White recaptures.","Black develops and attacks e4.","White protects the centre.","The Najdorf move prepares ...b5."]},
-      {name:"Dragon Variation",level:"Advanced",line:["e2e4","c7c5","g1f3","d7d6","d2d4","c5d4","f3d4","g8f6","b1c3","g7g6"],notes:["The Sicilian begins.","Black challenges the centre.","White develops.","Black supports the centre.","White opens lines.","Black captures.","White recaptures.","Black develops.","White develops.","Black prepares a kingside fianchetto."]}
-    ]},
-    {name:"Ruy Lopez",items:[
-      {name:"Closed Ruy Lopez",level:"Intermediate",line:["e2e4","e7e5","g1f3","b8c6","f1b5","a7a6","b5a4","g8f6"],notes:["White takes the centre.","Black mirrors.","White attacks e5.","Black defends the pawn.","The bishop pins the knight indirectly.","Black asks the bishop a question.","White keeps the bishop active.","Black develops and attacks e4."]},
-      {name:"Berlin Defence",level:"Advanced",line:["e2e4","e7e5","g1f3","b8c6","f1b5","g8f6"],notes:["Central control.","Black responds symmetrically.","White develops with tempo.","Black defends e5.","The Ruy Lopez bishop move.","The Berlin Defence."]}
-    ]},
-    {name:"Queen's Gambit",items:[
-      {name:"Queen's Gambit Declined",level:"Beginner",line:["d2d4","d7d5","c2c4","e7e6","b1c3","g8f6"],notes:["White occupies the centre.","Black mirrors.","White offers a flank pawn to challenge d5.","Black supports the centre.","White develops.","Black develops and protects d5."]},
-      {name:"Slav Defence",level:"Intermediate",line:["d2d4","d7d5","c2c4","c7c6","g1f3","g8f6"],notes:["White takes central space.","Black occupies the centre.","White challenges d5.","Black supports d5 while keeping the c8 bishop free.","White develops.","Black develops."]}
-    ]},
-    {name:"Italian Game",items:[
-      {name:"Giuoco Piano",level:"Beginner",line:["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5"],notes:["White takes the centre.","Black mirrors.","White develops.","Black develops.","The bishop targets f7.","Black develops actively." ]},
-      {name:"Two Knights Defence",level:"Intermediate",line:["e2e4","e7e5","g1f3","b8c6","f1c4","g8f6"],notes:["White takes the centre.","Black mirrors.","White develops.","Black develops.","White aims at f7.","Black challenges e4 and develops."]}
-    ]}
-  ];
+  // Immediate preview uses the same renderer and saved preferences as Settings.
+  function renderBoardPreviewImmediate(){renderSettingsBoardPreview();}
   function formatClock(ms){if(ms<=0)return "0:00";const total=Math.ceil(ms/1000),m=Math.floor(total/60),sec=total%60;return m+":"+String(sec).padStart(2,"0");}
   function paintClocks(){const w=clockEnabled?formatClock(clockMs.w):"∞",b=clockEnabled?formatClock(clockMs.b):"∞";$("myClock").textContent=onlineColor==="b"?b:w;$("opponentClock").textContent=onlineColor==="b"?w:b;$("myClockLabel").textContent=onlineColor==="b"?"BLACK":"WHITE";$("opponentClockLabel").textContent=onlineColor==="b"?"WHITE":"BLACK";$("myClock").classList.toggle("clock-low",clockEnabled&&clockMs[onlineColor||"w"]<=30000);$("opponentClock").classList.toggle("clock-low",clockEnabled&&clockMs[onlineColor==="b"?"w":"b"]<=30000);}
   function stopClock(){if(clockTimer){clearInterval(clockTimer);clockTimer=null;}clockLast=0;}
@@ -1260,26 +1209,28 @@ async function sendOnlineMove() {
   // Board themes and piece previews.
   function renderSettingsBoardPreview(){
     const preview=$("boardPreview");if(!preview)return;
-    preview.innerHTML="";preview.style.setProperty("display","grid","important");
+    const theme=localStorage.getItem("cz_board_theme")||"crimson",set=getPieceSet();
+    const palettes={crimson:["#090909","#650018"],emerald:["#173b2d","#075b3a"],ocean:["#102a40","#07517a"],purple:["#261333","#55206d"]};
+    const colors=palettes[theme]||palettes.crimson;
+    preview.innerHTML="";preview.dataset.theme=theme;preview.dataset.pieceSet=set;
+    preview.style.setProperty("display","grid","important");
     preview.style.setProperty("grid-template-columns","repeat(8,minmax(0,1fr))","important");
     preview.style.setProperty("grid-template-rows","repeat(8,minmax(0,1fr))","important");
-    preview.style.setProperty("background","#769656","important");
-    const rank=["r","n","b","q","k","b","n","r"],glyphs={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+    preview.style.setProperty("aspect-ratio","1 / 1","important");
+    const back=["r","n","b","q","k","b","n","r"],glyph={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
     for(let i=0;i<64;i++){
-      const row=Math.floor(i/8),file=i%8,cell=document.createElement("span");
-      const light=(row+file)%2===0;
+      const row=Math.floor(i/8),file=i%8,cell=document.createElement("span"),light=(row+file)%2===0;
       cell.className="preview-square "+(light?"light":"dark");
       cell.style.setProperty("display","grid","important");cell.style.setProperty("place-items","center","important");
-      cell.style.setProperty("background-color",light?"#eeeed2":"#769656","important");
+      cell.style.setProperty("background-color",light?colors[0]:colors[1],"important");
       cell.style.setProperty("min-width","0","important");cell.style.setProperty("min-height","0","important");
-      let piece=null;if(row===0)piece=["b",rank[file]];else if(row===1)piece=["b","p"];else if(row===6)piece=["w","p"];else if(row===7)piece=["w",rank[file]];
-      if(piece){
-        const el=document.createElement("span");el.textContent=glyphs[piece[1]];el.style.setProperty("display","block","important");
-        el.style.setProperty("font-family","'DejaVu Sans','Segoe UI Symbol','Arial Unicode MS',serif","important");
-        el.style.setProperty("font-size","clamp(20px,5vw,39px)","important");el.style.setProperty("line-height","1","important");
-        el.style.setProperty("color",piece[0]==="w"?"#fff":"#202020","important");
-        el.style.setProperty("text-shadow",piece[0]==="w"?"-1px -1px 1px #333,1px -1px 1px #333,-1px 1px 1px #333,1px 1px 1px #333":"0 1px 2px #fff","important");
-        cell.append(el);
+      let p=null;if(row===0)p=["b",back[file]];else if(row===1)p=["b","p"];else if(row===6)p=["w","p"];else if(row===7)p=["w",back[file]];
+      if(p){
+        const img=document.createElement("img");img.alt=(p[0]==="w"?"White ":"Black ")+p[1];img.draggable=false;
+        img.style.setProperty("width","88%","important");img.style.setProperty("height","88%","important");img.style.setProperty("object-fit","contain","important");img.style.setProperty("display","block","important");
+        img.src=set==="chessnut"?"pieces/chessnut/"+p[0]+p[1].toUpperCase()+".svg":"pieces/"+set+"/"+p[1]+".svg";
+        img.onerror=()=>{img.onerror=null;const fallback=document.createElement("span");fallback.textContent=glyph[p[1]];fallback.style.fontSize="clamp(20px,5vw,39px)";fallback.style.color=p[0]==="w"?"#fff":"#202020";fallback.style.textShadow=p[0]==="w"?"0 1px 3px #222":"0 1px 2px #fff";img.replaceWith(fallback);};
+        cell.append(img);
       }
       preview.append(cell);
     }
