@@ -10,6 +10,8 @@
   let wins = Number(localStorage.getItem("cz_wins") || 0), xp = Number(localStorage.getItem("cz_xp") || 0);
   let clockMs={w:0,b:0}, clockLast=0, clockTimer=null, clockEnabled=false, clockExpired=false, ratedResultApplied=false;
   let playerElo=Number(localStorage.getItem("cz_elo")||500);
+  let onlinePollTimer=null, lastOnlineFen=null, onlineInitialFen=null, onlineClockStarted=false, lastAppliedPly=0, onlinePollBusy=false, onlineSyncEpoch=0, onlineReady=false;
+  let resignation=null, resultDismissed=false, onlineDrawAgreed=false, drawOfferBy=null, computerReplyPending=false, beginnerReplyPending=false;
   // Immediate preview uses the same renderer and saved preferences as Settings.
   function renderBoardPreviewImmediate(){renderSettingsBoardPreview();}
   function formatClock(ms){if(ms<=0)return "0:00";const total=Math.ceil(ms/1000),m=Math.floor(total/60),sec=total%60;return m+":"+String(sec).padStart(2,"0");}
