@@ -758,3 +758,36 @@ html body[data-site-mode="chesscom"] #page-play .cc-right-stack > #gameToolsPane
     grid-column:2 !important;grid-row:2 !important;
   }
 }
+
+
+/* Give the Chess.com Mode board more of the available screen space. */
+html body[data-site-mode="chesscom"] #page-play .play-layout{
+  grid-template-columns:minmax(210px,18vw) minmax(0,1fr) minmax(220px,18vw) !important;
+  column-gap:12px !important;
+}
+html body[data-site-mode="chesscom"] #page-play .board-column{
+  min-width:0 !important;
+  padding-left:0 !important;
+  padding-right:0 !important;
+}
+html body[data-site-mode="chesscom"] #page-play .chessboard{
+  width:min(100%,calc(100vh - 150px)) !important;
+  max-width:100% !important;
+  height:auto !important;
+  aspect-ratio:1 / 1 !important;
+}
+@media (max-width:1180px) and (min-width:781px){
+  html body[data-site-mode="chesscom"] #page-play .play-layout{
+    grid-template-columns:minmax(210px,250px) minmax(0,1fr) !important;
+    column-gap:12px !important;
+  }
+  html body[data-site-mode="chesscom"] #page-play .chessboard{
+    width:min(100%,calc(100vh - 150px)) !important;
+  }
+}
+@media (max-width:780px){
+  html body[data-site-mode="chesscom"] #page-play .play-layout{display:flex !important}
+  html body[data-site-mode="chesscom"] #page-play .chessboard{
+    width:100% !important;max-width:100% !important;
+  }
+}
