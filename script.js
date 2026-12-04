@@ -67,7 +67,18 @@
     ["avatar","topAvatar","profileAvatar","myBoardAvatar"].forEach(id=>paintAvatar(id,saved,(username||"P")[0].toUpperCase()));
   }
   function applyUsername(name){username=name;localStorage.setItem("cz_username",name);$("sideUsername").textContent=playerElo+" • "+name;$("topUsername").textContent=playerElo+" • "+name;$("myBoardName").textContent=name;$("profileUsername").textContent=name;$("changeUsername").value=name;updateAvatarDisplay();}
-  function showApp(){ $("welcome").hidden=true;$("app").hidden=false;applyUsername(username);initSupabase();prepareGameLobby();}
+  function showApp(){
+    $("welcome").hidden=true;$("app").hidden=false;
+    applyUsername(username);
+    try{initSupabase();}catch(error){console.error("Supabase startup:",error);}
+    try{prepareGameLobby();}
+    catch(error){
+      console.error("Game lobby startup failed:",error);
+      const note=$("usernameEntryMessage");
+      if(note)note.textContent="ChessZone opened, but game setup failed: "+(error?.message||String(error));
+      try{game.reset();refreshBoard();}catch(boardError){console.error("Board recovery failed:",boardError);}
+    }
+  }
   function enterChessZone(e){
     if(e)e.preventDefault();
     const input=$("usernameInput"),note=$("usernameEntryMessage");
@@ -79,7 +90,7 @@
     if(note)note.textContent="";
     input.removeAttribute("aria-invalid");
     try{applyUsername(n);showApp();}
-    catch(error){console.error("Could not enter ChessZone:",error);if(note)note.textContent="ChessZone couldn't open. Refresh the page and try again."; }
+    catch(error){console.error("Could not enter ChessZone:",error);if(note)note.textContent="Could not enter ChessZone: "+(error?.message||String(error)); }
   }
   $("usernameForm").addEventListener("submit",enterChessZone);
   $("enterChessZoneButton")?.addEventListener("click",enterChessZone);
