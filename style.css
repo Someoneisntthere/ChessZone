@@ -1974,3 +1974,26 @@ html body.mode-switching[data-site-mode="chesszone"]::after{
 #photoMessage{margin:0;min-height:18px}
 .avatar img{object-fit:cover}
 @media(max-width:520px){.profile-card .profile-photo-editor{align-items:flex-start;flex-direction:column}.profile-photo-drop{min-height:100px}}
+
+/* Profile match history: recent computer and online results, never local pass-and-play. */
+.profile-grid{grid-template-columns:minmax(260px,340px) minmax(320px,1fr)}
+.last-games-card{min-width:0;align-self:start}
+.last-games-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.last-games-heading h3{margin:0}
+.last-games-count{display:grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border-radius:9px;background:#26000a;border:1px solid #8e102a;color:#ff526d;font-weight:800;font-size:12px}
+.last-games-list{display:grid;gap:10px}
+.last-games-empty{margin:0;padding:16px 10px;text-align:center;line-height:1.6}
+.last-game-row{display:grid;grid-template-columns:58px minmax(0,1fr) 42px;align-items:center;gap:12px;padding:11px;border:1px solid #3c2027;border-radius:12px;background:linear-gradient(130deg,#141012,#0a090a)}
+.last-game-mini-board{width:58px;height:58px;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);overflow:hidden;border:1px solid #58434a;border-radius:6px;font-size:8px;line-height:1;place-items:center}
+.mini-square{display:grid;place-items:center;width:100%;height:100%;font-family:serif;font-size:clamp(6px,1.2vw,12px);color:#171717}
+.mini-square.light{background:#e8d8c6}.mini-square.dark{background:#8c4c58}.mini-square:nth-child(odd){}
+.last-game-players{display:grid;min-width:0;gap:2px}
+.last-game-players strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.last-game-you{color:#f4f0ef}.last-game-opponent{color:#c6a9af}
+.last-game-versus{font-size:9px;color:#8d777d}
+.last-game-players small{font-size:8px;letter-spacing:.8px;color:#a98d95}
+.last-game-date{margin-top:3px}
+.last-game-score{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-weight:800;font-size:13px;line-height:1.15}
+.last-game-score span{font-size:8px;color:#78666b}
+.last-game-score.is-win strong:first-child{color:#6ed69a}.last-game-score.is-loss strong:first-child{color:#ff6277}.last-game-score.is-draw strong{color:#d7c6a0}
+@media(max-width:760px){.profile-grid{grid-template-columns:1fr}.last-game-row{grid-template-columns:52px minmax(0,1fr) 36px;padding:9px;gap:9px}.last-game-mini-board{width:52px;height:52px}}
