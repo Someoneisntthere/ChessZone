@@ -650,6 +650,7 @@ function clickMain(sq) {
       const gameId=result?.game_id||result?.id;
       if(!gameId)throw new Error("The server accepted the invitation but did not return a game ID. Please check the Supabase cz_accept_invite function.");
       $("inviteToast").hidden=true;pendingInvite=null;
+      navigate("play");
       await enterOnlineGame(gameId,result.room_code||"Online game",result.player_color||result.color);
     }catch(error){
       console.error("Accept invitation failed:",error);
