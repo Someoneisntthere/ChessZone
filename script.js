@@ -479,6 +479,30 @@ function clickMain(sq) {
   $("resultNewGameButton").onclick=startNewGameFromResult;$("changeModeBtn").onclick=()=>{stopClock();$("gameResultOverlay").hidden=true;$("gameToolsPanel").hidden=true;$("gameModeCard").hidden=false;$("changeModeBtn").hidden=true;};$("resultCloseButton").onclick=()=>{resultDismissed=true;$("gameResultOverlay").hidden=true;};$("startComputer").onclick=()=>startComputerGame(true);$("startLocal").onclick=()=>startLocalGame(true);$("flipBtn").onclick=()=>{flipped=!flipped;refreshBoard();};$("resignBtn").onclick=()=>{if(mode==="online"){resignOnlineGame();return;}if(!gameStarted||game.game_over()||clockExpired||resignation)return;if(!window.confirm("Resign this game?"))return;const resigned=mode==="computer"?"You":(game.turn()==="w"?"White":"Black");const winner=mode==="computer"?"Computer":(game.turn()==="w"?"Black":"White");resignation={resigned,winner};stopClock();refreshBoard();};
   document.querySelectorAll(".mode-tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mode-tab").forEach(x=>x.classList.toggle("selected",x===b));mode=b.dataset.mode;$("resignBtn").hidden=mode==="online"&&!roomId;$("drawOfferBtn").hidden=mode!=="online"||!roomId;["computer","local","online"].forEach(x=>$((x==="computer"?"computerControls":x==="local"?"localControls":"onlineControls")).hidden=x!==mode);if(mode==="computer"||mode==="local")setDefaultTime(0);if(mode==="online"){setDefaultTime(600);$("opponentName").textContent="Online opponent";$("opponentInfo").textContent="Waiting for invitation or room";}});
   let friendRows=[];
+  async function loadFriendHistory(friend,host){
+    host.innerHTML="";
+    const note=document.createElement("p");note.className="tiny muted";note.textContent="Loading profile and recent games…";host.append(note);
+    if(!supabase){note.textContent="ChessZone is offline. Reconnect to view this player's cloud history.";return;}
+    let profileResult=await supabase.from("cz_profiles").select("username,elo,avatar_data").eq("id",friend.id).maybeSingle();
+    if(profileResult.error&&/avatar_data|column/i.test(profileResult.error.message))profileResult=await supabase.from("cz_profiles").select("username,elo").eq("id",friend.id).maybeSingle();
+    if(profileResult.error){note.textContent="Could not load this player's profile: "+profileResult.error.message;return;}
+    const profile=profileResult.data||friend;
+    host.innerHTML="";
+    const head=document.createElement("div");head.className="friend-stats-profile";
+    const photo=document.createElement("div");photo.className="avatar friend-stats-avatar";
+    if(profile.avatar_data){const img=document.createElement("img");img.src=profile.avatar_data;img.alt=(profile.username||friend.username)+" profile photo";img.onerror=()=>{photo.textContent=(profile.username||friend.username||"F")[0].toUpperCase();};photo.append(img);}else photo.textContent=(profile.username||friend.username||"F")[0].toUpperCase();
+    const details=document.createElement("div");details.className="friend-stats-identity";
+    const title=document.createElement("strong");title.textContent=profile.username||friend.username;
+    const elo=document.createElement("span");elo.textContent=(Number(profile.elo)||friend.elo||500)+" ELO";
+    details.append(title,elo);head.append(photo,details);host.append(head);
+    const heading=document.createElement("h4");heading.className="friend-stats-history-title";heading.textContent="Last 10 games";host.append(heading);
+    const {data,error}=await supabase.from("cz_game_history").select("local_game_id,opponent,game_kind,result,you_score,opponent_score,played_at").eq("user_id",friend.id).order("played_at",{ascending:false}).limit(10);
+    if(error){const empty=document.createElement("p");empty.className="tiny muted";empty.textContent=/relation .* does not exist|not find the table/i.test(error.message)?"Game history database setup is not complete yet.":"History could not be loaded: "+error.message;host.append(empty);return;}
+    if(!data?.length){const empty=document.createElement("p");empty.className="tiny muted";empty.textContent="No cloud-saved games yet.";host.append(empty);return;}
+    const games=document.createElement("div");games.className="friend-stats-games";
+    data.forEach(match=>{const row=document.createElement("div");row.className="friend-stats-game";const textBox=document.createElement("div");textBox.className="friend-stats-game-info";const opponent=document.createElement("strong");opponent.textContent="vs "+(match.opponent||"Opponent");const meta=document.createElement("small");meta.textContent=(match.game_kind==="bot"?"Computer":match.game_kind==="local"?"Local":"Online")+" · "+new Date(match.played_at).toLocaleDateString(undefined,{month:"short",day:"numeric"});textBox.append(opponent,meta);const score=document.createElement("strong");score.className="friend-stats-result "+(match.result==="win"?"is-win":match.result==="loss"?"is-loss":"");score.textContent=(match.you_score||"½")+"–"+(match.opponent_score||"½");row.append(textBox,score);games.append(row);});
+    host.append(games);
+  }
   function renderFriendsPage(){
     const list=$("friendsPageList");if(!list)return;list.innerHTML="";$("friendsCount").textContent=String(friendRows.length);
     if(!friendRows.length){const empty=document.createElement("p");empty.className="muted small-text";empty.textContent="No friends yet. Add someone by username below or from the Online tab.";list.append(empty);return;}
@@ -488,7 +512,17 @@ function clickMain(sq) {
       const fallback=(friend.username||"F")[0].toUpperCase();
       const showFallback=()=>{avatar.classList.remove("has-photo");avatar.textContent=fallback;};
       if(friend.avatar_data){const img=document.createElement("img");img.src=friend.avatar_data;img.alt=friend.username+" profile picture";img.onerror=showFallback;avatar.classList.add("has-photo");avatar.append(img);}else showFallback();
-      const info=document.createElement("div");info.className="friend-page-info";const name=document.createElement("strong");name.textContent=friend.elo+" • "+friend.username;const sub=document.createElement("small");sub.textContent="ChessZone player";info.append(name,sub);const rating=document.createElement("span");rating.className="friend-elo";rating.textContent=friend.elo+" ELO";row.append(avatar,info,rating);list.append(row);
+      const info=document.createElement("div");info.className="friend-page-info";const name=document.createElement("button");name.type="button";name.className="friend-name-toggle";name.textContent=friend.username;name.setAttribute("aria-expanded","false");const sub=document.createElement("small");sub.textContent="Tap name for actions";info.append(name,sub);const rating=document.createElement("span");rating.className="friend-elo";rating.textContent=friend.elo+" ELO";row.append(avatar,info,rating);
+      const expansion=document.createElement("div");expansion.className="friend-expanded-actions";expansion.hidden=true;
+      const actions=document.createElement("div");actions.className="friend-action-buttons";
+      const challenge=document.createElement("button");challenge.type="button";challenge.className="primary";challenge.textContent="Challenge";
+      challenge.onclick=()=>{navigate("play");$("inviteUsername").value=friend.username;if($("inviteColor"))$("inviteColor").value="random";$("onlineMessage").textContent="Sending a challenge to "+friend.username+"…";sendInvite();};
+      const stats=document.createElement("button");stats.type="button";stats.className="secondary";stats.textContent="Stats";
+      const statsPanel=document.createElement("div");statsPanel.className="friend-stats-panel";statsPanel.hidden=true;
+      stats.onclick=()=>{statsPanel.hidden=!statsPanel.hidden;stats.textContent=statsPanel.hidden?"Stats":"Hide stats";if(!statsPanel.dataset.loaded&&!statsPanel.hidden){statsPanel.dataset.loaded="1";loadFriendHistory(friend,statsPanel);}};
+      actions.append(challenge,stats);expansion.append(actions,statsPanel);
+      name.onclick=()=>{expansion.hidden=!expansion.hidden;name.setAttribute("aria-expanded",String(!expansion.hidden));if(expansion.hidden)statsPanel.hidden=true;};
+      list.append(row,expansion);
     });
   }
   function renderFriends(){
