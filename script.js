@@ -516,7 +516,7 @@ function clickMain(sq) {
       const expansion=document.createElement("div");expansion.className="friend-expanded-actions";expansion.hidden=true;
       const actions=document.createElement("div");actions.className="friend-action-buttons";
       const challenge=document.createElement("button");challenge.type="button";challenge.className="primary";challenge.textContent="Challenge";
-      challenge.onclick=()=>{navigate("play");$("inviteUsername").value=friend.username;if($("inviteColor"))$("inviteColor").value="random";$("onlineMessage").textContent="Sending a challenge to "+friend.username+"…";sendInvite();};
+      challenge.onclick=()=>{navigate("play");const playPage=$("page-play");if(playPage)playPage.classList.add("active");document.querySelectorAll(".page").forEach(page=>{if(page!==playPage)page.classList.remove("active");});document.querySelectorAll(".nav-link").forEach(link=>link.classList.toggle("active",link.dataset.page==="play"));const onlineTab=document.querySelector(".mode-tab[data-mode=\"online\"]");if(onlineTab)onlineTab.click();$("inviteUsername").value=friend.username;if($("inviteColor"))$("inviteColor").value="random";$("onlineMessage").textContent="Sending a challenge to "+friend.username+"…";sendInvite();};
       const stats=document.createElement("button");stats.type="button";stats.className="secondary";stats.textContent="Stats";
       const statsPanel=document.createElement("div");statsPanel.className="friend-stats-panel";statsPanel.hidden=true;
       stats.onclick=()=>{statsPanel.hidden=!statsPanel.hidden;stats.textContent=statsPanel.hidden?"Stats":"Hide stats";if(!statsPanel.dataset.loaded&&!statsPanel.hidden){statsPanel.dataset.loaded="1";loadFriendHistory(friend,statsPanel);}};
