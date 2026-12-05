@@ -791,3 +791,14 @@ html body[data-site-mode="chesscom"] #page-play .chessboard{
     width:100% !important;max-width:100% !important;
   }
 }
+
+/* Match history card adapts to Chess.com Mode's green palette. */
+html body[data-site-mode="chesscom"] #page-profile .last-games-card{background:linear-gradient(145deg,#1d3828,#11251a)!important;border:1px solid #56865a!important;box-shadow:0 10px 28px rgba(0,0,0,.28),0 0 0 1px rgba(111,190,91,.12)!important}
+html body[data-site-mode="chesscom"] #page-profile .last-games-count{background:#194b2b!important;border-color:#70b85a!important;color:#f2d34f!important}
+html body[data-site-mode="chesscom"] #page-profile .last-game-row{background:linear-gradient(130deg,#173b27,#0d2417)!important;border-color:#56865a!important}
+html body[data-site-mode="chesscom"] #page-profile .last-game-you{color:#f0f7ed!important}
+html body[data-site-mode="chesscom"] #page-profile .last-game-opponent{color:#c8ddc8!important}
+html body[data-site-mode="chesscom"] #page-profile .last-game-score.is-win strong:first-child{color:#8bd36c!important}
+html body[data-site-mode="chesscom"] #page-profile .last-game-score.is-loss strong:first-child{color:#f2d34f!important}
+html body[data-site-mode="chesscom"] #page-profile .mini-square.light{background:#dce9c9!important}
+html body[data-site-mode="chesscom"] #page-profile .mini-square.dark{background:#39734b!important}
