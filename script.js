@@ -174,11 +174,6 @@
     const list=$("lastGamesList"),count=$("lastGamesCount");if(!list||!count)return;
     const matches=loadLastGames();count.textContent=String(matches.length);list.innerHTML="";
     if(!matches.length){const empty=document.createElement("p");empty.className="muted small-text last-games-empty";empty.textContent="Your bot and online games will appear here after you finish a match.";list.append(empty);return;}
-    const pieces={p:"♟",n:"♞",b:"♝",r:"♜",q:"♛",k:"♚",P:"♙",N:"♘",B:"♗",R:"♖",Q:"♕",K:"♔"};
-    matches.forEach(match=>{
-      const row=document.createElement("article");row.className="last-game-row";
-      const board=document.createElement("div");board.className="last-game-mini-board";let ranks=String(match.fen||"").split(" ")[0].split("/");
-      for(let r=0;r<8;r++){let rank=ranks[r]||"8";for(const ch of rank){if(/[1-8]/.test(ch)){for(let n=0;n<Number(ch);n++){const sq=document.createElement("span");sq.className="mini-square "+((r+(board.children.length%8))%2?"dark":"light");board.append(sq);}}else{const sq=document.createElement("span");sq.className="mini-square "+((r+(board.children.length%8))%2?"dark":"light");sq.textContent=pieces[ch]||"";board.append(sq);}}}
       const players=document.createElement("div");players.className="last-game-players";
       const you=document.createElement("strong");you.className="last-game-you";you.textContent=match.username||username||"You";
       const versus=document.createElement("span");versus.className="last-game-versus";versus.textContent="vs";
@@ -188,7 +183,7 @@
       players.append(you,versus,opponent,kind,date);
       const score=document.createElement("div");score.className="last-game-score "+(match.result==="win"?"is-win":match.result==="loss"?"is-loss":"is-draw");
       const top=document.createElement("strong");top.textContent=match.youScore||"½";const line=document.createElement("span");line.textContent="—";const bottom=document.createElement("strong");bottom.textContent=match.opponentScore||"½";score.append(top,line,bottom);
-      row.append(board,players,score);list.append(row);
+      row.append(players,score);list.append(row);
     });
   }
   function saveFinishedMatch(){
