@@ -495,7 +495,7 @@ function clickMain(sq) {
     const title=document.createElement("strong");title.textContent=profile.username||friend.username;
     const elo=document.createElement("span");elo.textContent=(Number(profile.elo)||friend.elo||500)+" ELO";
     details.append(title,elo);head.append(photo,details);host.append(head);
-    const heading=document.createElement("h4");heading.className="friend-stats-history-title";heading.textContent="Last 10 games";host.append(heading);
+    const heading=document.createElement("h4");heading.className="friend-stats-history-title";heading.textContent="Last Games";host.append(heading);
     const {data,error}=await supabase.from("cz_game_history").select("local_game_id,opponent,game_kind,result,you_score,opponent_score,played_at").eq("user_id",friend.id).order("played_at",{ascending:false}).limit(10);
     if(error){const empty=document.createElement("p");empty.className="tiny muted";empty.textContent=/relation .* does not exist|not find the table/i.test(error.message)?"Game history database setup is not complete yet.":"History could not be loaded: "+error.message;host.append(empty);return;}
     if(!data?.length){const empty=document.createElement("p");empty.className="tiny muted";empty.textContent="No cloud-saved games yet.";host.append(empty);return;}
