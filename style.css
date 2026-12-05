@@ -2017,3 +2017,45 @@ html body.mode-switching[data-site-mode="chesszone"]::after{
 .friend-stats-game-info{display:grid;gap:3px;min-width:0}.friend-stats-game-info strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.friend-stats-game-info small{font-size:10px;color:var(--muted)}
 .friend-stats-result{font-size:12px;white-space:nowrap}.friend-stats-result.is-win{color:#6ed69a}.friend-stats-result.is-loss{color:#ff6277}
 @media(max-width:520px){.friend-expanded-actions{margin-left:0}.friend-page-row{flex-wrap:wrap}.friend-page-info{min-width:calc(100% - 130px)}}
+
+
+/* Responsive Play board: scale to the available screen width and height. */
+.play-layout {
+  grid-template-columns: minmax(0, min(58vw, 68vh, 620px)) minmax(250px, 340px);
+  gap: clamp(14px, 2vw, 24px);
+}
+.board-column {
+  width: 100%;
+  max-width: min(100%, 68vh, 620px);
+}
+.chessboard {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+}
+@media (max-width: 1000px) and (min-width: 761px) {
+  .play-layout {
+    grid-template-columns: minmax(0, min(54vw, 66vh, 560px)) minmax(240px, 290px);
+  }
+  .board-column {
+    max-width: min(100%, 66vh, 560px);
+  }
+}
+@media (max-width: 760px) {
+  .play-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .board-column {
+    width: min(100%, 86vw, 58vh);
+    max-width: min(100%, 86vw, 58vh);
+    margin-inline: auto;
+  }
+  .chessboard {
+    width: 100%;
+    max-width: 100%;
+  }
+  .square {
+    font-size: clamp(18px, 8vw, 48px);
+  }
+}
