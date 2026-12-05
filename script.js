@@ -1427,27 +1427,6 @@ async function sendOnlineMove() {
   profilePhotoDrop.addEventListener("drop",event=>handleProfilePhoto(event.dataTransfer&&event.dataTransfer.files&&event.dataTransfer.files[0]));
 
 
-  $("secureAccountForm").addEventListener("submit",async e=>{
-    e.preventDefault();
-    const email=$("accountEmail").value.trim(),password=$("accountPassword").value;
-    const button=$("secureAccountButton"),status=$("accountSecurityMessage");
-    if(!supabase||!user){status.textContent="ChessZone is still connecting. Wait a moment and try again.";return;}
-    if(!isStrongPassword(password,email)){status.textContent="Use at least 12 characters with uppercase and lowercase letters, a number and a symbol. Do not include your username or email name.";return;}
-    button.disabled=true;button.textContent="SAVING…";status.textContent="Saving your secure login…";
-    try{
-      if(!isSafeUsername(username)){status.textContent="Set a safe public username before securing this account.";return;}
-      const {data,error}=await supabase.auth.updateUser({email,password});
-      if(error)throw error;
-      user=data.user||user;
-      await syncProfile();
-      status.textContent="Login details saved. If email confirmation is enabled, check your inbox to verify the address. You can use this email and password to sign in on another device once verified.";
-      $("accountPassword").value="";
-    }catch(error){
-      console.error("Account security update failed:",error);
-      status.textContent=error.message||"Could not save your login. Check the email and try again.";
-    }finally{button.disabled=false;button.textContent="SAVE SECURE LOGIN";}
-  });
-
   $("saveUsername").onclick=async()=>{const n=$("changeUsername").value.trim();if(!isSafeUsername(n)){$("profileMessage").textContent="Choose 3–18 letters or numbers with underscores only. Phone numbers, impersonation names and profanity are not allowed.";return;}applyUsername(n);const synced=await syncProfile();$("profileMessage").textContent=synced?"Username saved. Only your public username and profile picture are shared with other players.":"Username saved on this device; sync is not available yet.";};
   function updateStats(){$("statWins").textContent=wins;$("statXP").textContent=xp;}updateStats();
   // Restore a remembered local username or an existing Supabase session before showing the welcome screen.
