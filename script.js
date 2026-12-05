@@ -169,7 +169,7 @@
 };el.append(div);}drawBoardArrows(el,boardFlipped);}
   function drawBoardArrows(el,isFlipped){if(!el)return;const old=el.querySelector(".board-arrows");if(old)old.remove();if(!boardArrows.length)return;const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("class","board-arrows");svg.setAttribute("viewBox","0 0 800 800");const defs=document.createElementNS(ns,"defs"),marker=document.createElementNS(ns,"marker");marker.setAttribute("id","czArrowHead");marker.setAttribute("markerWidth","8");marker.setAttribute("markerHeight","8");marker.setAttribute("refX","5");marker.setAttribute("refY","3");marker.setAttribute("orient","auto");const tip=document.createElementNS(ns,"path");tip.setAttribute("d","M0,0 L0,6 L6,3 z");tip.setAttribute("fill","#e8bd54");marker.append(tip);defs.append(marker);svg.append(defs);const files=isFlipped?["h","g","f","e","d","c","b","a"]:["a","b","c","d","e","f","g","h"],ranks=isFlipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];for(const a of boardArrows){const x1=(files.indexOf(a.from[0])+.5)*100,y1=(ranks.indexOf(Number(a.from[1]))+.5)*100,x2=(files.indexOf(a.to[0])+.5)*100,y2=(ranks.indexOf(Number(a.to[1]))+.5)*100;if(x1<0||y1<0||x2<0||y2<0)continue;const line=document.createElementNS(ns,"line");Object.entries({x1,y1,x2,y2,stroke:"#e8bd54","stroke-width":9,"stroke-linecap":"round","marker-end":"url(#czArrowHead)"}).forEach(([k,v])=>line.setAttribute(k,v));svg.append(line);}el.append(svg);}
   let lastGameSavedForMatch=false;
-  function loadLastGames(){try{const data=JSON.parse(localStorage.getItem("cz_last_games")||"[]");return Array.isArray(data)?data.filter(x=>x&&x.kind&&x.kind!=="local").slice(0,30):[];}catch(error){return[];}}
+  function loadLastGames(){try{const data=JSON.parse(localStorage.getItem("cz_last_games")||"[]");return Array.isArray(data)?data.filter(x=>x&&x.kind).slice(0,30):[];}catch(error){return[];}}
   function renderLastGames(){
     const list=$("lastGamesList"),count=$("lastGamesCount");if(!list||!count)return;
     const matches=loadLastGames();count.textContent=String(matches.length);list.innerHTML="";
@@ -180,7 +180,7 @@
       const you=document.createElement("strong");you.className="last-game-you";you.textContent=match.username||username||"You";
       const versus=document.createElement("span");versus.className="last-game-versus";versus.textContent="vs";
       const opponent=document.createElement("strong");opponent.className="last-game-opponent";opponent.textContent=match.opponent||"Opponent";
-      const kind=document.createElement("small");kind.textContent=match.kind==="bot"?"COMPUTER":"ONLINE";
+      const kind=document.createElement("small");kind.textContent=match.kind==="bot"?"COMPUTER":match.kind==="local"?"LOCAL":"ONLINE";
       const date=document.createElement("small");date.className="last-game-date";date.textContent=new Date(match.time).toLocaleDateString(undefined,{month:"short",day:"numeric"});
       players.append(you,versus,opponent,kind,date);
       const score=document.createElement("div");score.className="last-game-score "+(match.result==="win"?"is-win":match.result==="loss"?"is-loss":"is-draw");
@@ -189,7 +189,7 @@
     });
   }
   function saveFinishedMatch(){
-    if(lastGameSavedForMatch||!gameStarted||(mode!=="computer"&&mode!=="online"))return;
+    if(lastGameSavedForMatch||!gameStarted||!["computer","online","local"].includes(mode))return;
     if(!(game.game_over()||clockExpired||resignation||onlineDrawAgreed))return;
     lastGameSavedForMatch=true;
     let result="draw",youScore="½",opponentScore="½";
@@ -200,7 +200,7 @@
       const winnerSide=game.turn()==="w"?"b":"w",youWon=mode==="online"?winnerSide===onlineColor:winnerSide==="w";
       result=youWon?"win":"loss";youScore=youWon?"1":"0";opponentScore=youWon?"0":"1";
     }else if(game.in_draw()||onlineDrawAgreed){result="draw";}
-    const record={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),kind:mode==="computer"?"bot":"online",username:username||"You",opponent:mode==="computer"?"Computer · "+($("opponentName").textContent||$("botLevel").value):($("opponentName").textContent||"Online opponent"),result,youScore,opponentScore,fen:game.fen(),time:Date.now()};
+    const record={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),kind:mode==="computer"?"bot":mode==="local"?"local":"online",username:username||"You",opponent:mode==="computer"?"Computer · "+($("opponentName").textContent||$("botLevel").value):mode==="local"?"Local · White vs Black":($("opponentName").textContent||"Online opponent"),result,youScore,opponentScore,fen:game.fen(),time:Date.now()};
     const history=loadLastGames();history.unshift(record);
     try{localStorage.setItem("cz_last_games",JSON.stringify(history.slice(0,30)));}catch(error){console.warn("Could not save match history:",error);}
     renderLastGames();
