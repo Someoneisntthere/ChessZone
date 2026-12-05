@@ -107,7 +107,7 @@
   $("usernameForm").addEventListener("submit",enterChessZone);
   $("enterChessZoneButton")?.addEventListener("click",e=>{e.preventDefault();enterChessZone(e);});
 
-  function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",puzzles:"Puzzle journey",friends:"Friends",settings:"Settings",profile:"Your profile"})[page];if(page==="settings"&&typeof renderSettingsBoardPreview==="function")renderSettingsBoardPreview();}
+  function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",puzzles:"Puzzle journey",friends:"Friends",settings:"Settings",profile:"Your profile"})[page];if(page==="settings"&&typeof renderSettingsBoardPreview==="function")renderSettingsBoardPreview();if(page==="profile")syncLastGamesCloud();}
   document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
   function applySiteMode(chessComMode){
     const enabled=!!chessComMode;
@@ -188,6 +188,31 @@
       row.append(players,score);list.append(row);
     });
   }
+  async function syncLastGamesCloud(){
+    if(!supabase||!user){renderLastGames();return false;}
+    try{
+      // Upload locally retained games too, so opening Profile migrates existing
+      // history instead of requiring the player to finish another match.
+      const local=loadLastGames();
+      if(local.length){
+        const rows=local.map(m=>({user_id:user.id,local_game_id:String(m.id),username:m.username||username||"Player",opponent:m.opponent||"Opponent",game_kind:m.kind||"online",result:m.result||"draw",you_score:m.youScore||"½",opponent_score:m.opponentScore||"½",fen:m.fen||null,played_at:new Date(Number(m.time)||Date.now()).toISOString()}));
+        const uploaded=await supabase.from("cz_game_history").upsert(rows,{onConflict:"user_id,local_game_id"});
+        if(uploaded.error)throw uploaded.error;
+      }
+      const {data,error}=await supabase.from("cz_game_history").select("local_game_id,username,opponent,game_kind,result,you_score,opponent_score,fen,played_at").eq("user_id",user.id).order("played_at",{ascending:false}).limit(10);
+      if(error)throw error;
+      const records=(data||[]).map(m=>({id:m.local_game_id,username:m.username,opponent:m.opponent,kind:m.game_kind,result:m.result,youScore:m.you_score,opponentScore:m.opponent_score,fen:m.fen,time:new Date(m.played_at).getTime()}));
+      localStorage.setItem("cz_last_games",JSON.stringify(records));
+      renderLastGames();
+      if($("profileMessage"))$("profileMessage").textContent=records.length?"Showing your latest "+records.length+" cloud-saved games.":"No completed games saved to your ChessZone profile yet.";
+      return true;
+    }catch(error){
+      console.warn("Cloud match history unavailable:",error.message||error);
+      renderLastGames();
+      if($("profileMessage"))$("profileMessage").textContent="Cloud history needs the one-time database setup (supabase-game-history-setup.sql). Your device history is still shown.";
+      return false;
+    }
+  }
   function saveFinishedMatch(){
     if(lastGameSavedForMatch||!gameStarted||!["computer","online","local"].includes(mode))return;
     if(!(game.game_over()||clockExpired||resignation||onlineDrawAgreed))return;
@@ -204,6 +229,8 @@
     const history=loadLastGames();history.unshift(record);
     try{localStorage.setItem("cz_last_games",JSON.stringify(history.slice(0,30)));}catch(error){console.warn("Could not save match history:",error);}
     renderLastGames();
+    // Fire the durable insert immediately after the local safety copy.
+    if(supabase&&user)syncLastGamesCloud();
   }
   function refreshBoard(){
     boardHTML($("chessboard"),game,{selected,targets:legalTargets,onSquare:clickMain,onDrag:dragMain});
