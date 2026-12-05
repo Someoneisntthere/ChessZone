@@ -211,7 +211,8 @@
   function refreshBoard(){
     boardHTML($("chessboard"),game,{selected,targets:legalTargets,onSquare:clickMain,onDrag:dragMain});
     renderMoves();
-    const over=game.game_over()||clockExpired||!!resignation||onlineDrawAgreed,overlay=$("gameResultOverlay");\n    if(over)saveFinishedMatch();
+    const over=game.game_over()||clockExpired||!!resignation||onlineDrawAgreed,overlay=$("gameResultOverlay");
+    if(over)saveFinishedMatch();
     if(over){
       stopClock();
       if(!resultDismissed){
@@ -1469,7 +1470,8 @@ async function sendOnlineMove() {
 
   $("saveUsername").onclick=async()=>{const n=$("changeUsername").value.trim();if(!isSafeUsername(n)){$("profileMessage").textContent="Choose 3–18 letters or numbers with underscores only. Phone numbers, impersonation names and profanity are not allowed.";return;}applyUsername(n);const synced=await syncProfile();$("profileMessage").textContent=synced?"Username saved. Only your public username and profile picture are shared with other players.":"Username saved on this device; sync is not available yet.";};
   function updateStats(){if($("statWins"))$("statWins").textContent=wins;if($("statXP"))$("statXP").textContent=xp;}updateStats();
-  renderLastGames();\n  // Restore a remembered local username or an existing Supabase session before showing the welcome screen.
+  renderLastGames();
+  // Restore a remembered local username or an existing Supabase session before showing the welcome screen.
   async function restoreSavedLogin(){
     if(username){showApp();return;}
     if(!window.supabase){$("usernameInput").focus();return;}
