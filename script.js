@@ -168,10 +168,50 @@
   }
 };el.append(div);}drawBoardArrows(el,boardFlipped);}
   function drawBoardArrows(el,isFlipped){if(!el)return;const old=el.querySelector(".board-arrows");if(old)old.remove();if(!boardArrows.length)return;const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("class","board-arrows");svg.setAttribute("viewBox","0 0 800 800");const defs=document.createElementNS(ns,"defs"),marker=document.createElementNS(ns,"marker");marker.setAttribute("id","czArrowHead");marker.setAttribute("markerWidth","8");marker.setAttribute("markerHeight","8");marker.setAttribute("refX","5");marker.setAttribute("refY","3");marker.setAttribute("orient","auto");const tip=document.createElementNS(ns,"path");tip.setAttribute("d","M0,0 L0,6 L6,3 z");tip.setAttribute("fill","#e8bd54");marker.append(tip);defs.append(marker);svg.append(defs);const files=isFlipped?["h","g","f","e","d","c","b","a"]:["a","b","c","d","e","f","g","h"],ranks=isFlipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];for(const a of boardArrows){const x1=(files.indexOf(a.from[0])+.5)*100,y1=(ranks.indexOf(Number(a.from[1]))+.5)*100,x2=(files.indexOf(a.to[0])+.5)*100,y2=(ranks.indexOf(Number(a.to[1]))+.5)*100;if(x1<0||y1<0||x2<0||y2<0)continue;const line=document.createElementNS(ns,"line");Object.entries({x1,y1,x2,y2,stroke:"#e8bd54","stroke-width":9,"stroke-linecap":"round","marker-end":"url(#czArrowHead)"}).forEach(([k,v])=>line.setAttribute(k,v));svg.append(line);}el.append(svg);}
+  let lastGameSavedForMatch=false;
+  function loadLastGames(){try{const data=JSON.parse(localStorage.getItem("cz_last_games")||"[]");return Array.isArray(data)?data.filter(x=>x&&x.kind&&x.kind!=="local").slice(0,30):[];}catch(error){return[];}}
+  function renderLastGames(){
+    const list=$("lastGamesList"),count=$("lastGamesCount");if(!list||!count)return;
+    const matches=loadLastGames();count.textContent=String(matches.length);list.innerHTML="";
+    if(!matches.length){const empty=document.createElement("p");empty.className="muted small-text last-games-empty";empty.textContent="Your bot and online games will appear here after you finish a match.";list.append(empty);return;}
+    const pieces={p:"♟",n:"♞",b:"♝",r:"♜",q:"♛",k:"♚",P:"♙",N:"♘",B:"♗",R:"♖",Q:"♕",K:"♔"};
+    matches.forEach(match=>{
+      const row=document.createElement("article");row.className="last-game-row";
+      const board=document.createElement("div");board.className="last-game-mini-board";let ranks=String(match.fen||"").split(" ")[0].split("/");
+      for(let r=0;r<8;r++){let rank=ranks[r]||"8";for(const ch of rank){if(/[1-8]/.test(ch)){for(let n=0;n<Number(ch);n++){const sq=document.createElement("span");sq.className="mini-square "+((r+(board.children.length%8))%2?"dark":"light");board.append(sq);}}else{const sq=document.createElement("span");sq.className="mini-square "+((r+(board.children.length%8))%2?"dark":"light");sq.textContent=pieces[ch]||"";board.append(sq);}}}
+      const players=document.createElement("div");players.className="last-game-players";
+      const you=document.createElement("strong");you.className="last-game-you";you.textContent=match.username||username||"You";
+      const versus=document.createElement("span");versus.className="last-game-versus";versus.textContent="vs";
+      const opponent=document.createElement("strong");opponent.className="last-game-opponent";opponent.textContent=match.opponent||"Opponent";
+      const kind=document.createElement("small");kind.textContent=match.kind==="bot"?"COMPUTER":"ONLINE";
+      const date=document.createElement("small");date.className="last-game-date";date.textContent=new Date(match.time).toLocaleDateString(undefined,{month:"short",day:"numeric"});
+      players.append(you,versus,opponent,kind,date);
+      const score=document.createElement("div");score.className="last-game-score "+(match.result==="win"?"is-win":match.result==="loss"?"is-loss":"is-draw");
+      const top=document.createElement("strong");top.textContent=match.youScore||"½";const line=document.createElement("span");line.textContent="—";const bottom=document.createElement("strong");bottom.textContent=match.opponentScore||"½";score.append(top,line,bottom);
+      row.append(board,players,score);list.append(row);
+    });
+  }
+  function saveFinishedMatch(){
+    if(lastGameSavedForMatch||!gameStarted||(mode!=="computer"&&mode!=="online"))return;
+    if(!(game.game_over()||clockExpired||resignation||onlineDrawAgreed))return;
+    lastGameSavedForMatch=true;
+    let result="draw",youScore="½",opponentScore="½";
+    if(resignation){
+      const youWon=mode==="online"?resignation.winnerColor===onlineColor:resignation.winner==="You";
+      if(youWon){result="win";youScore="1";opponentScore="0";}else if(resignation.winner!=="Draw"){result="loss";youScore="0";opponentScore="1";}
+    }else if(clockExpired||game.in_checkmate()){
+      const winnerSide=game.turn()==="w"?"b":"w",youWon=mode==="online"?winnerSide===onlineColor:winnerSide==="w";
+      result=youWon?"win":"loss";youScore=youWon?"1":"0";opponentScore=youWon?"0":"1";
+    }else if(game.in_draw()||onlineDrawAgreed){result="draw";}
+    const record={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),kind:mode==="computer"?"bot":"online",username:username||"You",opponent:mode==="computer"?"Computer · "+($("opponentName").textContent||$("botLevel").value):($("opponentName").textContent||"Online opponent"),result,youScore,opponentScore,fen:game.fen(),time:Date.now()};
+    const history=loadLastGames();history.unshift(record);
+    try{localStorage.setItem("cz_last_games",JSON.stringify(history.slice(0,30)));}catch(error){console.warn("Could not save match history:",error);}
+    renderLastGames();
+  }
   function refreshBoard(){
     boardHTML($("chessboard"),game,{selected,targets:legalTargets,onSquare:clickMain,onDrag:dragMain});
     renderMoves();
-    const over=game.game_over()||clockExpired||!!resignation||onlineDrawAgreed,overlay=$("gameResultOverlay");
+    const over=game.game_over()||clockExpired||!!resignation||onlineDrawAgreed,overlay=$("gameResultOverlay");\n    if(over)saveFinishedMatch();
     if(over){
       stopClock();
       if(!resultDismissed){
@@ -350,8 +390,8 @@ function clickMain(sq) {
 
  let gameStarted=false;
  function prepareGameLobby(){gameStarted=false;$("ccGameInfo").hidden=true;stopClock();resetOnlineConnection();mode="computer";onlineColor=null;roomId=null;game.reset();selected=null;legalTargets=[];boardArrows=[];$("gameModeCard").hidden=false;$("gameToolsPanel").hidden=true;$("changeModeBtn").hidden=true;$("resignBtn").hidden=true;$("drawOfferBtn").hidden=true;$("leaveGame").hidden=true;paintBotProfile();refreshBoard();}
- function startComputerGame(hideModePanel=false,showTools=true){onlineDrawAgreed=false;drawOfferBy=null;gameStarted=true;$("ccGameInfo").hidden=false;$("gameToolsPanel").hidden=!showTools;$("resignBtn").hidden=false;resetOnlineConnection();resignation=null;resultDismissed=false;computerReplyPending=false;beginnerReplyPending=false;ratedResultApplied=false;startClock(selectedTimeSeconds());$("gameModeCard").hidden=!!hideModePanel;$("changeModeBtn").hidden=!hideModePanel;boardArrows=[];mode="computer";game.reset();flipped=false;onlineColor=null;try{paintBotProfile();}catch(error){console.error("Bot portrait could not load:",error);$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";} $("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
-  function startLocalGame(hideModePanel=false){onlineDrawAgreed=false;drawOfferBy=null;gameStarted=true;$("ccGameInfo").hidden=false;$("gameToolsPanel").hidden=false;$("resignBtn").hidden=false;resetOnlineConnection();resignation=null;resultDismissed=false;ratedResultApplied=true;startClock(selectedTimeSeconds());$("gameModeCard").hidden=!!hideModePanel;$("changeModeBtn").hidden=!hideModePanel;boardArrows=[];mode="local";game.reset();flipped=false;onlineColor=null;paintAvatar("opponentBoardAvatar",null,"♚");$("opponentName").textContent="Local player";$("opponentInfo").textContent="Black pieces";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
+ function startComputerGame(hideModePanel=false,showTools=true){lastGameSavedForMatch=false;onlineDrawAgreed=false;drawOfferBy=null;gameStarted=true;$("ccGameInfo").hidden=false;$("gameToolsPanel").hidden=!showTools;$("resignBtn").hidden=false;resetOnlineConnection();resignation=null;resultDismissed=false;computerReplyPending=false;beginnerReplyPending=false;ratedResultApplied=false;startClock(selectedTimeSeconds());$("gameModeCard").hidden=!!hideModePanel;$("changeModeBtn").hidden=!hideModePanel;boardArrows=[];mode="computer";game.reset();flipped=false;onlineColor=null;try{paintBotProfile();}catch(error){console.error("Bot portrait could not load:",error);$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";} $("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
+  function startLocalGame(hideModePanel=false){lastGameSavedForMatch=false;onlineDrawAgreed=false;drawOfferBy=null;gameStarted=true;$("ccGameInfo").hidden=false;$("gameToolsPanel").hidden=false;$("resignBtn").hidden=false;resetOnlineConnection();resignation=null;resultDismissed=false;ratedResultApplied=true;startClock(selectedTimeSeconds());$("gameModeCard").hidden=!!hideModePanel;$("changeModeBtn").hidden=!hideModePanel;boardArrows=[];mode="local";game.reset();flipped=false;onlineColor=null;paintAvatar("opponentBoardAvatar",null,"♚");$("opponentName").textContent="Local player";$("opponentInfo").textContent="Black pieces";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
   const botProfiles = {
     Beginner:{name:"Rookie",rating:100,tagline:"Learning the rules",tone:"#4b718c"},
     Easy:{name:"Scout",rating:300,tagline:"A casual challenger",tone:"#477b62"},
@@ -1428,8 +1468,8 @@ async function sendOnlineMove() {
 
 
   $("saveUsername").onclick=async()=>{const n=$("changeUsername").value.trim();if(!isSafeUsername(n)){$("profileMessage").textContent="Choose 3–18 letters or numbers with underscores only. Phone numbers, impersonation names and profanity are not allowed.";return;}applyUsername(n);const synced=await syncProfile();$("profileMessage").textContent=synced?"Username saved. Only your public username and profile picture are shared with other players.":"Username saved on this device; sync is not available yet.";};
-  function updateStats(){$("statWins").textContent=wins;$("statXP").textContent=xp;}updateStats();
-  // Restore a remembered local username or an existing Supabase session before showing the welcome screen.
+  function updateStats(){if($("statWins"))$("statWins").textContent=wins;if($("statXP"))$("statXP").textContent=xp;}updateStats();
+  renderLastGames();\n  // Restore a remembered local username or an existing Supabase session before showing the welcome screen.
   async function restoreSavedLogin(){
     if(username){showApp();return;}
     if(!window.supabase){$("usernameInput").focus();return;}
