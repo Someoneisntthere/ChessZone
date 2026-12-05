@@ -174,6 +174,8 @@
     const list=$("lastGamesList"),count=$("lastGamesCount");if(!list||!count)return;
     const matches=loadLastGames();count.textContent=String(matches.length);list.innerHTML="";
     if(!matches.length){const empty=document.createElement("p");empty.className="muted small-text last-games-empty";empty.textContent="Your bot and online games will appear here after you finish a match.";list.append(empty);return;}
+    matches.forEach(match=>{
+      const row=document.createElement("article");row.className="last-game-row";
       const players=document.createElement("div");players.className="last-game-players";
       const you=document.createElement("strong");you.className="last-game-you";you.textContent=match.username||username||"You";
       const versus=document.createElement("span");versus.className="last-game-versus";versus.textContent="vs";
