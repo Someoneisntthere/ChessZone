@@ -2059,3 +2059,15 @@ html body.mode-switching[data-site-mode="chesszone"]::after{
     font-size: clamp(18px, 8vw, 48px);
   }
 }
+
+
+/* Chess.com appearance: use green for every game-ending result overlay. */
+body[data-site-mode="chesscom"] .game-result-overlay {
+  border-color: #69b84f;
+}
+body[data-site-mode="chesscom"] .game-result-overlay strong {
+  color: #b7ef78;
+}
+body[data-site-mode="chesscom"] .game-result-card {
+  border-color: #69b84f;
+}
