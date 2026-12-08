@@ -186,7 +186,9 @@
       players.append(you,versus,opponent,kind,date);
       const score=document.createElement("div");score.className="last-game-score "+(match.result==="win"?"is-win":match.result==="loss"?"is-loss":"is-draw");
       const top=document.createElement("strong");top.textContent=match.youScore||"½";const line=document.createElement("span");line.textContent="—";const bottom=document.createElement("strong");bottom.textContent=match.opponentScore||"½";score.append(top,line,bottom);
-      row.append(players,score);list.append(row);
+      row.append(players,score);
+      if(match.pgn){const reviewButton=document.createElement("button");reviewButton.type="button";reviewButton.className="last-game-review";reviewButton.textContent="Review";reviewButton.addEventListener("click",()=>window.czOpenSavedReview(match));row.append(reviewButton);}
+      list.append(row);
     });
   }
   async function syncLastGamesCloud(){
