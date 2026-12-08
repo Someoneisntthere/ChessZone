@@ -2149,3 +2149,11 @@ body[data-site-mode="chesscom"] .gr-square.light .gr-coordinate{color:#769656}bo
 .game-review-modal .gr-board.chessboard>.square .coord{position:absolute;left:3px;top:2px;font-size:clamp(8px,1vw,12px);font-weight:700;line-height:1;pointer-events:none}
 .game-review-modal .gr-board.chessboard>.square .coord-file{position:absolute;right:3px;bottom:2px;font-size:clamp(8px,1vw,12px);font-weight:700;line-height:1;pointer-events:none}
 @media(max-width:700px){.game-review-modal .gr-board.chessboard{width:min(100%,calc(100vw - 42px),68vh)}}
+
+
+/* Pass 3 review interaction affordances */
+.gr-line-preview{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.gr-line-preview .gr-board{max-width:340px!important;width:min(100%,340px)!important;margin:8px auto}
+.gr-retry #grRetryFeedback{min-height:2.4em;margin-top:8px;font-size:14px;line-height:1.45}
+.gr-retry #grRetry{cursor:pointer}
+.gr-board-wrap [data-square]{cursor:pointer}
