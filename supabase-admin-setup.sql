@@ -33,14 +33,14 @@ language sql
 stable
 security definer
 set search_path = public, auth
-as $
+as $username_check$
   select not exists (
     select 1
     from public.cz_profiles
     where lower(btrim(username)) = lower(btrim(candidate_username))
       and id is distinct from auth.uid()
   )
-$;
+$username_check$;
 
 revoke all on function public.cz_username_available(text) from public;
 grant execute on function public.cz_username_available(text) to anon, authenticated;
