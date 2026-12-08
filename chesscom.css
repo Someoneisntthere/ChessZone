@@ -802,3 +802,18 @@ html body[data-site-mode="chesscom"] #page-profile .last-game-score.is-win stron
 html body[data-site-mode="chesscom"] #page-profile .last-game-score.is-loss strong:first-child{color:#f2d34f!important}
 html body[data-site-mode="chesscom"] #page-profile .mini-square.light{background:#dce9c9!important}
 html body[data-site-mode="chesscom"] #page-profile .mini-square.dark{background:#39734b!important}
+
+
+/* Chess.com-style Game Review accents */
+body[data-site-mode="chesscom"] .game-review-modal{background:rgba(8,12,10,.96)}
+body[data-site-mode="chesscom"] .gr-modal-card{background:#20211f;border-color:#3e4942;color:#f0f0ef}
+body[data-site-mode="chesscom"] .gr-player{background:#292b28;border-color:#424841}
+body[data-site-mode="chesscom"] .gr-player b{background:#f7f7f5;color:#252525}
+body[data-site-mode="chesscom"] .gr-stats{border-color:#3d423d}
+body[data-site-mode="chesscom"] .gr-stat-row>span{color:#c1c4bf}
+body[data-site-mode="chesscom"] .gr-coach{background:#292b28;border-color:#424841}
+body[data-site-mode="chesscom"] .gr-controls button,body[data-site-mode="chesscom"] .gr-best button,body[data-site-mode="chesscom"] .gr-retry button{background:#333631;border-color:#4c554d}
+body[data-site-mode="chesscom"] .gr-move{background:#292b28;color:#eee;border-color:#363d37}
+body[data-site-mode="chesscom"] .gr-move.active{background:#344a3c;border-color:#83b84b}
+body[data-site-mode="chesscom"] .gr-graph{background:#292b28}
+body[data-site-mode="chesscom"] .gr-header button{color:#eee}
