@@ -204,7 +204,8 @@
       }
       const {data,error}=await supabase.from("cz_game_history").select("local_game_id,username,opponent,game_kind,result,you_score,opponent_score,fen,played_at").eq("user_id",user.id).order("played_at",{ascending:false}).limit(10);
       if(error)throw error;
-      const records=(data||[]).map(m=>({id:m.local_game_id,username:m.username,opponent:m.opponent,kind:m.game_kind,result:m.result,youScore:m.you_score,opponentScore:m.opponent_score,fen:m.fen,time:new Date(m.played_at).getTime()}));
+      const cachedById=new Map(local.map(m=>[String(m.id),m]));
+      const records=(data||[]).map(m=>{const cached=cachedById.get(String(m.local_game_id))||{};return{id:m.local_game_id,username:m.username,opponent:m.opponent,kind:m.game_kind,result:m.result,youScore:m.you_score,opponentScore:m.opponent_score,fen:m.fen,time:new Date(m.played_at).getTime(),pgn:cached.pgn,white:cached.white,black:cached.black,ratingW:cached.ratingW,ratingB:cached.ratingB};});
       localStorage.setItem("cz_last_games",JSON.stringify(records));
       renderLastGames();
       if($("profileMessage"))$("profileMessage").textContent=records.length?"Showing your latest "+records.length+" cloud-saved games.":"No completed games saved to your ChessZone profile yet.";
