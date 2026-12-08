@@ -21,6 +21,8 @@ revoke all on public.cz_staff_roles from anon, authenticated;
 grant select on public.cz_staff_roles to authenticated;
 revoke all on public.cz_user_bans from anon, authenticated;
 
+alter table public.cz_profiles add column if not exists avatar_data text;
+
 -- Promote Someone1 by their existing ChessZone profile username.
 insert into public.cz_staff_roles(user_id, role)
 select id, 'admin' from public.cz_profiles
