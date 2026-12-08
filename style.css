@@ -2165,5 +2165,6 @@ body[data-site-mode="chesscom"] .gr-square.light .gr-coordinate{color:#769656}bo
 .gr-loading-card small{max-width:340px;line-height:1.5;color:var(--muted,#aaa)}
 .gr-spinner{width:54px;height:54px;border:5px solid rgba(140,180,140,.22);border-top-color:#83b84b;border-right-color:#83b84b;border-radius:50%;animation:gr-spin .8s linear infinite}
 .gr-progress-track{width:min(360px,85%);height:9px;border-radius:99px;background:rgba(140,180,140,.18);overflow:hidden}
-.gr-progress-bar{width:3%;height:100%;border-radius:inherit;background:#83b84b;transition:width .18s ease}
+.gr-progress-bar{width:3%;height:100%;border-radius:inherit;background:#e14b4b;transition:width .18s ease}
+body[data-site-mode="chesscom"] .gr-progress-bar{background:#83b84b}
 @keyframes gr-spin{to{transform:rotate(360deg)}}
