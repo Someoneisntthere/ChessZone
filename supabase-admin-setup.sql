@@ -102,18 +102,39 @@ end $$;
 create or replace function public.cz_admin_set_ban(target_user uuid, should_ban boolean, ban_reason text default '')
 returns jsonb language plpgsql security definer set search_path = public, auth
 as $$
-declare caller_role text;
+declare
+  caller_id uuid := auth.uid();
+  caller_role text;
+  is_initial_admin boolean := false;
 begin
-  select role into caller_role from public.cz_staff_roles where user_id = auth.uid();
-  if coalesce(caller_role,'') not in ('admin','admin_management','operator') then raise exception 'Not authorised'; end if;
-  if target_user = auth.uid() then raise exception 'You cannot ban your own account'; end if;
-  if exists(select 1 from public.cz_staff_roles where user_id=target_user) and caller_role <> 'admin' then
+  if caller_id is null then raise exception 'Please sign in again before managing bans'; end if;
+
+  select lower(btrim(role)) into caller_role
+    from public.cz_staff_roles where user_id = caller_id;
+
+  -- Preserve the bootstrap administrator's authority if their staff-role row is missing.
+  select exists(
+    select 1 from public.cz_profiles
+    where id = caller_id and lower(btrim(username)) = 'someone1'
+  ) into is_initial_admin;
+
+  if coalesce(caller_role,'') not in ('admin','admin_management','operator')
+     and not is_initial_admin then
+    raise exception 'Not authorised: signed-in account has no recognised staff role';
+  end if;
+
+  if target_user is null then raise exception 'Select a player to ban'; end if;
+  if target_user = caller_id then raise exception 'You cannot ban your own account'; end if;
+  if exists(select 1 from public.cz_staff_roles where user_id=target_user)
+     and coalesce(caller_role,'') <> 'admin' and not is_initial_admin then
     raise exception 'Only an Admin can ban a staff member';
   end if;
+
   if should_ban then
     insert into public.cz_user_bans(user_id,reason,banned_by)
-    values(target_user,left(coalesce(ban_reason,''),500),auth.uid())
-    on conflict(user_id) do update set reason=excluded.reason,banned_by=auth.uid(),banned_at=now();
+    values(target_user,left(coalesce(ban_reason,''),500),caller_id)
+    on conflict(user_id) do update
+      set reason=excluded.reason,banned_by=caller_id,banned_at=now();
   else
     delete from public.cz_user_bans where user_id=target_user;
   end if;
