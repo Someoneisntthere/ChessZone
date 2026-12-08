@@ -48,7 +48,7 @@ as $$
 declare caller_role text; result jsonb;
 begin
   select role into caller_role from public.cz_staff_roles where user_id = auth.uid();
-  if caller_role not in ('admin','admin_management','operator') then raise exception 'Not authorised'; end if;
+  if coalesce(caller_role,'') not in ('admin','admin_management','operator') then raise exception 'Not authorised'; end if;
   select coalesce(jsonb_agg(jsonb_build_object(
     'id', p.id, 'username', p.username, 'elo', coalesce(p.elo,500),
     'avatar_data', p.avatar_data, 'role', sr.role,
@@ -69,7 +69,7 @@ as $$
 declare caller_role text;
 begin
   select role into caller_role from public.cz_staff_roles where user_id = auth.uid();
-  if caller_role not in ('admin','admin_management') then raise exception 'Not authorised to manage staff'; end if;
+  if coalesce(caller_role,'') not in ('admin','admin_management') then raise exception 'Not authorised to manage staff'; end if;
   if target_user = auth.uid() then raise exception 'You cannot change your own staff role'; end if;
   if new_role not in ('admin','admin_management','operator','none') then raise exception 'Invalid role'; end if;
   if caller_role = 'admin_management' and new_role not in ('operator','none') then
@@ -91,7 +91,7 @@ as $$
 declare caller_role text; new_elo integer;
 begin
   select role into caller_role from public.cz_staff_roles where user_id = auth.uid();
-  if caller_role not in ('admin','admin_management','operator') then raise exception 'Not authorised'; end if;
+  if coalesce(caller_role,'') not in ('admin','admin_management','operator') then raise exception 'Not authorised'; end if;
   if delta not in (-20,20) then raise exception 'Only 20 ELO adjustments are allowed'; end if;
   update public.cz_profiles set elo = greatest(100,coalesce(elo,500)+delta), updated_at=now()
     where id=target_user returning elo into new_elo;
@@ -105,7 +105,7 @@ as $$
 declare caller_role text;
 begin
   select role into caller_role from public.cz_staff_roles where user_id = auth.uid();
-  if caller_role not in ('admin','admin_management','operator') then raise exception 'Not authorised'; end if;
+  if coalesce(caller_role,'') not in ('admin','admin_management','operator') then raise exception 'Not authorised'; end if;
   if target_user = auth.uid() then raise exception 'You cannot ban your own account'; end if;
   if exists(select 1 from public.cz_staff_roles where user_id=target_user) and caller_role <> 'admin' then
     raise exception 'Only an Admin can ban a staff member';
@@ -126,7 +126,7 @@ as $$
 declare caller_role text; result jsonb;
 begin
   select role into caller_role from public.cz_staff_roles where user_id = auth.uid();
-  if caller_role not in ('admin','admin_management','operator') then raise exception 'Not authorised'; end if;
+  if coalesce(caller_role,'') not in ('admin','admin_management','operator') then raise exception 'Not authorised'; end if;
   if to_regclass('public.cz_game_history') is null then return '[]'::jsonb; end if;
   execute 'select coalesce(jsonb_agg(to_jsonb(g) order by g.played_at desc), ''[]''::jsonb)
            from (select local_game_id,username,opponent,game_kind,result,you_score,opponent_score,fen,pgn,white,black,rating_w,rating_b,played_at
