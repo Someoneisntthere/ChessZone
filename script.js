@@ -42,7 +42,7 @@
     if(gameChannel&&supabase)supabase.removeChannel(gameChannel);
     gameChannel=null;roomId=null;onlineColor=null;movePending=false;
   }
-  function initSupabase(){if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){setConnection("Offline mode");return;}if(!supabase)supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);supabase.auth.getSession().then(async({data,error})=>{if(error)throw error;if(!data.session){setConnection("Sign in required");return;}user=data.session.user;if(user.is_anonymous){setConnection("Finish creating your account");return;}await syncProfile();setConnection("Connected",true);loadFriends();try{subscribeInvites();}catch(inviteError){console.warn("Invitation listener setup:",inviteError);}}).catch(e=>{console.warn(e);setConnection("Offline mode");});}
+  function initSupabase(){if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){setConnection("Offline mode");return;}if(!supabase)supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);supabase.auth.getSession().then(async({data,error})=>{if(error)throw error;if(!data.session){setConnection("Sign in required");return;}user=data.session.user;if(user.is_anonymous){setConnection("Finish creating your account");return;}await syncProfile();await refreshStaffRole();setConnection("Connected",true);loadFriends();try{subscribeInvites();}catch(inviteError){console.warn("Invitation listener setup:",inviteError);}}).catch(e=>{console.warn(e);setConnection("Offline mode");});}
   async function syncProfile(avatarOverride=null){
     if(!supabase||!user||!username)return false;
     const existing=await supabase.from("cz_profiles").select("elo").eq("id",user.id).maybeSingle();
@@ -125,6 +125,13 @@
         if(result.error)throw new Error(result.error.message==="Invalid login credentials"?"Username or password is incorrect.":result.error.message);
         user=result.data.user;
       }
+      if(authMode==="login"){
+        const banCheck=await supabase.rpc("cz_my_ban_status");
+        if(!banCheck.error&&banCheck.data?.banned){
+          await supabase.auth.signOut();user=null;
+          throw new Error("This ChessZone account is banned. Reason: "+(banCheck.data.reason||"No reason provided."));
+        }
+      }
       let profileResult=await supabase.from("cz_profiles").select("username,elo,avatar_data").eq("id",user.id).maybeSingle();
       if(profileResult.error&&/avatar_data|column/i.test(profileResult.error.message))profileResult=await supabase.from("cz_profiles").select("username,elo").eq("id",user.id).maybeSingle();
       const {data:profile,error:profileError}=profileResult;
@@ -162,11 +169,11 @@
     if(!supabase)return;
     const {error}=await supabase.auth.signOut();
     if(error){$("profileMessage").textContent="Could not log out: "+error.message;return;}
-    user=null;username="";localStorage.removeItem("cz_username");localStorage.removeItem("cz_avatar_data");
+    user=null;username="";currentStaffRole=null;localStorage.removeItem("cz_username");localStorage.removeItem("cz_avatar_data");
     $("app").hidden=true;$("welcome").hidden=false;$("usernameInput").value="";$("passwordInput").value="";setAuthMode("login");$("usernameInput").focus();
   });
 
-  function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",puzzles:"Puzzle journey",friends:"Friends",settings:"Settings",profile:"Your profile"})[page];if(page==="settings"&&typeof renderSettingsBoardPreview==="function")renderSettingsBoardPreview();if(page==="profile")syncLastGamesCloud();}
+  function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",puzzles:"Puzzle journey",friends:"Friends",settings:"Settings",profile:"Your profile",admin:"Admin Panel"})[page];if(page==="settings"&&typeof renderSettingsBoardPreview==="function")renderSettingsBoardPreview();if(page==="profile")syncLastGamesCloud();if(page==="admin")loadAdminPanel();}
   document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
   function applySiteMode(chessComMode){
     const enabled=!!chessComMode;
@@ -641,6 +648,117 @@ function clickMain(sq) {
   }
   $("friendsPageAddButton").addEventListener("click",addFriendFromPage);
   $("friendsPageAddInput").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();addFriendFromPage();}});
+
+
+  let currentStaffRole=null,adminUserCache=[];
+  const staffRoles=["admin","admin_management","operator"];
+  async function refreshStaffRole(){
+    if(!supabase||!user){currentStaffRole=null;showAdminNavigation();return;}
+    const {data,error}=await supabase.rpc("cz_my_staff_role");
+    currentStaffRole=error?null:data||null;
+    showAdminNavigation();
+  }
+  function showAdminNavigation(){
+    const allowed=staffRoles.includes(currentStaffRole);
+    if($("adminNavLink"))$("adminNavLink").hidden=!allowed;
+    if(!allowed&&document.querySelector("#page-admin.active"))navigate("profile");
+  }
+  function adminStatus(message){if($("adminStatus"))$("adminStatus").textContent=message;}
+  function adminCanManageRoles(){return currentStaffRole==="admin"||currentStaffRole==="admin_management";}
+  async function loadAdminPanel(){
+    if(!staffRoles.includes(currentStaffRole)){adminStatus("Your account does not have staff permissions.");return;}
+    adminStatus("Loading registered players…");
+    const {data,error}=await supabase.rpc("cz_admin_list_users");
+    if(error){adminStatus("Admin database setup is required. Run supabase-admin-setup.sql in the Supabase SQL Editor. Details: "+error.message);return;}
+    adminUserCache=Array.isArray(data)?data:[];
+    const banned=adminUserCache.filter(p=>p.banned).length,staff=adminUserCache.filter(p=>staffRoles.includes(p.role)).length;
+    $("adminUserCount").textContent=String(adminUserCache.length);$("adminBanCount").textContent=String(banned);$("adminStaffCount").textContent=String(staff);
+    adminStatus("Loaded "+adminUserCache.length+" registered player profiles.");
+    renderAdminUsers();
+  }
+  function renderAdminUsers(){
+    const host=$("adminUserList");if(!host)return;host.innerHTML="";
+    const query=($("adminUserSearch").value||"").trim().toLowerCase();
+    const rows=adminUserCache.filter(p=>(p.username||"").toLowerCase().includes(query));
+    if(!rows.length){const empty=document.createElement("p");empty.className="muted small-text";empty.textContent="No matching players.";host.append(empty);return;}
+    rows.forEach(p=>{
+      const row=document.createElement("article");row.className="admin-user-row";
+      const identity=document.createElement("div");identity.className="admin-user-identity";
+      const avatar=document.createElement("div");avatar.className="avatar admin-user-avatar";
+      if(p.avatar_data){const img=document.createElement("img");img.src=p.avatar_data;img.alt="";avatar.append(img);}else avatar.textContent=(p.username||"?")[0].toUpperCase();
+      const labels=document.createElement("div");labels.className="admin-user-labels";
+      const name=document.createElement("strong");name.textContent=p.username||"Unknown player";
+      const meta=document.createElement("small");meta.textContent=(p.elo||500)+" ELO · "+(p.role||"Player")+(p.banned?" · BANNED":"");
+      labels.append(name,meta);identity.append(avatar,labels);
+      const actions=document.createElement("div");actions.className="admin-user-actions";
+      const plus=document.createElement("button");plus.type="button";plus.className="secondary";plus.textContent="+20 ELO";plus.onclick=()=>adjustAdminElo(p,20);
+      const minus=document.createElement("button");minus.type="button";minus.className="secondary";minus.textContent="−20 ELO";minus.onclick=()=>adjustAdminElo(p,-20);
+      actions.append(plus,minus);
+      if(p.banned){
+        const unban=document.createElement("button");unban.type="button";unban.className="secondary";unban.textContent="Unban";unban.onclick=()=>setAdminBan(p,false);actions.append(unban);
+      }else{
+        const ban=document.createElement("button");ban.type="button";ban.className="secondary admin-danger";ban.textContent="Ban";ban.onclick=()=>setAdminBan(p,true);actions.append(ban);
+      }
+      const staffBox=document.createElement("div");staffBox.className="admin-role-controls";
+      const role=document.createElement("select");role.setAttribute("aria-label","Staff role for "+p.username);
+      [["none","Player"],["operator","Operator"],["admin_management","Admin Management"],["admin","Admin"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;role.append(option);});
+      role.value=p.role||"none";
+      if(!adminCanManageRoles()||p.id===user.id){role.disabled=true;}
+      if(currentStaffRole==="admin_management"){[...role.options].forEach(option=>{if(!["none","operator"].includes(option.value))option.disabled=true;});if(!["none","operator"].includes(role.value))role.disabled=true;}
+      const saveRole=document.createElement("button");saveRole.type="button";saveRole.className="secondary";saveRole.textContent="Set rank";saveRole.disabled=role.disabled;saveRole.onclick=()=>setAdminRole(p,role.value);
+      staffBox.append(role,saveRole);
+      const history=document.createElement("button");history.type="button";history.className="text-button admin-history-button";history.textContent="View games";history.onclick=()=>loadAdminGames(p);
+      const actionsWrap=document.createElement("div");actionsWrap.className="admin-row-footer";actionsWrap.append(staffBox,history);
+      row.append(identity,actions,actionsWrap);host.append(row);
+    });
+  }
+  async function adjustAdminElo(p,delta){
+    if(!window.confirm((delta>0?"Add":"Remove")+" 20 ELO "+(delta>0?"to ":"from ")+p.username+"?"))return;
+    const {data,error}=await supabase.rpc("cz_admin_adjust_elo",{target_user:p.id,delta});
+    if(error){adminStatus("ELO update failed: "+error.message);return;}
+    p.elo=data.elo;adminStatus(p.username+" now has "+data.elo+" ELO.");renderAdminUsers();
+  }
+  async function setAdminBan(p,ban){
+    const reason=ban?window.prompt("Reason for banning "+p.username+"?",""): "";
+    if(ban&&reason===null)return;
+    if(ban&&!reason.trim()){adminStatus("Please provide a ban reason.");return;}
+    if(!window.confirm((ban?"Ban ":"Unban ")+p.username+"?"))return;
+    const {error}=await supabase.rpc("cz_admin_set_ban",{target_user:p.id,should_ban:ban,ban_reason:reason||""});
+    if(error){adminStatus("Ban action failed: "+error.message);return;}
+    p.banned=ban;p.ban_reason=ban?reason:"";$("adminBanCount").textContent=String(adminUserCache.filter(x=>x.banned).length);
+    adminStatus(p.username+(ban?" has been banned.":" has been unbanned."));renderAdminUsers();
+  }
+  async function setAdminRole(p,role){
+    if(!window.confirm("Set "+p.username+"'s rank to "+(role==="none"?"Player":role.replaceAll("_"," "))+"?"))return;
+    const {error}=await supabase.rpc("cz_admin_set_role",{target_user:p.id,new_role:role});
+    if(error){adminStatus("Rank update failed: "+error.message);return;}
+    p.role=role==="none"?null:role;$("adminStaffCount").textContent=String(adminUserCache.filter(x=>staffRoles.includes(x.role)).length);
+    adminStatus(p.username+"'s rank was updated.");renderAdminUsers();
+  }
+  async function loadAdminGames(p){
+    $("adminGameStatus").textContent="Loading saved games for "+p.username+"…";$("adminGameList").innerHTML="";
+    const {data,error}=await supabase.rpc("cz_admin_list_games",{target_user:p.id});
+    if(error){$("adminGameStatus").textContent="Could not load games: "+error.message;return;}
+    const games=Array.isArray(data)?data:[];
+    $("adminGameStatus").textContent=games.length+" saved games for "+p.username+".";
+    games.forEach(g=>{
+      const row=document.createElement("article");row.className="admin-game-row";
+      const info=document.createElement("div");const title=document.createElement("strong");title.textContent=(g.white||g.username||"White")+" vs "+(g.black||g.opponent||"Black");
+      const meta=document.createElement("small");meta.textContent=(g.game_kind||"game")+" · "+new Date(g.played_at).toLocaleString()+" · "+(g.result||"draw").toUpperCase();info.append(title,meta);
+      const score=document.createElement("span");score.textContent=(g.you_score||"½")+"–"+(g.opponent_score||"½");row.append(info,score);
+      if(g.pgn){const pgn=document.createElement("details");const summary=document.createElement("summary");summary.textContent="View PGN";const pre=document.createElement("pre");pre.textContent=g.pgn;pgn.append(summary,pre);row.append(pgn);}
+      $("adminGameList").append(row);
+    });
+    if(!games.length)$("adminGameList").textContent="No saved games found. Match history setup may not have been run yet.";
+  }
+  $("adminRefreshButton").addEventListener("click",loadAdminPanel);
+  $("adminUserSearch").addEventListener("input",renderAdminUsers);
+  $("adminGameSearchButton").addEventListener("click",()=>{
+    const q=$("adminGameSearch").value.trim().toLowerCase();
+    const p=adminUserCache.find(x=>(x.username||"").toLowerCase()===q);
+    if(!p){$("adminGameStatus").textContent="Enter the exact username of a registered player.";return;}
+    loadAdminGames(p);
+  });
 
   function subscribeInvites(){
     if(!supabase||!user)return;
