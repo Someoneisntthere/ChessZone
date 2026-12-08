@@ -10,8 +10,10 @@ create table if not exists public.cz_user_bans (
   user_id uuid primary key references auth.users(id) on delete cascade,
   reason text not null default '',
   banned_by uuid references auth.users(id) on delete set null,
-  banned_at timestamptz not null default now()
+  banned_at timestamptz not null default now(),
+  expires_at timestamptz
 );
+alter table public.cz_user_bans add column if not exists expires_at timestamptz;
 alter table public.cz_staff_roles enable row level security;
 alter table public.cz_user_bans enable row level security;
 drop policy if exists "Players can read own staff role" on public.cz_staff_roles;
@@ -38,8 +40,9 @@ $$;
 create or replace function public.cz_my_ban_status()
 returns jsonb language sql stable security definer set search_path = public, auth
 as $$
-  select coalesce((select jsonb_build_object('banned', true, 'reason', reason, 'banned_at', banned_at)
-    from public.cz_user_bans where user_id = auth.uid()), jsonb_build_object('banned', false))
+  select coalesce((select jsonb_build_object('banned', true, 'reason', reason, 'banned_at', banned_at, 'expires_at', expires_at)
+    from public.cz_user_bans where user_id = auth.uid()
+      and (expires_at is null or expires_at > now())), jsonb_build_object('banned', false))
 $$;
 
 create or replace function public.cz_admin_list_users()
@@ -52,14 +55,16 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object(
     'id', p.id, 'username', p.username, 'elo', coalesce(p.elo,500),
     'avatar_data', p.avatar_data, 'role', sr.role,
-    'banned', (b.user_id is not null), 'ban_reason', b.reason,
+    'banned', (b.user_id is not null and (b.expires_at is null or b.expires_at > now())), 'ban_reason', b.reason,
+    'ban_expires_at', b.expires_at,
     'created_at', u.created_at
   ) order by lower(p.username)), '[]'::jsonb)
   into result
   from public.cz_profiles p
   join auth.users u on u.id = p.id
   left join public.cz_staff_roles sr on sr.user_id = p.id
-  left join public.cz_user_bans b on b.user_id = p.id;
+  left join public.cz_user_bans b on b.user_id = p.id
+    and (b.expires_at is null or b.expires_at > now());
   return result;
 end $$;
 
@@ -131,10 +136,11 @@ begin
   end if;
 
   if should_ban then
-    insert into public.cz_user_bans(user_id,reason,banned_by)
-    values(target_user,left(coalesce(ban_reason,''),500),caller_id)
+    -- Temporary bans expire automatically after 48 hours.
+    insert into public.cz_user_bans(user_id,reason,banned_by,banned_at,expires_at)
+    values(target_user,left(coalesce(ban_reason,''),500),caller_id,now(),now()+interval '48 hours')
     on conflict(user_id) do update
-      set reason=excluded.reason,banned_by=caller_id,banned_at=now();
+      set reason=excluded.reason,banned_by=caller_id,banned_at=now(),expires_at=now()+interval '48 hours';
   else
     delete from public.cz_user_bans where user_id=target_user;
   end if;
