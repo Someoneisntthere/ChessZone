@@ -107,6 +107,11 @@
       const email=authEmailForUsername(n);
       let result;
       if(authMode==="register"){
+        // Check the case-insensitive profile username before creating an Auth user.
+        // This avoids leaving an orphan Auth account when the profile name is taken.
+        const availability=await supabase.rpc("cz_username_available",{candidate_username:n});
+        if(availability.error)throw new Error("Could not check username availability. Please try again in a moment.");
+        if(availability.data!==true)throw new Error("That username is already in use. Log in to the existing account, or choose a different username.");
         const sessionResult=await supabase.auth.getSession();
         const existingSession=sessionResult.data?.session;
         if(existingSession?.user?.is_anonymous){
