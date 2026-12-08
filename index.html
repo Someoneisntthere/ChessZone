@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ChessZone — Play Chess</title>
   <link id="chessZoneFavicon" rel="icon" type="image/svg+xml" href="assets/favicon-chesszone.svg?v=permanentred20261205">
-  <link rel="stylesheet" href="style.css?v=adminpanel20261208">
+  <link rel="stylesheet" href="style.css?v=adminiconphotofix20261208">
   <link id="chesscomStylesheet" rel="stylesheet" href="chesscom.css?v=liveboardreuse20261208" disabled>
   <script>window.czLoadChess=function(done){var urls=["https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js","https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.min.js","https://unpkg.com/chess.js@0.10.3/chess.min.js"];function load(i){if(i===urls.length){done(Error("Chess engine failed to load"));return;}var s=document.createElement("script");s.src=urls[i];s.onload=function(){window.Chess?done():load(i+1)};s.onerror=function(){load(i+1)};document.head.appendChild(s)}load(0)};</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -43,7 +43,7 @@
         <button class="nav-link" data-page="friends"><img class="sidebar-nav-icon" src="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/outline/users.svg" alt="" aria-hidden="true"><span>Friends</span></button>
         <button class="nav-link" data-page="settings"><img class="sidebar-nav-icon" src="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/outline/settings.svg" alt="" aria-hidden="true"><span>Settings</span></button>
         <button class="nav-link" data-page="profile"><img class="sidebar-nav-icon" src="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/outline/user-circle.svg" alt="" aria-hidden="true"><span>Profile</span></button>
-        <button class="nav-link admin-nav-link" data-page="admin" id="adminNavLink" hidden><span class="admin-nav-icon">♜</span><span>Admin Panel</span></button>
+        <button class="nav-link admin-nav-link" data-page="admin" id="adminNavLink" hidden><img class="sidebar-nav-icon" src="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/outline/shield-lock.svg" alt="" aria-hidden="true"><span>Admin Panel</span></button>
       </nav>
       <div class="sidebar-bottom">
         <span class="live-dot"></span><span id="connectionLabel">Connecting…</span>
@@ -254,6 +254,6 @@
   </div>
   <div id="gameReviewModal" class="game-review-modal" role="dialog" aria-modal="true" aria-label="Game Review" hidden></div>
   <div id="globalMessage" class="global-message" role="status"></div>
-  <script>window.czLoadChess(function(err){if(err){console.error(err);var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Chess engine failed to load. Check your connection and refresh.";return;}var s=document.createElement("script");s.src="script.js?v=adminpanel20261208";s.onload=function(){var r=document.createElement("script");r.src="game-review.js?v=usernameauth20261208";document.body.appendChild(r)};s.onerror=function(){var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Game controls failed to load. Refresh the page."};document.body.appendChild(s)});</script>
+  <script>window.czLoadChess(function(err){if(err){console.error(err);var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Chess engine failed to load. Check your connection and refresh.";return;}var s=document.createElement("script");s.src="script.js?v=adminiconphotofix20261208";s.onload=function(){var r=document.createElement("script");r.src="game-review.js?v=usernameauth20261208";document.body.appendChild(r)};s.onerror=function(){var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Game controls failed to load. Refresh the page."};document.body.appendChild(s)});</script>
 </body>
 </html>
