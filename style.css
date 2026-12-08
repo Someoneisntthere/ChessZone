@@ -2157,3 +2157,13 @@ body[data-site-mode="chesscom"] .gr-square.light .gr-coordinate{color:#769656}bo
 .gr-retry #grRetryFeedback{min-height:2.4em;margin-top:8px;font-size:14px;line-height:1.45}
 .gr-retry #grRetry{cursor:pointer}
 .gr-board-wrap [data-square]{cursor:pointer}
+
+/* Game Review analysis progress */
+.gr-loading-card{min-height:55vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:28px;color:var(--text)}
+.gr-loading-card h2{margin:0;font-size:clamp(22px,4vw,32px)}
+.gr-loading-card p{margin:0;color:var(--muted,#aaa)}
+.gr-loading-card small{max-width:340px;line-height:1.5;color:var(--muted,#aaa)}
+.gr-spinner{width:54px;height:54px;border:5px solid rgba(140,180,140,.22);border-top-color:#83b84b;border-right-color:#83b84b;border-radius:50%;animation:gr-spin .8s linear infinite}
+.gr-progress-track{width:min(360px,85%);height:9px;border-radius:99px;background:rgba(140,180,140,.18);overflow:hidden}
+.gr-progress-bar{width:3%;height:100%;border-radius:inherit;background:#83b84b;transition:width .18s ease}
+@keyframes gr-spin{to{transform:rotate(360deg)}}
