@@ -176,3 +176,7 @@ grant execute on function public.cz_admin_set_role(uuid,text) to authenticated;
 grant execute on function public.cz_admin_adjust_elo(uuid,integer) to authenticated;
 grant execute on function public.cz_admin_set_ban(uuid,boolean,text) to authenticated;
 grant execute on function public.cz_admin_list_games(uuid) to authenticated;
+
+-- Explicit API permissions for authenticated staff RPC calls.
+grant usage on schema public to authenticated;
+grant execute on function public.cz_admin_set_ban(uuid, boolean, text) to authenticated;
