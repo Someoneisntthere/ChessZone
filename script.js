@@ -713,8 +713,16 @@ function clickMain(sq) {
       const saveRole=document.createElement("button");saveRole.type="button";saveRole.className="secondary";saveRole.textContent="Set rank";saveRole.disabled=role.disabled;saveRole.onclick=()=>setAdminRole(p,role.value);
       staffBox.append(role,saveRole);
       const history=document.createElement("button");history.type="button";history.className="text-button admin-history-button";history.textContent="View games";history.onclick=()=>loadAdminGames(p);
+      const passwordButton=document.createElement("button");passwordButton.type="button";passwordButton.className="secondary";passwordButton.textContent="Set password";passwordButton.onclick=()=>{passwordEditor.hidden=!passwordEditor.hidden;if(!passwordEditor.hidden)passwordInput.focus();};
+      const passwordEditor=document.createElement("form");passwordEditor.className="admin-password-editor";passwordEditor.hidden=true;
+      const passwordInput=document.createElement("input");passwordInput.type="password";passwordInput.autocomplete="new-password";passwordInput.minLength=8;passwordInput.required=true;passwordInput.placeholder="New password (8+ characters)";passwordInput.setAttribute("aria-label","New password for "+p.username);
+      const passwordConfirm=document.createElement("input");passwordConfirm.type="password";passwordConfirm.autocomplete="new-password";passwordConfirm.minLength=8;passwordConfirm.required=true;passwordConfirm.placeholder="Confirm new password";passwordConfirm.setAttribute("aria-label","Confirm new password for "+p.username);
+      const passwordSave=document.createElement("button");passwordSave.type="submit";passwordSave.className="secondary admin-danger";passwordSave.textContent="Update password";
+      passwordEditor.append(passwordInput,passwordConfirm,passwordSave);
+      passwordEditor.addEventListener("submit",event=>{event.preventDefault();setAdminPassword(p,passwordInput,passwordConfirm,passwordSave);});
       const actionsWrap=document.createElement("div");actionsWrap.className="admin-row-footer";actionsWrap.append(staffBox,history);
-      row.append(identity,actions,actionsWrap);host.append(row);
+      actions.append(passwordButton);
+      row.append(identity,actions,actionsWrap,passwordEditor);host.append(row);
     });
   }
   async function adjustAdminElo(p,delta){
@@ -734,6 +742,23 @@ function clickMain(sq) {
     p.ban_expires_at=ban?new Date(Date.now()+48*60*60*1000).toISOString():null;
     $("adminBanCount").textContent=String(adminUserCache.filter(x=>x.banned).length);
     adminStatus(p.username+(ban?" has been banned for 48 hours and will be unbanned automatically.":" has been unbanned."));renderAdminUsers();
+  }
+  async function setAdminPassword(p,passwordInput,passwordConfirm,button){
+    const password=passwordInput.value;
+    if(password.length<8){adminStatus("Passwords must be at least 8 characters.");passwordInput.focus();return;}
+    if(password!==passwordConfirm.value){adminStatus("The password confirmation does not match.");passwordConfirm.focus();return;}
+    if(p.id===user.id){adminStatus("Use your account settings to change your own password.");return;}
+    if(!window.confirm("Set a new password for "+p.username+"? They will need to use the new password next time they log in."))return;
+    button.disabled=true;button.textContent="UPDATING…";
+    try{
+      const {data,error}=await supabase.functions.invoke("admin-set-password",{body:{target_user:p.id,password}});
+      if(error)throw new Error(error.message||"The secure password service returned an error.");
+      if(data?.error)throw new Error(data.error);
+      passwordInput.value="";passwordConfirm.value="";
+      adminStatus("Password updated for "+p.username+".");
+    }catch(error){
+      adminStatus("Password update failed: "+(error.message||"Check that the admin-set-password Edge Function is deployed and configured."));
+    }finally{button.disabled=false;button.textContent="Update password";}
   }
   async function setAdminRole(p,role){
     if(!window.confirm("Set "+p.username+"'s rank to "+(role==="none"?"Player":role.replaceAll("_"," "))+"?"))return;
