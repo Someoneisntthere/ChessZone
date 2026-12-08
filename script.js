@@ -226,7 +226,8 @@
       const winnerSide=game.turn()==="w"?"b":"w",youWon=mode==="online"?winnerSide===onlineColor:winnerSide==="w";
       result=youWon?"win":"loss";youScore=youWon?"1":"0";opponentScore=youWon?"0":"1";
     }else if(game.in_draw()||onlineDrawAgreed){result="draw";}
-    const record={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),kind:mode==="computer"?"bot":mode==="local"?"local":"online",username:username||"You",opponent:mode==="computer"?"Computer · "+($("opponentName").textContent||$("botLevel").value):mode==="local"?"Local · White vs Black":($("opponentName").textContent||"Online opponent"),result,youScore,opponentScore,fen:game.fen(),time:Date.now()};
+    const record={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),kind:mode==="computer"?"bot":mode==="local"?"local":"online",username:username||"You",opponent:mode==="computer"?"Computer · "+($("opponentName").textContent||$("botLevel").value):mode==="local"?"Local · White vs Black":($("opponentName").textContent||"Online opponent"),result,youScore,opponentScore,fen:game.fen(),pgn:game.pgn(),white:mode==="online"?(onlineColor==="w"?(username||"You"):($("opponentName").textContent||"Opponent")):(username||"White"),black:mode==="online"?(onlineColor==="b"?(username||"You"):($("opponentName").textContent||"Opponent")):(mode==="computer"?($("opponentName").textContent||"Computer"):"Black"),ratingW:mode==="online"?1200:playerElo,ratingB:mode==="computer"?(botProfiles[$("botLevel").value]?.rating||500):1200,time:Date.now()};
+    window.czFinishedGameReview={pgn:record.pgn,white:record.white,black:record.black,ratingW:record.ratingW,ratingB:record.ratingB,mode:record.kind};
     const history=loadLastGames();history.unshift(record);
     try{localStorage.setItem("cz_last_games",JSON.stringify(history.slice(0,30)));}catch(error){console.warn("Could not save match history:",error);}
     renderLastGames();
