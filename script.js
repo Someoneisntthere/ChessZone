@@ -42,7 +42,7 @@
     if(gameChannel&&supabase)supabase.removeChannel(gameChannel);
     gameChannel=null;roomId=null;onlineColor=null;movePending=false;
   }
-  function initSupabase(){if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){setConnection("Offline mode");return;}supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);supabase.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;await syncProfile();}else{const{data:d,error}=await supabase.auth.signInAnonymously();if(error){console.warn(error);setConnection("Offline mode");return;}user=d.user;await syncProfile();}setConnection("Connected",true);loadFriends();try{subscribeInvites();}catch(inviteError){console.warn("Invitation listener setup:",inviteError);}}).catch(e=>{console.warn(e);setConnection("Offline mode");});}
+  function initSupabase(){if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){setConnection("Offline mode");return;}if(!supabase)supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);supabase.auth.getSession().then(async({data,error})=>{if(error)throw error;if(!data.session){setConnection("Sign in required");return;}user=data.session.user;if(user.is_anonymous){setConnection("Finish creating your account");return;}await syncProfile();setConnection("Connected",true);loadFriends();try{subscribeInvites();}catch(inviteError){console.warn("Invitation listener setup:",inviteError);}}).catch(e=>{console.warn(e);setConnection("Offline mode");});}
   async function syncProfile(){
     if(!supabase||!user||!username)return false;
     const existing=await supabase.from("cz_profiles").select("elo").eq("id",user.id).maybeSingle();
@@ -90,22 +90,75 @@
       try{game.reset();refreshBoard();}catch(boardError){console.error("Board recovery failed:",boardError);}
     }
   }
-  function enterChessZone(e){
-    if(e)e.preventDefault();
-    const input=$("usernameInput"),note=$("usernameEntryMessage");
-    const n=(input?.value||"").trim();
-    if(!isSafeUsername(n)){
-      if(note)note.textContent="Choose a valid username (3–18 letters, numbers or underscores).";
-      input?.setAttribute("aria-invalid","true");input?.focus();return;
+  let authMode="login";
+  function authEmailForUsername(name){return name.trim().toLowerCase()+"@accounts.chesszone.invalid";}
+  function setAuthMode(mode){authMode=mode;const registering=mode==="register";$("authSubmit").textContent=registering?"CREATE ACCOUNT":"LOG IN";$("authModeTitle").textContent=registering?"Create your ChessZone account":"Welcome back";$("authModeHint").textContent=registering?"Choose a unique username and password.":"Log in with your existing username and password."; $("authModeToggle").textContent=registering?"Already have an account? Log in":"New to ChessZone? Create an account";$("usernameInput").autocomplete=registering?"username":"username";$("passwordInput").autocomplete=registering?"new-password":"current-password";$("usernameEntryMessage").textContent="";}
+  $("authModeToggle").addEventListener("click",()=>setAuthMode(authMode==="login"?"register":"login"));
+  async function handleAuthSubmit(e){
+    e.preventDefault();
+    const n=$("usernameInput").value.trim(),password=$("passwordInput").value,note=$("usernameEntryMessage"),button=$("authSubmit");
+    if(!isSafeUsername(n)){note.textContent="Use 3–18 letters, numbers or underscores; usernames cannot contain reserved words.";return;}
+    if(password.length<8){note.textContent="Your password must be at least 8 characters.";return;}
+    button.disabled=true;button.textContent=authMode==="register"?"CREATING ACCOUNT…":"LOGGING IN…";note.textContent="Connecting securely…";
+    try{
+      if(!window.supabase)throw new Error("The account service did not load. Refresh and try again.");
+      if(!supabase)supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+      const email=authEmailForUsername(n);
+      let result;
+      if(authMode==="register"){
+        const sessionResult=await supabase.auth.getSession();
+        const existingSession=sessionResult.data?.session;
+        if(existingSession?.user?.is_anonymous){
+          result=await supabase.auth.updateUser({email,password,data:{username:n}});
+        }else{
+          result=await supabase.auth.signUp({email,password,options:{data:{username:n}}});
+        }
+        if(result.error)throw result.error;
+        if(!result.data.session){
+          note.textContent="Your account was created but Supabase is waiting for email confirmation. Because ChessZone uses username-only accounts, the owner must turn OFF Email Confirmations in Supabase: Authentication → Providers → Email. Then try creating the account again.";
+          return;
+        }
+        user=result.data.user;
+      }else{
+        result=await supabase.auth.signInWithPassword({email,password});
+        if(result.error)throw new Error(result.error.message==="Invalid login credentials"?"Username or password is incorrect.":result.error.message);
+        user=result.data.user;
+      }
+      const {data:profile,error:profileError}=await supabase.from("cz_profiles").select("username,elo,avatar_data").eq("id",user.id).maybeSingle();
+      if(profileError)throw new Error("Signed in, but the profile could not be loaded: "+profileError.message);
+      if(authMode==="login"&&!profile)throw new Error("This account has no ChessZone profile yet. Contact support before creating another account.");
+      if(authMode==="register"){
+        const profileRow={id:user.id,username:n,username_lower:n.toLowerCase(),elo:playerElo,updated_at:new Date().toISOString()};
+        const {error}=await supabase.from("cz_profiles").upsert(profileRow,{onConflict:"id"});
+        if(error)throw new Error("Account created, but profile setup failed: "+error.message);
+      }else{
+        username=profile.username||n;
+        playerElo=Number(profile.elo)||500;
+        localStorage.setItem("cz_elo",String(playerElo));
+        if(profile.avatar_data)localStorage.setItem("cz_avatar_data",profile.avatar_data);
+        else localStorage.removeItem("cz_avatar_data");
+      }
+      username=authMode==="register"?n:(profile.username||n);
+      localStorage.setItem("cz_username",username);
+      $("passwordInput").value="";
+      note.textContent="";
+      showApp();
+    }catch(error){
+      console.error("ChessZone authentication:",error);
+      note.textContent=error.message||"Could not authenticate. Please try again.";
+    }finally{
+      button.disabled=false;button.textContent=authMode==="register"?"CREATE ACCOUNT":"LOG IN";
     }
-    if(note)note.textContent="";
-    input?.removeAttribute("aria-invalid");
-    username=n;
-    try{localStorage.setItem("cz_username",n);}catch(error){console.warn("Could not save username:",error);}
-    showApp();
   }
-  $("usernameForm").addEventListener("submit",enterChessZone);
-  $("enterChessZoneButton")?.addEventListener("click",e=>{e.preventDefault();enterChessZone(e);});
+  $("usernameForm").addEventListener("submit",handleAuthSubmit);
+  $("authSubmit").addEventListener("click",handleAuthSubmit);
+  $("logoutButton").addEventListener("click",async()=>{
+    if(!supabase)return;
+    const {error}=await supabase.auth.signOut();
+    if(error){$("profileMessage").textContent="Could not log out: "+error.message;return;}
+    user=null;username="";localStorage.removeItem("cz_username");localStorage.removeItem("cz_avatar_data");
+    $("app").hidden=true;$("welcome").hidden=false;$("usernameInput").value="";$("passwordInput").value="";setAuthMode("login");$("usernameInput").focus();
+  });
 
   function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",puzzles:"Puzzle journey",friends:"Friends",settings:"Settings",profile:"Your profile"})[page];if(page==="settings"&&typeof renderSettingsBoardPreview==="function")renderSettingsBoardPreview();if(page==="profile")syncLastGamesCloud();}
   document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
@@ -1535,31 +1588,28 @@ async function sendOnlineMove() {
   $("saveUsername").onclick=async()=>{const n=$("changeUsername").value.trim();if(!isSafeUsername(n)){$("profileMessage").textContent="Choose 3–18 letters or numbers with underscores only. Phone numbers, impersonation names and profanity are not allowed.";return;}applyUsername(n);const synced=await syncProfile();$("profileMessage").textContent=synced?"Username saved. Only your public username and profile picture are shared with other players.":"Username saved on this device; sync is not available yet.";};
   function updateStats(){if($("statWins"))$("statWins").textContent=wins;if($("statXP"))$("statXP").textContent=xp;}updateStats();
   renderLastGames();
-  // Restore a remembered local username or an existing Supabase session before showing the welcome screen.
+  // Restore only a real authenticated account; a remembered display name is not a login.
   async function restoreSavedLogin(){
-    if(username){showApp();return;}
     if(!window.supabase){$("usernameInput").focus();return;}
     try{
-      const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-      const {data,error}=await client.auth.getSession();
+      supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+      const {data,error}=await supabase.auth.getSession();
       if(error)throw error;
-      if(data.session?.user){
-        const {data:profile,error:profileError}=await client.from("cz_profiles")
-          .select("username").eq("id",data.session.user.id).maybeSingle();
-        if(profileError)console.warn("Could not restore saved username:",profileError.message);
-        const saved=profile?.username||"";
-        if(isSafeUsername(saved)){
-          applyUsername(saved);
-          showApp();
-          return;
+      const sessionUser=data.session?.user;
+      if(sessionUser&&!sessionUser.is_anonymous){
+        user=sessionUser;
+        const {data:profile,error:profileError}=await supabase.from("cz_profiles").select("username,elo,avatar_data").eq("id",user.id).maybeSingle();
+        if(profileError)throw profileError;
+        if(profile&&isSafeUsername(profile.username)){
+          username=profile.username;playerElo=Number(profile.elo)||500;
+          localStorage.setItem("cz_username",username);localStorage.setItem("cz_elo",String(playerElo));
+          if(profile.avatar_data)localStorage.setItem("cz_avatar_data",profile.avatar_data);
+          showApp();return;
         }
       }
-    }catch(error){console.warn("Saved login restore:",error.message);}
+    }catch(error){console.warn("Saved account restore:",error.message);}
+    username="";localStorage.removeItem("cz_username");
     $("usernameInput").focus();
   }
-  // Register all controls before restoring the saved session.
-  restoreSavedLogin().catch(error=>{
-    console.error("ChessZone startup error:",error);
-    $("usernameInput").focus();
-  });
+  restoreSavedLogin().catch(error=>{console.error("ChessZone startup error:",error);$("usernameInput").focus();});
 })();
