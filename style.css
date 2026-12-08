@@ -2129,3 +2129,13 @@ body[data-site-mode="chesscom"] .gr-square.light{background:#eeeed2}body[data-si
 body[data-site-mode="chesscom"] .gr-square.gr-last-move.light{background:#f6f669}body[data-site-mode="chesscom"] .gr-square.gr-last-move.dark{background:#cdd26a}
 body[data-site-mode="chesscom"] .gr-square.light .gr-coordinate{color:#769656}body[data-site-mode="chesscom"] .gr-square.dark .gr-coordinate{color:#eeeed2}
 @media(max-width:700px){.gr-board{width:min(100%,calc(100vw - 42px),68vh)}.gr-square{font-size:clamp(22px,10vw,52px)}.gr-coordinate{font-size:10px}}
+
+
+/* Game Review squares follow the same classic green/cream palette as the
+   board shown in the game screen, rather than inheriting the red site accent. */
+.gr-square.light{background:#eeeed2!important;color:#fff}
+.gr-square.dark{background:#769656!important;color:#202b1b}
+.gr-square.gr-last-move.light{background:#f6f669!important}
+.gr-square.gr-last-move.dark{background:#cdd26a!important}
+.gr-square.light .gr-coordinate{color:#769656!important}
+.gr-square.dark .gr-coordinate{color:#eeeed2!important}
