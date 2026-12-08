@@ -25,6 +25,27 @@ revoke all on public.cz_user_bans from anon, authenticated;
 
 alter table public.cz_profiles add column if not exists avatar_data text;
 
+-- Safe username availability check for the username-only registration flow.
+-- Returns only a boolean; it does not expose profile or account details.
+create or replace function public.cz_username_available(candidate_username text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, auth
+as $
+  select not exists (
+    select 1
+    from public.cz_profiles
+    where lower(btrim(username)) = lower(btrim(candidate_username))
+      and id is distinct from auth.uid()
+  )
+$;
+
+revoke all on function public.cz_username_available(text) from public;
+grant execute on function public.cz_username_available(text) to anon, authenticated;
+
+
 -- Promote Someone1 by their existing ChessZone profile username.
 insert into public.cz_staff_roles(user_id, role)
 select id, 'admin' from public.cz_profiles
