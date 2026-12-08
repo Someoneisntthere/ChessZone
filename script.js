@@ -43,7 +43,7 @@
     gameChannel=null;roomId=null;onlineColor=null;movePending=false;
   }
   function initSupabase(){if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){setConnection("Offline mode");return;}if(!supabase)supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);supabase.auth.getSession().then(async({data,error})=>{if(error)throw error;if(!data.session){setConnection("Sign in required");return;}user=data.session.user;if(user.is_anonymous){setConnection("Finish creating your account");return;}await syncProfile();setConnection("Connected",true);loadFriends();try{subscribeInvites();}catch(inviteError){console.warn("Invitation listener setup:",inviteError);}}).catch(e=>{console.warn(e);setConnection("Offline mode");});}
-  async function syncProfile(){
+  async function syncProfile(avatarOverride=null){
     if(!supabase||!user||!username)return false;
     const existing=await supabase.from("cz_profiles").select("elo").eq("id",user.id).maybeSingle();
     if(!existing.error&&Number.isFinite(Number(existing.data?.elo))&&existing.data?.elo!==null){
@@ -51,16 +51,17 @@
       $("eloRating").textContent=playerElo;$("sideUsername").textContent=playerElo+" • "+username;$("topUsername").textContent=playerElo+" • "+username;
     }
     const profile={id:user.id,username,username_lower:username.toLowerCase(),elo:playerElo,updated_at:new Date().toISOString()};
-    const avatarData=localStorage.getItem("cz_avatar_data");
-    if(avatarData)profile.avatar_data=avatarData;
-    let avatarSynced=!avatarData;
+    // Only an explicit photo upload may write avatar data. Never copy a
+    // browser-wide cached photo into whichever account happens to sign in.
+    if(typeof avatarOverride==="string"&&avatarOverride)profile.avatar_data=avatarOverride;
+    let avatarSynced=!profile.avatar_data;
     let{error}=await supabase.from("cz_profiles").upsert(profile,{onConflict:"id"});
     if(error&&profile.avatar_data&&/avatar_data|column/i.test(error.message)){
       delete profile.avatar_data;
       const retry=await supabase.from("cz_profiles").upsert(profile,{onConflict:"id"});
       error=retry.error;
       if(!retry.error)console.warn("Profile picture sync needs the avatar_data database column. Run supabase-avatar-setup.sql in the Supabase SQL Editor.");
-    }else if(!error&&avatarData){avatarSynced=true;}
+    }else if(!error&&profile.avatar_data){avatarSynced=true;}
     if(error)console.warn("Profile sync:",error.message);
     return !error&&avatarSynced;
   }
@@ -130,12 +131,16 @@
       if(profileError)throw new Error("Signed in, but the profile could not be loaded: "+profileError.message);
       if(authMode==="login"&&!profile)throw new Error("This account has no ChessZone profile yet. Contact support before creating another account.");
       if(authMode==="register"){
-        const profileRow={id:user.id,username:n,username_lower:n.toLowerCase(),elo:Number(profile?.elo)||playerElo,updated_at:new Date().toISOString()};if(profile?.avatar_data)profileRow.avatar_data=profile.avatar_data;
+        playerElo=profile&&Number.isFinite(Number(profile.elo))&&profile.elo!==null?Number(profile.elo):500;
+        localStorage.setItem("cz_elo",String(playerElo));
+        if(profile?.avatar_data)localStorage.setItem("cz_avatar_data",profile.avatar_data);
+        else localStorage.removeItem("cz_avatar_data");
+        const profileRow={id:user.id,username:n,username_lower:n.toLowerCase(),elo:playerElo,updated_at:new Date().toISOString()};if(profile?.avatar_data)profileRow.avatar_data=profile.avatar_data;
         const {error}=await supabase.from("cz_profiles").upsert(profileRow,{onConflict:"id"});
         if(error)throw new Error("Account created, but profile setup failed: "+error.message);
       }else{
         username=profile.username||n;
-        playerElo=Number(profile.elo)||500;
+        playerElo=Number.isFinite(Number(profile.elo))&&profile.elo!==null?Number(profile.elo):500;
         localStorage.setItem("cz_elo",String(playerElo));
         if(profile.avatar_data)localStorage.setItem("cz_avatar_data",profile.avatar_data);
         else localStorage.removeItem("cz_avatar_data");
@@ -1569,7 +1574,7 @@ async function sendOnlineMove() {
       const data=canvas.toDataURL("image/jpeg",0.84);
       localStorage.setItem("cz_avatar_data",data);updateAvatarDisplay();
       message.textContent="Photo updated. Syncing it to your ChessZone profile…";
-      const synced=await syncProfile();
+      const synced=await syncProfile(data);
       message.textContent=synced?"Your new profile picture is saved and synced.":"Photo saved on this device, but online sync needs the avatar_data column configured in Supabase.";
     }catch(error){
       console.error("Profile photo upload failed:",error);
@@ -1607,6 +1612,7 @@ async function sendOnlineMove() {
           username=profile.username;playerElo=Number(profile.elo)||500;
           localStorage.setItem("cz_username",username);localStorage.setItem("cz_elo",String(playerElo));
           if(profile.avatar_data)localStorage.setItem("cz_avatar_data",profile.avatar_data);
+          else localStorage.removeItem("cz_avatar_data");
           showApp();return;
         }
       }
