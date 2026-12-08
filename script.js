@@ -725,8 +725,10 @@ function clickMain(sq) {
     if(!window.confirm((ban?"Ban ":"Unban ")+p.username+"?"))return;
     const {error}=await supabase.rpc("cz_admin_set_ban",{target_user:p.id,should_ban:ban,ban_reason:reason||""});
     if(error){adminStatus("Ban action failed: "+error.message);return;}
-    p.banned=ban;p.ban_reason=ban?reason:"";$("adminBanCount").textContent=String(adminUserCache.filter(x=>x.banned).length);
-    adminStatus(p.username+(ban?" has been banned.":" has been unbanned."));renderAdminUsers();
+    p.banned=ban;p.ban_reason=ban?reason:"";
+    p.ban_expires_at=ban?new Date(Date.now()+48*60*60*1000).toISOString():null;
+    $("adminBanCount").textContent=String(adminUserCache.filter(x=>x.banned).length);
+    adminStatus(p.username+(ban?" has been banned for 48 hours and will be unbanned automatically.":" has been unbanned."));renderAdminUsers();
   }
   async function setAdminRole(p,role){
     if(!window.confirm("Set "+p.username+"'s rank to "+(role==="none"?"Player":role.replaceAll("_"," "))+"?"))return;
