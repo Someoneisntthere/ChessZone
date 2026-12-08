@@ -2139,3 +2139,13 @@ body[data-site-mode="chesscom"] .gr-square.light .gr-coordinate{color:#769656}bo
 .gr-square.gr-last-move.dark{background:#cdd26a!important}
 .gr-square.light .gr-coordinate{color:#769656!important}
 .gr-square.dark .gr-coordinate{color:#eeeed2!important}
+
+
+/* Game Review embeds the exact live-board square and piece classes. Keep
+   dimensions/layout here; theme and piece visuals come from normal board CSS. */
+.game-review-modal .gr-board.chessboard{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:min(100%,min(68vh,620px));height:auto;aspect-ratio:1;margin:0 auto;border-radius:3px;overflow:hidden;padding:0;gap:0;max-width:none;box-sizing:border-box}
+.game-review-modal .gr-board.chessboard>.square{position:relative;display:grid;place-items:center;min-width:0;min-height:0;width:auto;height:auto;margin:0;padding:0;border:0;border-radius:0;aspect-ratio:auto}
+.game-review-modal .gr-board.chessboard>.square .chess-piece{width:91%;height:91%;object-fit:contain;filter:drop-shadow(0 1px 1px #0003)}
+.game-review-modal .gr-board.chessboard>.square .coord{position:absolute;left:3px;top:2px;font-size:clamp(8px,1vw,12px);font-weight:700;line-height:1;pointer-events:none}
+.game-review-modal .gr-board.chessboard>.square .coord-file{position:absolute;right:3px;bottom:2px;font-size:clamp(8px,1vw,12px);font-weight:700;line-height:1;pointer-events:none}
+@media(max-width:700px){.game-review-modal .gr-board.chessboard{width:min(100%,calc(100vw - 42px),68vh)}}
