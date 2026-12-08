@@ -35,9 +35,10 @@
       const best=candidateScores.reduce((a,b)=>!a||b.score>a.score?b:a,null);
       const played=candidates.find(m=>m.from===move.from&&m.to===move.to&&(m.promotion||"")===(move.promotion||""));
       replay.move({from:move.from,to:move.to,promotion:move.promotion||"q"});
-      const afterFen=replay.fen(),afterCp=evaluate(replay)*(side==="w"?1:-1),afterEp=expectedPoints(afterCp,side==="w"?ratingW:ratingB);
+      const afterFen=replay.fen(),afterCp=mobilityEval(replay)*(side==="w"?1:-1),afterEp=expectedPoints(afterCp,side==="w"?ratingW:ratingB);
       const bestCp=best?best.score:afterCp,bestEp=expectedPoints(bestCp,side==="w"?ratingW:ratingB),loss=Math.max(0,bestEp-afterEp);
       let category=classify(loss,i+1,played,best?.move,beforeCp,afterCp);
+      if(loss<.025&&best&&played&&(played.san.includes("+")||played.captured)&&best.move.san!==played.san&&category==="Excellent")category="Great";
       if(replay.in_checkmate())category="Best";
       if(best&&best.score-afterCp>450&&replay.moves().length>0)category="Miss";
       if(played&&played.captured&&loss<.025&&best&&best.move.from!==played.from&&best.move.to!==played.to)category="Brilliant";
@@ -61,9 +62,8 @@
     $("grShowBest").onclick=()=>{const m=item;const g=new Chess(m.beforeFen);if(m.bestUci){g.move({from:m.bestUci.slice(0,2),to:m.bestUci.slice(2,4),promotion:m.bestUci[4]||"q"});modal.querySelector(".gr-board-wrap").insertAdjacentHTML("beforeend",'<p class="gr-line">Best line: '+esc(m.best)+' · resulting position preview</p>'+boardMarkup(g.fen()));}};
     $("grRetry").onclick=()=>{retryGame=new Chess(item.beforeFen);retryMode=true;$("grRetryFeedback").textContent="Try to find the best move: "+item.best;const input=prompt("Enter the move in UCI format (example: e2e4).");if(!input)return;const move=retryGame.move({from:input.slice(0,2),to:input.slice(2,4),promotion:input[4]||"q"});$("grRetryFeedback").textContent=move?(input.toLowerCase()===item.bestUci.toLowerCase()?"Correct — you found the engine move!":"Legal move. The engine's best was "+item.best+"."):"That move is not legal in this position.";};
   }
-  window.czOpenFinishedReview=function(){
-    const data=window.czFinishedGameReview;if(!data||!data.pgn){alert("This game has no saved move record to review.");return;}
-    try{review=analyze(data.pgn,data.ratingW||1200,data.ratingB||1200);review.players={w:data.white||"White",b:data.black||"Black"};current=0;$("gameReviewModal").hidden=false;render();}catch(e){alert("Game Review could not analyze this game: "+e.message);}
-  };
+  function openReviewData(data){if(!data||!data.pgn){alert("This game has no saved move record to review.");return;}try{review=analyze(data.pgn,data.ratingW||1200,data.ratingB||1200);review.players={w:data.white||"White",b:data.black||"Black"};current=0;$("gameReviewModal").hidden=false;render();}catch(e){alert("Game Review could not analyze this game: "+e.message);}}
+  window.czOpenFinishedReview=function(){openReviewData(window.czFinishedGameReview);};
+  window.czOpenSavedReview=function(data){openReviewData(data);};
   document.addEventListener("keydown",e=>{if($("gameReviewModal")&&!$("gameReviewModal").hidden){if(e.key==="Escape")$("gameReviewModal").hidden=true;if(e.key==="ArrowLeft"){current=Math.max(0,current-1);render();}if(e.key==="ArrowRight"){current=Math.min(review.items.length-1,current+1);render();}}});
 })();
