@@ -23,12 +23,13 @@
     if(loss<.25)return "Mistake";
     return "Blunder";
   }
-  function analyze(pgn,ratingW,ratingB){
+  async function analyze(pgn,ratingW,ratingB,onProgress){
     const game=new Chess();if(!game.load_pgn(pgn))throw Error("Could not read the recorded PGN.");
     const history=game.history({verbose:true});if(!history.length)throw Error("This game has no moves to review.");
     const replay=new Chess(),items=[],epGraph=[.5],counts={w:{},b:{}},acc={w:[],b:[]};
     TYPES.forEach(t=>{counts.w[t]=0;counts.b[t]=0;});
     for(let i=0;i<history.length;i++){
+      if(i%2===0){onProgress&&onProgress(i,history.length);await new Promise(resolve=>setTimeout(resolve,35));}
       const move=history[i],side=replay.turn(),beforeFen=replay.fen(),beforeCp=evaluate(replay),beforeEp=expectedPoints(beforeCp,side==="w"?ratingW:ratingB);
       const candidates=replay.moves({verbose:true}),candidateScores=[];
       for(const cand of candidates){replay.move({from:cand.from,to:cand.to,promotion:cand.promotion||"q"});const score=mobilityEval(replay);replay.undo();candidateScores.push({move:cand,score:side==="w"?score:-score});}
@@ -63,7 +64,7 @@
     $("grRetry").onclick=()=>{retryMode=!retryMode;retryGame=retryMode?new Chess(item.beforeFen):null;retryFrom=null;$("grRetryFeedback").textContent=retryMode?"Click a piece, then its destination.":"Retry cancelled.";const board=modal.querySelector(".gr-board-wrap .gr-board");if(board)board.outerHTML=boardMarkup(retryMode?retryGame.fen():item.afterFen,item.uci);if(retryMode)attachRetrySquares();};
     function attachRetrySquares(){const board=modal.querySelector(".gr-board-wrap .gr-board");if(!board)return;board.querySelectorAll("[data-square]").forEach(cell=>cell.addEventListener("click",()=>{const sq=cell.dataset.square,p=retryGame.get(sq);if(!retryFrom){if(!p||p.color!==retryGame.turn()){$("grRetryFeedback").textContent="Select a piece for the side to move.";return;}retryFrom=sq;$("grRetryFeedback").textContent="Selected "+sq+" — choose destination.";return;}const from=retryFrom;retryFrom=null;let move=null;try{move=retryGame.move({from,to:sq,promotion:"q"});}catch(e){}if(!move){$("grRetryFeedback").textContent="Illegal move. Select a piece and retry.";return;}const uci=move.from+move.to+(move.promotion||"");$("grRetryFeedback").textContent=uci===item.bestUci?"Correct! You found the engine's best move.":"Legal move, but engine preferred "+item.best+". Try again.";board.outerHTML=boardMarkup(retryGame.fen(),uci);retryGame=new Chess(item.beforeFen);attachRetrySquares();}));}
   }
-  function openReviewData(data){if(!data||!data.pgn){alert("This game has no saved move record to review.");return;}try{review=analyze(data.pgn,data.ratingW||1200,data.ratingB||1200);review.players={w:data.white||"White",b:data.black||"Black"};current=0;$("gameReviewModal").hidden=false;render();}catch(e){alert("Game Review could not analyze this game: "+e.message);}}
+  async function openReviewData(data){if(!data||!data.pgn){alert("This game has no saved move record to review.");return;}const modal=$("gameReviewModal");modal.hidden=false;modal.innerHTML='<div class="gr-loading-card" role="status" aria-live="polite"><div class="gr-spinner" aria-hidden="true"></div><h2>Analyzing your game…</h2><p id="grLoadingStatus">Preparing the move-by-move review</p><div class="gr-progress-track"><div id="grProgressBar" class="gr-progress-bar"></div></div><small>Long games can take a little while. Keep this window open.</small></div>';try{review=await analyze(data.pgn,data.ratingW||1200,data.ratingB||1200,(done,total)=>{const pct=Math.min(96,Math.round(done/total*100));const status=$("grLoadingStatus"),bar=$("grProgressBar");if(status)status.textContent="Evaluating move "+Math.min(done+1,total)+" of "+total+" · "+pct+"%";if(bar)bar.style.width=pct+"%";});const status=$("grLoadingStatus"),bar=$("grProgressBar");if(status)status.textContent="Building your review…";if(bar)bar.style.width="100%";review.players={w:data.white||"White",b:data.black||"Black"};current=0;render();}catch(e){modal.hidden=true;alert("Game Review could not analyze this game: "+e.message);}}
   window.czOpenFinishedReview=function(){openReviewData(window.czFinishedGameReview);};
   window.czOpenSavedReview=function(data){openReviewData(data);};
   document.addEventListener("keydown",e=>{if($("gameReviewModal")&&!$("gameReviewModal").hidden){if(e.key==="Escape")$("gameReviewModal").hidden=true;if(e.key==="ArrowLeft"){current=Math.max(0,current-1);render();}if(e.key==="ArrowRight"){current=Math.min(review.items.length-1,current+1);render();}}});
