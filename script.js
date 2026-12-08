@@ -128,7 +128,7 @@
       if(profileError)throw new Error("Signed in, but the profile could not be loaded: "+profileError.message);
       if(authMode==="login"&&!profile)throw new Error("This account has no ChessZone profile yet. Contact support before creating another account.");
       if(authMode==="register"){
-        const profileRow={id:user.id,username:n,username_lower:n.toLowerCase(),elo:playerElo,updated_at:new Date().toISOString()};
+        const profileRow={id:user.id,username:n,username_lower:n.toLowerCase(),elo:Number(profile?.elo)||playerElo,updated_at:new Date().toISOString()};if(profile?.avatar_data)profileRow.avatar_data=profile.avatar_data;
         const {error}=await supabase.from("cz_profiles").upsert(profileRow,{onConflict:"id"});
         if(error)throw new Error("Account created, but profile setup failed: "+error.message);
       }else{
@@ -151,7 +151,6 @@
     }
   }
   $("usernameForm").addEventListener("submit",handleAuthSubmit);
-  $("authSubmit").addEventListener("click",handleAuthSubmit);
   $("logoutButton").addEventListener("click",async()=>{
     if(!supabase)return;
     const {error}=await supabase.auth.signOut();
