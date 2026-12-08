@@ -11,10 +11,22 @@ create table if not exists public.cz_game_history (
   you_score text not null default '½',
   opponent_score text not null default '½',
   fen text,
+  pgn text,
+  white text,
+  black text,
+  rating_w integer not null default 1200,
+  rating_b integer not null default 1200,
   played_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
   unique (user_id, local_game_id)
 );
+-- Additive migration for existing installations; preserves existing match history.
+alter table public.cz_game_history add column if not exists pgn text;
+alter table public.cz_game_history add column if not exists white text;
+alter table public.cz_game_history add column if not exists black text;
+alter table public.cz_game_history add column if not exists rating_w integer not null default 1200;
+alter table public.cz_game_history add column if not exists rating_b integer not null default 1200;
+
 create index if not exists cz_game_history_user_played_idx
   on public.cz_game_history (user_id, played_at desc);
 alter table public.cz_game_history enable row level security;
