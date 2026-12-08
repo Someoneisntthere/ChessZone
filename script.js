@@ -1668,13 +1668,21 @@ async function sendOnlineMove() {
   if($("dailyPuzzleButton"))$("dailyPuzzleButton").onclick=loadDailyPuzzle;
   renderPuzzlePath();renderDailyPanel();loadPuzzle(0);
 
-  // Friendly profile photo picker with drag-and-drop, preview and automatic resizing.
+  // Profile photo picker: validate, resize, save to the signed-in user's row,
+  // then update the local display only after the cloud write succeeds.
   const profilePhotoInput=$("profilePhotoInput"),profilePhotoDrop=$("profilePhotoDrop");
   async function handleProfilePhoto(file){
     if(!file)return;
     const message=$("photoMessage"),choose=$("chooseProfilePhoto");
-    if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>5*1024*1024){
+    const allowedTypes=["image/png","image/jpeg","image/webp"];
+    const extension=(file.name||"").split(".").pop().toLowerCase();
+    const allowedExtensions=["png","jpg","jpeg","webp"];
+    if((file.type&&!allowedTypes.includes(file.type))||(!file.type&&!allowedExtensions.includes(extension))||file.size>5*1024*1024){
       message.textContent="Please choose a JPG, PNG or WEBP image smaller than 5 MB.";
+      profilePhotoInput.value="";return;
+    }
+    if(!user||!supabase){
+      message.textContent="Please sign in to your ChessZone account before uploading a profile photo.";
       profilePhotoInput.value="";return;
     }
     choose.disabled=true;choose.textContent="Preparing photo…";message.textContent="Preparing your profile picture…";
@@ -1683,22 +1691,31 @@ async function sendOnlineMove() {
         const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error("Could not read that file."));reader.readAsDataURL(file);
       });
       const image=await new Promise((resolve,reject)=>{
-        const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("That image could not be opened."));img.src=source;
+        const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("That image could not be opened. Try saving it as JPG or PNG."));img.src=source;
       });
+      if(!image.naturalWidth||!image.naturalHeight)throw new Error("The selected image has invalid dimensions.");
       const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
-      const scale=Math.min(1,384/Math.max(image.width,image.height));
-      canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+      if(!ctx)throw new Error("Your browser could not prepare the image. Try another browser.");
+      const scale=Math.min(1,384/Math.max(image.naturalWidth,image.naturalHeight));
+      canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
       ctx.drawImage(image,0,0,canvas.width,canvas.height);
-      const data=canvas.toDataURL("image/jpeg",0.84);
-      localStorage.setItem("cz_avatar_data",data);updateAvatarDisplay();
-      message.textContent="Photo updated. Syncing it to your ChessZone profile…";
-      const synced=await syncProfile(data);
-      message.textContent=synced?"Your new profile picture is saved and synced.":"Photo saved on this device, but online sync needs the avatar_data column configured in Supabase.";
+      const data=canvas.toDataURL("image/jpeg",0.78);
+      if(!data||data.length>700000)throw new Error("That image could not be compressed enough. Please choose a smaller picture.");
+      message.textContent="Saving your photo to your ChessZone account…";
+      const {error}=await supabase.from("cz_profiles").update({avatar_data:data,updated_at:new Date().toISOString()}).eq("id",user.id);
+      if(error){
+        if(/avatar_data|column/i.test(error.message))throw new Error("The profile photo database column is missing. Run supabase-avatar-setup.sql in the Supabase SQL Editor, then try again.");
+        throw new Error("Your photo could not be saved to your account: "+error.message);
+      }
+      try{localStorage.setItem("cz_avatar_data",data);}catch(storageError){console.warn("Could not cache profile photo locally:",storageError);}
+      updateAvatarDisplay();
+      message.textContent="Your profile picture has been saved to your account.";
+      if(typeof loadFriends==="function")loadFriends();
     }catch(error){
       console.error("Profile photo upload failed:",error);
       message.textContent=error.message||"Could not save that picture. Please try another image.";
     }finally{
-      choose.disabled=false;choose.textContent="Change photo";
+      choose.disabled=false;choose.textContent="Upload a photo";
       profilePhotoInput.value="";
     }
   }
@@ -1706,8 +1723,7 @@ async function sendOnlineMove() {
   profilePhotoInput.addEventListener("change",event=>handleProfilePhoto(event.target.files&&event.target.files[0]));
   ["dragenter","dragover"].forEach(name=>profilePhotoDrop.addEventListener(name,event=>{event.preventDefault();profilePhotoDrop.classList.add("drag-over");}));
   ["dragleave","drop"].forEach(name=>profilePhotoDrop.addEventListener(name,event=>{event.preventDefault();profilePhotoDrop.classList.remove("drag-over");}));
-  profilePhotoDrop.addEventListener("drop",event=>handleProfilePhoto(event.dataTransfer&&event.dataTransfer.files&&event.dataTransfer.files[0]));
-
+  profilePhotoDrop.addEventListener("drop",event=>{event.preventDefault();handleProfilePhoto(event.dataTransfer&&event.dataTransfer.files&&event.dataTransfer.files[0]);});
 
   $("saveUsername").onclick=async()=>{const n=$("changeUsername").value.trim();if(!isSafeUsername(n)){$("profileMessage").textContent="Choose 3–18 letters or numbers with underscores only. Phone numbers, impersonation names and profanity are not allowed.";return;}applyUsername(n);const synced=await syncProfile();$("profileMessage").textContent=synced?"Username saved. Only your public username and profile picture are shared with other players.":"Username saved on this device; sync is not available yet.";};
   function updateStats(){if($("statWins"))$("statWins").textContent=wins;if($("statXP"))$("statXP").textContent=xp;}updateStats();
