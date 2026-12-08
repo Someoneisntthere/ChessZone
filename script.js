@@ -124,7 +124,9 @@
         if(result.error)throw new Error(result.error.message==="Invalid login credentials"?"Username or password is incorrect.":result.error.message);
         user=result.data.user;
       }
-      const {data:profile,error:profileError}=await supabase.from("cz_profiles").select("username,elo,avatar_data").eq("id",user.id).maybeSingle();
+      let profileResult=await supabase.from("cz_profiles").select("username,elo,avatar_data").eq("id",user.id).maybeSingle();
+      if(profileResult.error&&/avatar_data|column/i.test(profileResult.error.message))profileResult=await supabase.from("cz_profiles").select("username,elo").eq("id",user.id).maybeSingle();
+      const {data:profile,error:profileError}=profileResult;
       if(profileError)throw new Error("Signed in, but the profile could not be loaded: "+profileError.message);
       if(authMode==="login"&&!profile)throw new Error("This account has no ChessZone profile yet. Contact support before creating another account.");
       if(authMode==="register"){
@@ -1597,7 +1599,9 @@ async function sendOnlineMove() {
       const sessionUser=data.session?.user;
       if(sessionUser&&!sessionUser.is_anonymous){
         user=sessionUser;
-        const {data:profile,error:profileError}=await supabase.from("cz_profiles").select("username,elo,avatar_data").eq("id",user.id).maybeSingle();
+        let profileResult=await supabase.from("cz_profiles").select("username,elo,avatar_data").eq("id",user.id).maybeSingle();
+        if(profileResult.error&&/avatar_data|column/i.test(profileResult.error.message))profileResult=await supabase.from("cz_profiles").select("username,elo").eq("id",user.id).maybeSingle();
+        const {data:profile,error:profileError}=profileResult;
         if(profileError)throw profileError;
         if(profile&&isSafeUsername(profile.username)){
           username=profile.username;playerElo=Number(profile.elo)||500;
