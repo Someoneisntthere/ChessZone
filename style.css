@@ -2104,3 +2104,5 @@ body[data-site-mode="chesscom"] .gr-stat-row>i{background:#278b69!important}
 body[data-site-mode="chesscom"] .gr-move.active{border-color:#2ca77c}
 body[data-site-mode="chesscom"] .gr-header small{color:#52c99c}
 @media(max-width:700px){.gr-analysis{grid-template-columns:1fr}.gr-move-list{grid-template-columns:1fr}.gr-stat-row{grid-template-columns:1fr 38px 32px 38px}.gr-player{padding:9px}.gr-player b{font-size:20px;padding:4px 8px}.game-review-modal{padding:7px}.gr-modal-card{padding:12px}}
+
+.last-game-review{margin-left:10px;padding:7px 10px;border:1px solid var(--gold);border-radius:6px;background:var(--panel2);color:var(--text);font-size:11px;font-weight:800}.last-game-review:hover{filter:brightness(1.25)}
