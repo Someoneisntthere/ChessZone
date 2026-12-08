@@ -198,14 +198,14 @@
       // history instead of requiring the player to finish another match.
       const local=loadLastGames();
       if(local.length){
-        const rows=local.map(m=>({user_id:user.id,local_game_id:String(m.id),username:m.username||username||"Player",opponent:m.opponent||"Opponent",game_kind:m.kind||"online",result:m.result||"draw",you_score:m.youScore||"½",opponent_score:m.opponentScore||"½",fen:m.fen||null,played_at:new Date(Number(m.time)||Date.now()).toISOString()}));
+        const rows=local.map(m=>({user_id:user.id,local_game_id:String(m.id),username:m.username||username||"Player",opponent:m.opponent||"Opponent",game_kind:m.kind||"online",result:m.result||"draw",you_score:m.youScore||"½",opponent_score:m.opponentScore||"½",fen:m.fen||null,pgn:m.pgn||null,white:m.white||null,black:m.black||null,rating_w:m.ratingW||1200,rating_b:m.ratingB||1200,played_at:new Date(Number(m.time)||Date.now()).toISOString()}));
         const uploaded=await supabase.from("cz_game_history").upsert(rows,{onConflict:"user_id,local_game_id"});
         if(uploaded.error)throw uploaded.error;
       }
-      const {data,error}=await supabase.from("cz_game_history").select("local_game_id,username,opponent,game_kind,result,you_score,opponent_score,fen,played_at").eq("user_id",user.id).order("played_at",{ascending:false}).limit(10);
+      const {data,error}=await supabase.from("cz_game_history").select("local_game_id,username,opponent,game_kind,result,you_score,opponent_score,fen,pgn,white,black,rating_w,rating_b,played_at").eq("user_id",user.id).order("played_at",{ascending:false}).limit(10);
       if(error)throw error;
       const cachedById=new Map(local.map(m=>[String(m.id),m]));
-      const records=(data||[]).map(m=>{const cached=cachedById.get(String(m.local_game_id))||{};return{id:m.local_game_id,username:m.username,opponent:m.opponent,kind:m.game_kind,result:m.result,youScore:m.you_score,opponentScore:m.opponent_score,fen:m.fen,time:new Date(m.played_at).getTime(),pgn:cached.pgn,white:cached.white,black:cached.black,ratingW:cached.ratingW,ratingB:cached.ratingB};});
+      const records=(data||[]).map(m=>{const cached=cachedById.get(String(m.local_game_id))||{};return{id:m.local_game_id,username:m.username,opponent:m.opponent,kind:m.game_kind,result:m.result,youScore:m.you_score,opponentScore:m.opponent_score,fen:m.fen,time:new Date(m.played_at).getTime(),pgn:m.pgn||cached.pgn,white:m.white||cached.white,black:m.black||cached.black,ratingW:m.rating_w||cached.ratingW||1200,ratingB:m.rating_b||cached.ratingB||1200};});
       localStorage.setItem("cz_last_games",JSON.stringify(records));
       renderLastGames();
       if($("profileMessage"))$("profileMessage").textContent=records.length?"Showing your latest "+records.length+" cloud-saved games.":"No completed games saved to your ChessZone profile yet.";
