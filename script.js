@@ -1742,48 +1742,22 @@ async function sendOnlineMove() {
   async function handleProfilePhoto(file){
     if(!file)return;
     const message=$("photoMessage"),choose=$("chooseProfilePhoto");
-    const allowedTypes=["image/png","image/jpeg","image/webp"];
-    const extension=(file.name||"").split(".").pop().toLowerCase();
-    const allowedExtensions=["png","jpg","jpeg","webp"];
-    if((file.type&&!allowedTypes.includes(file.type))||(!file.type&&!allowedExtensions.includes(extension))||file.size>5*1024*1024){
-      message.textContent="Please choose a JPG, PNG or WEBP image smaller than 5 MB.";
-      profilePhotoInput.value="";return;
-    }
-    if(!user||!supabase){
-      message.textContent="Please sign in to your ChessZone account before uploading a profile photo.";
-      profilePhotoInput.value="";return;
-    }
-    const previous=localStorage.getItem("cz_avatar_data"),preview=URL.createObjectURL(file);
-    updateAvatarDisplay(preview);
-    choose.disabled=true;choose.textContent="Uploading…";
-    message.textContent="Preview shown instantly. Saving your picture…";
+    const allowed=["image/png","image/jpeg","image/webp"],ext=(file.name||"").split(".").pop().toLowerCase();
+    if((file.type&&!allowed.includes(file.type))||(!file.type&&!["png","jpg","jpeg","webp"].includes(ext))||file.size>5*1024*1024){message.textContent="Choose a JPG, PNG or WEBP image under 5 MB.";profilePhotoInput.value="";return;}
+    if(!user||!supabase){message.textContent="Sign in to save a profile picture.";profilePhotoInput.value="";return;}
+    choose.disabled=true;choose.textContent="Preparing…";message.textContent="Preparing picture…";let previewUrl=null;
     try{
-      const image=await new Promise((resolve,reject)=>{
-        const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("That image could not be opened. Try saving it as JPG or PNG."));img.src=preview;
-      });
-      if(!image.naturalWidth||!image.naturalHeight)throw new Error("The selected image has invalid dimensions.");
-      const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
-      if(!ctx)throw new Error("Your browser could not prepare the image. Try another browser.");
-      const scale=Math.min(1,256/Math.max(image.naturalWidth,image.naturalHeight));
-      canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
-      ctx.drawImage(image,0,0,canvas.width,canvas.height);
-      const data=canvas.toDataURL("image/jpeg",0.72);
-      if(!data||data.length>250000)throw new Error("Photo compression failed. Please choose another picture.");
+      const image=await new Promise((resolve,reject)=>{previewUrl=URL.createObjectURL(file);const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("Can't open this image. Try JPG or PNG."));img.src=previewUrl;});
+      const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");if(!ctx)throw new Error("Image processing unavailable in this browser.");
+      const scale=Math.min(1,320/Math.max(image.naturalWidth,image.naturalHeight));canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));ctx.drawImage(image,0,0,canvas.width,canvas.height);
+      const data=canvas.toDataURL("image/jpeg",0.78);if(!data||data.length>350000)throw new Error("Could not compress this picture.");
+      try{localStorage.setItem("cz_avatar_data",data);}catch(e){throw new Error("Browser storage is full; clear ChessZone site storage and retry.");}
+      updateAvatarDisplay(data);message.textContent="Picture displayed immediately. Syncing account…";choose.textContent="Syncing…";
       const {error}=await supabase.from("cz_profiles").update({avatar_data:data,updated_at:new Date().toISOString()}).eq("id",user.id);
-      if(error)throw new Error("Your photo could not be saved: "+error.message);
-      try{localStorage.setItem("cz_avatar_data",data);}catch(storageError){console.warn("Could not cache profile photo locally:",storageError);}
-      updateAvatarDisplay(data);
-      message.textContent="Profile picture saved.";
-      if(typeof loadFriends==="function")loadFriends();
-    }catch(error){
-      console.error("Profile photo upload failed:",error);
-      updateAvatarDisplay(previous||null);
-      message.textContent=(error.message||"Could not save that picture.")+" Your previous profile photo was restored.";
-    }finally{
-      URL.revokeObjectURL(preview);
-      choose.disabled=false;choose.textContent="Upload a photo";
-      profilePhotoInput.value="";
-    }
+      if(error){console.error("Profile photo sync:",error);message.textContent="Photo is saved on this device. Cloud sync failed: "+error.message;}
+      else message.textContent="Profile picture saved and synced.";
+    }catch(error){console.error("Profile photo handler:",error);message.textContent=error.message||"Photo could not be processed.";}
+    finally{if(previewUrl)URL.revokeObjectURL(previewUrl);choose.disabled=false;choose.textContent="Upload a photo";profilePhotoInput.value="";}
   }
   $("chooseProfilePhoto").addEventListener("click",()=>profilePhotoInput.click());
   profilePhotoInput.addEventListener("change",event=>handleProfilePhoto(event.target.files&&event.target.files[0]));
