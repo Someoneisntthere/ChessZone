@@ -757,7 +757,16 @@ function clickMain(sq) {
     button.disabled=true;button.textContent="DELETING…";
     try{
       const {data,error}=await supabase.functions.invoke("admin-delete-player",{body:{target_user:p.id,confirmation:p.username}});
-      if(error)throw new Error(error.message||"The secure deletion service returned an error.");
+      if(error){
+        let detail=error.message||"The secure deletion service returned an error.";
+        if(error.context&&typeof error.context.clone==="function"){
+          const response=error.context.clone();
+          const payload=await response.json().catch(()=>null);
+          if(payload?.error||payload?.message)detail=payload.error||payload.message;
+          else detail+=" (HTTP "+response.status+")";
+        }
+        throw new Error(detail);
+      }
       if(data?.error)throw new Error(data.error);
       adminUserCache=adminUserCache.filter(x=>x.id!==p.id);
       $("adminUserCount").textContent=String(adminUserCache.length);
