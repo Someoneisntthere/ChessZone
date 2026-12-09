@@ -71,8 +71,8 @@
     if(data){const img=document.createElement("img");img.src=data;img.alt="Profile picture";img.onerror=()=>{el.classList.remove("has-photo");el.innerHTML='<svg viewBox="0 0 64 64" aria-label="ChessZone profile avatar"><circle cx="32" cy="32" r="30" fill="#650018"/><path d="M20 46h24l-3-7H23zM24 35c-2-4-1-8 2-11-2-7 2-13 8-13 7 0 10 7 7 13 4 5 3 10-1 13z" fill="#fff"/><path d="M25 47h14" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';};el.append(img);el.classList.add("has-photo");}
     else{el.classList.remove("has-photo");el.innerHTML='<svg viewBox="0 0 64 64" role="img" aria-label="Default ChessZone profile picture"><circle cx="32" cy="32" r="30" fill="#650018"/><path d="M20 46h24l-3-7H23zM24 35c-2-4-1-8 2-11-2-7 2-13 8-13 7 0 10 7 7 13 4 5 3 10-1 13z" fill="#fff"/><path d="M25 47h14" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';}
   }
-  function updateAvatarDisplay(){
-    const saved=localStorage.getItem("cz_avatar_data");
+  function updateAvatarDisplay(avatarOverride=null){
+    const saved=avatarOverride||localStorage.getItem("cz_avatar_data");
     ["avatar","topAvatar","profileAvatar","myBoardAvatar"].forEach(id=>paintAvatar(id,saved,(username||"P")[0].toUpperCase()));
   }
   function applyUsername(name){username=name;localStorage.setItem("cz_username",name);$("sideUsername").textContent=playerElo+" • "+name;$("topUsername").textContent=playerElo+" • "+name;$("myBoardName").textContent=name;$("profileUsername").textContent=name;$("changeUsername").value=name;updateAvatarDisplay();}
@@ -1753,36 +1753,34 @@ async function sendOnlineMove() {
       message.textContent="Please sign in to your ChessZone account before uploading a profile photo.";
       profilePhotoInput.value="";return;
     }
-    choose.disabled=true;choose.textContent="Preparing photo…";message.textContent="Preparing your profile picture…";
+    const previous=localStorage.getItem("cz_avatar_data"),preview=URL.createObjectURL(file);
+    updateAvatarDisplay(preview);
+    choose.disabled=true;choose.textContent="Uploading…";
+    message.textContent="Preview shown instantly. Saving your picture…";
     try{
-      const source=await new Promise((resolve,reject)=>{
-        const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error("Could not read that file."));reader.readAsDataURL(file);
-      });
       const image=await new Promise((resolve,reject)=>{
-        const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("That image could not be opened. Try saving it as JPG or PNG."));img.src=source;
+        const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("That image could not be opened. Try saving it as JPG or PNG."));img.src=preview;
       });
       if(!image.naturalWidth||!image.naturalHeight)throw new Error("The selected image has invalid dimensions.");
       const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
       if(!ctx)throw new Error("Your browser could not prepare the image. Try another browser.");
-      const scale=Math.min(1,384/Math.max(image.naturalWidth,image.naturalHeight));
+      const scale=Math.min(1,256/Math.max(image.naturalWidth,image.naturalHeight));
       canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
       ctx.drawImage(image,0,0,canvas.width,canvas.height);
-      const data=canvas.toDataURL("image/jpeg",0.78);
-      if(!data||data.length>700000)throw new Error("That image could not be compressed enough. Please choose a smaller picture.");
-      message.textContent="Saving your photo to your ChessZone account…";
+      const data=canvas.toDataURL("image/jpeg",0.72);
+      if(!data||data.length>250000)throw new Error("Photo compression failed. Please choose another picture.");
       const {error}=await supabase.from("cz_profiles").update({avatar_data:data,updated_at:new Date().toISOString()}).eq("id",user.id);
-      if(error){
-        if(/avatar_data|column/i.test(error.message))throw new Error("The profile photo database column is missing. Run supabase-avatar-setup.sql in the Supabase SQL Editor, then try again.");
-        throw new Error("Your photo could not be saved to your account: "+error.message);
-      }
+      if(error)throw new Error("Your photo could not be saved: "+error.message);
       try{localStorage.setItem("cz_avatar_data",data);}catch(storageError){console.warn("Could not cache profile photo locally:",storageError);}
-      updateAvatarDisplay();
-      message.textContent="Your profile picture has been saved to your account.";
+      updateAvatarDisplay(data);
+      message.textContent="Profile picture saved.";
       if(typeof loadFriends==="function")loadFriends();
     }catch(error){
       console.error("Profile photo upload failed:",error);
-      message.textContent=error.message||"Could not save that picture. Please try another image.";
+      updateAvatarDisplay(previous||null);
+      message.textContent=(error.message||"Could not save that picture.")+" Your previous profile photo was restored.";
     }finally{
+      URL.revokeObjectURL(preview);
       choose.disabled=false;choose.textContent="Upload a photo";
       profilePhotoInput.value="";
     }
