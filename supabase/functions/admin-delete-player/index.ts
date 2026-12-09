@@ -48,8 +48,29 @@ Deno.serve(async (req: Request) => {
     if (confirmation !== target.username) return json({ error: "Username confirmation did not match." }, 400);
 
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-    // Remove associated ChessZone records first. The Auth deletion below also
-    // cascades any remaining rows whose foreign keys reference auth.users.
+    // Delete dependent online-match rows before Auth. These tables contain
+    // RESTRICT foreign keys to auth.users / cz_games and would otherwise make
+    // deleteUser return a generic 500.
+    const { data: activeGames, error: gamesReadError } = await admin
+      .from("cz_games").select("id").or(`white_id.eq.${targetId},black_id.eq.${targetId}`);
+    if (gamesReadError) return json({ error: "Could not locate the player's active games: " + gamesReadError.message }, 500);
+    const gameIds = Array.isArray(activeGames) ? activeGames.map((g: { id: string }) => g.id) : [];
+
+    const dependentCleanup = [
+      admin.from("cz_invites").delete().or(`from_id.eq.${targetId},to_id.eq.${targetId}`),
+      admin.from("cz_draw_offers").delete().eq("offered_by", targetId),
+    ];
+    if (gameIds.length) {
+      dependentCleanup.push(admin.from("cz_invites").delete().in("game_id", gameIds));
+      dependentCleanup.push(admin.from("cz_games").delete().in("id", gameIds));
+    }
+    for (const result of await Promise.all(dependentCleanup)) {
+      if (result.error && result.error.code !== "42P01") {
+        return json({ error: "Could not remove online-game references: " + result.error.message }, 500);
+      }
+    }
+
+    // Remove saved history, friendships, staff and ban records.
     const cleanups = [
       admin.from("cz_game_history").delete().eq("user_id", targetId),
       admin.from("cz_friends").delete().or(`user_low.eq.${targetId},user_high.eq.${targetId}`),
