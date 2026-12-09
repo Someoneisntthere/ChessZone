@@ -1753,14 +1753,21 @@ async function sendOnlineMove() {
       const data=canvas.toDataURL("image/jpeg",0.78);if(!data||data.length>350000)throw new Error("Could not compress this picture.");
       try{localStorage.setItem("cz_avatar_data",data);}catch(e){throw new Error("Browser storage is full; clear ChessZone site storage and retry.");}
       updateAvatarDisplay(data);message.textContent="Picture displayed immediately. Syncing account…";choose.textContent="Syncing…";
-      const {error}=await supabase.from("cz_profiles").update({avatar_data:data,updated_at:new Date().toISOString()}).eq("id",user.id);
-      if(error){console.error("Profile photo sync:",error);message.textContent="Photo is saved on this device. Cloud sync failed: "+error.message;}
+      const saved=await supabase.from("cz_profiles").update({avatar_data:data,updated_at:new Date().toISOString()}).eq("id",user.id).select("id").maybeSingle();
+      if(saved.error){console.error("Profile photo sync:",saved.error);message.textContent="Photo is saved on this device. Cloud sync failed: "+saved.error.message;}
+      else if(!saved.data){const fallback=await syncProfile(data);message.textContent=fallback?"Profile picture saved and synced.":"Preview is shown, but the account photo could not be saved. Try again while connected.";}
       else message.textContent="Profile picture saved and synced.";
     }catch(error){console.error("Profile photo handler:",error);message.textContent=error.message||"Photo could not be processed.";}
     finally{if(previewUrl)URL.revokeObjectURL(previewUrl);choose.disabled=false;choose.textContent="Upload a photo";profilePhotoInput.value="";}
   }
   $("chooseProfilePhoto").addEventListener("click",()=>profilePhotoInput.click());
-  profilePhotoInput.addEventListener("change",event=>handleProfilePhoto(event.target.files&&event.target.files[0]));
+  profilePhotoInput.addEventListener("change",event=>{
+    const file=event.target.files&&event.target.files[0];if(!file)return;
+    // Render immediately, before image compression or cloud synchronization.
+    const preview=URL.createObjectURL(file),target=$("profileAvatar");
+    if(target){const img=document.createElement("img");img.alt="Selected profile picture";img.src=preview;img.onload=()=>URL.revokeObjectURL(preview);img.onerror=()=>URL.revokeObjectURL(preview);target.replaceChildren(img);target.classList.add("has-photo");}
+    handleProfilePhoto(file);
+  });
   ["dragenter","dragover"].forEach(name=>profilePhotoDrop.addEventListener(name,event=>{event.preventDefault();profilePhotoDrop.classList.add("drag-over");}));
   ["dragleave","drop"].forEach(name=>profilePhotoDrop.addEventListener(name,event=>{event.preventDefault();profilePhotoDrop.classList.remove("drag-over");}));
   profilePhotoDrop.addEventListener("drop",event=>{event.preventDefault();handleProfilePhoto(event.dataTransfer&&event.dataTransfer.files&&event.dataTransfer.files[0]);});
