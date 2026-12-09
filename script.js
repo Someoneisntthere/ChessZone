@@ -1760,7 +1760,7 @@ async function sendOnlineMove() {
     }catch(error){console.error("Profile photo handler:",error);message.textContent=error.message||"Photo could not be processed.";}
     finally{if(previewUrl)URL.revokeObjectURL(previewUrl);choose.disabled=false;choose.textContent="Upload a photo";profilePhotoInput.value="";}
   }
-  $("chooseProfilePhoto").addEventListener("click",()=>profilePhotoInput.click());
+  // The page-level button opens the picker; do not trigger it twice.
   profilePhotoInput.addEventListener("change",event=>{
     const file=event.target.files&&event.target.files[0];if(!file)return;
     // Render immediately, before image compression or cloud synchronization.
