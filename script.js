@@ -1752,7 +1752,7 @@ async function sendOnlineMove() {
       const scale=Math.min(1,320/Math.max(image.naturalWidth,image.naturalHeight));canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));ctx.drawImage(image,0,0,canvas.width,canvas.height);
       const data=canvas.toDataURL("image/jpeg",0.78);if(!data||data.length>350000)throw new Error("Could not compress this picture.");
       try{localStorage.setItem("cz_avatar_data",data);}catch(e){throw new Error("Browser storage is full; clear ChessZone site storage and retry.");}
-      updateAvatarDisplay(data);message.textContent="Picture displayed immediately. Syncing account…";choose.textContent="Syncing…";
+      updateAvatarDisplay(data);message.textContent="Picture displayed. Saving to your account…";choose.textContent="Saving…";
       const saved=await supabase.from("cz_profiles").update({avatar_data:data,updated_at:new Date().toISOString()}).eq("id",user.id).select("id").maybeSingle();
       if(saved.error){console.error("Profile photo sync:",saved.error);message.textContent="Photo is saved on this device. Cloud sync failed: "+saved.error.message;}
       else if(!saved.data){const fallback=await syncProfile(data);message.textContent=fallback?"Profile picture saved and synced.":"Preview is shown, but the account photo could not be saved. Try again while connected.";}
