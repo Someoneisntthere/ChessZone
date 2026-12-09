@@ -722,6 +722,12 @@ function clickMain(sq) {
       passwordEditor.addEventListener("submit",event=>{event.preventDefault();setAdminPassword(p,passwordInput,passwordConfirm,passwordSave);});
       const actionsWrap=document.createElement("div");actionsWrap.className="admin-row-footer";actionsWrap.append(staffBox,history);
       actions.append(passwordButton);
+      if(currentStaffRole==="admin"&&p.id!==user.id&&p.role!=="admin"){
+        const removeButton=document.createElement("button");removeButton.type="button";removeButton.className="secondary admin-danger";removeButton.textContent="Delete account";
+        removeButton.setAttribute("aria-label","Permanently delete "+p.username+"'s account");
+        removeButton.onclick=()=>deleteAdminPlayer(p,removeButton);
+        actions.append(removeButton);
+      }
       row.append(identity,actions,actionsWrap,passwordEditor);host.append(row);
     });
   }
@@ -742,6 +748,27 @@ function clickMain(sq) {
     p.ban_expires_at=ban?new Date(Date.now()+48*60*60*1000).toISOString():null;
     $("adminBanCount").textContent=String(adminUserCache.filter(x=>x.banned).length);
     adminStatus(p.username+(ban?" has been banned for 48 hours and will be unbanned automatically.":" has been unbanned."));renderAdminUsers();
+  }
+  async function deleteAdminPlayer(p,button){
+    if(currentStaffRole!=="admin"){adminStatus("Only a full Admin can delete player accounts.");return;}
+    if(p.id===user.id||p.role==="admin"){adminStatus("For safety, you cannot delete your own account or another full Admin here.");return;}
+    const typed=window.prompt("PERMANENTLY DELETE "+p.username+"? This removes their login, profile, friends, saved games, and staff/ban records. This cannot be undone.\n\nType the exact username to confirm:");
+    if(typed!==p.username)return;
+    button.disabled=true;button.textContent="DELETING…";
+    try{
+      const {data,error}=await supabase.functions.invoke("admin-delete-player",{body:{target_user:p.id,confirmation:p.username}});
+      if(error)throw new Error(error.message||"The secure deletion service returned an error.");
+      if(data?.error)throw new Error(data.error);
+      adminUserCache=adminUserCache.filter(x=>x.id!==p.id);
+      $("adminUserCount").textContent=String(adminUserCache.length);
+      $("adminBanCount").textContent=String(adminUserCache.filter(x=>x.banned).length);
+      $("adminStaffCount").textContent=String(adminUserCache.filter(x=>staffRoles.includes(x.role)).length);
+      adminStatus("Permanently deleted "+p.username+"'s account and ChessZone data.");
+      renderAdminUsers();
+    }catch(error){
+      adminStatus("Account deletion failed: "+(error.message||"Check that the admin-delete-player Edge Function is deployed."));
+      button.disabled=false;button.textContent="Delete account";
+    }
   }
   async function setAdminPassword(p,passwordInput,passwordConfirm,button){
     const password=passwordInput.value;
