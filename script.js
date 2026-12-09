@@ -766,7 +766,7 @@ function clickMain(sq) {
       adminStatus("Permanently deleted "+p.username+"'s account and ChessZone data.");
       renderAdminUsers();
     }catch(error){
-      adminStatus("Account deletion failed: "+(error.message||"Check that the admin-delete-player Edge Function is deployed."));
+      adminStatus("Account deletion failed: "+(error.message||"Could not reach admin-delete-player. Confirm it is deployed at Supabase > Edge Functions with that exact name. If deployed, check its Logs and CORS settings."));
       button.disabled=false;button.textContent="Delete account";
     }
   }
