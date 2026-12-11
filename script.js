@@ -45,7 +45,13 @@
   function initSupabase(){if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){setConnection("Offline mode");return;}if(!supabase)supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);supabase.auth.getSession().then(async({data,error})=>{if(error)throw error;if(!data.session){setConnection("Sign in required");return;}user=data.session.user;if(user.is_anonymous){setConnection("Finish creating your account");return;}const banCheck=await supabase.rpc("cz_my_ban_status");if(!banCheck.error&&banCheck.data?.banned){await supabase.auth.signOut();user=null;$("app").hidden=true;$("welcome").hidden=false;$("usernameEntryMessage").textContent="This ChessZone account is banned. Reason: "+(banCheck.data.reason||"No reason provided.");setConnection("Account banned");return;}await syncProfile();await refreshStaffRole();setConnection("Connected",true);loadFriends();try{subscribeInvites();}catch(inviteError){console.warn("Invitation listener setup:",inviteError);}}).catch(e=>{console.warn(e);setConnection("Offline mode");});}
   async function syncProfile(avatarOverride=null){
     if(!supabase||!user||!username)return false;
-    const existing=await supabase.from("cz_profiles").select("elo").eq("id",user.id).maybeSingle();
+    // Preserve the cloud avatar during ordinary profile syncs. Upserting a
+    // profile payload without avatar_data can otherwise replace the saved
+    // photo with NULL on login or other routine syncs.
+    let existing=await supabase.from("cz_profiles").select("elo,avatar_data").eq("id",user.id).maybeSingle();
+    if(existing.error&&/avatar_data|column/i.test(existing.error.message)){
+      existing=await supabase.from("cz_profiles").select("elo").eq("id",user.id).maybeSingle();
+    }
     if(!existing.error&&Number.isFinite(Number(existing.data?.elo))&&existing.data?.elo!==null){
       playerElo=Number(existing.data.elo);localStorage.setItem("cz_elo",String(playerElo));
       $("eloRating").textContent=playerElo;$("sideUsername").textContent=playerElo+" • "+username;$("topUsername").textContent=playerElo+" • "+username;
@@ -54,6 +60,7 @@
     // Only an explicit photo upload may write avatar data. Never copy a
     // browser-wide cached photo into whichever account happens to sign in.
     if(typeof avatarOverride==="string"&&avatarOverride)profile.avatar_data=avatarOverride;
+    else if(typeof existing.data?.avatar_data==="string"&&existing.data.avatar_data)profile.avatar_data=existing.data.avatar_data;
     let avatarSynced=!profile.avatar_data;
     let{error}=await supabase.from("cz_profiles").upsert(profile,{onConflict:"id"});
     if(error&&profile.avatar_data&&/avatar_data|column/i.test(error.message)){
