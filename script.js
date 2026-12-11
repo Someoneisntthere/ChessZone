@@ -1754,7 +1754,7 @@ async function sendOnlineMove() {
       try{localStorage.setItem("cz_avatar_data",data);}catch(e){throw new Error("Browser storage is full; clear ChessZone site storage and retry.");}
       updateAvatarDisplay(data);message.textContent="Picture displayed. Saving to your account…";choose.textContent="Saving…";
       const saved=await supabase.from("cz_profiles").update({avatar_data:data,updated_at:new Date().toISOString()}).eq("id",user.id).select("id").maybeSingle();
-      if(saved.error){console.error("Profile photo sync:",saved.error);message.textContent="Photo is saved on this device. Cloud sync failed: "+saved.error.message;}
+      if(saved.error){console.error("Profile photo update failed; retrying profile upsert:",saved.error);const fallback=await syncProfile(data);message.textContent=fallback?"Profile picture saved and synced.":"Photo is saved on this device, but cloud save failed: "+saved.error.message;}
       else if(!saved.data){const fallback=await syncProfile(data);message.textContent=fallback?"Profile picture saved and synced.":"Preview is shown, but the account photo could not be saved. Try again while connected.";}
       else message.textContent="Profile picture saved and synced.";
     }catch(error){console.error("Profile photo handler:",error);message.textContent=error.message||"Photo could not be processed.";}
