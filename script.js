@@ -1777,13 +1777,6 @@ async function sendOnlineMove() {
     finally{if(previewUrl)URL.revokeObjectURL(previewUrl);choose.disabled=false;choose.textContent="Upload a photo";profilePhotoInput.value="";}
   }
   // The page-level button opens the picker; do not trigger it twice.
-  profilePhotoInput.addEventListener("change",event=>{
-    const file=event.target.files&&event.target.files[0];if(!file)return;
-    // Render immediately, before image compression or cloud synchronization.
-    const preview=URL.createObjectURL(file),target=$("profileAvatar");
-    if(target){const img=document.createElement("img");img.alt="Selected profile picture";img.src=preview;img.onload=()=>URL.revokeObjectURL(preview);img.onerror=()=>URL.revokeObjectURL(preview);target.replaceChildren(img);target.classList.add("has-photo");}
-    handleProfilePhoto(file);
-  });
   ["dragenter","dragover"].forEach(name=>profilePhotoDrop.addEventListener(name,event=>{event.preventDefault();profilePhotoDrop.classList.add("drag-over");}));
   ["dragleave","drop"].forEach(name=>profilePhotoDrop.addEventListener(name,event=>{event.preventDefault();profilePhotoDrop.classList.remove("drag-over");}));
   profilePhotoDrop.addEventListener("drop",event=>{event.preventDefault();handleProfilePhoto(event.dataTransfer&&event.dataTransfer.files&&event.dataTransfer.files[0]);});
