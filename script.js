@@ -1757,13 +1757,22 @@ async function sendOnlineMove() {
       const image=await new Promise((resolve,reject)=>{previewUrl=URL.createObjectURL(file);const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("Can't open this image. Try JPG or PNG."));img.src=previewUrl;});
       const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");if(!ctx)throw new Error("Image processing unavailable in this browser.");
       const scale=Math.min(1,320/Math.max(image.naturalWidth,image.naturalHeight));canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));ctx.drawImage(image,0,0,canvas.width,canvas.height);
-      const data=canvas.toDataURL("image/jpeg",0.78);if(!data||data.length>350000)throw new Error("Could not compress this picture.");
-      try{localStorage.setItem("cz_avatar_data",data);}catch(e){throw new Error("Browser storage is full; clear ChessZone site storage and retry.");}
-      updateAvatarDisplay(data);message.textContent="Picture displayed. Saving to your account…";choose.textContent="Saving…";
-      const saved=await supabase.from("cz_profiles").update({avatar_data:data,updated_at:new Date().toISOString()}).eq("id",user.id).select("id").maybeSingle();
-      if(saved.error){console.error("Profile photo update failed; retrying profile upsert:",saved.error);const fallback=await syncProfile(data);message.textContent=fallback?"Profile picture saved and synced.":"Photo is saved on this device, but cloud save failed: "+saved.error.message;}
-      else if(!saved.data){const fallback=await syncProfile(data);message.textContent=fallback?"Profile picture saved and synced.":"Preview is shown, but the account photo could not be saved. Try again while connected.";}
-      else message.textContent="Profile picture saved and synced.";
+      const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error("Could not prepare the image file.")),"image/jpeg",0.82));
+      const objectPath=user.id+"/avatar.jpg";
+      message.textContent="Uploading picture to your account…";choose.textContent="Uploading…";
+      // One stable path per account: upsert replaces the previous image.
+      const upload=await supabase.storage.from("profile-avatars").upload(objectPath,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:true});
+      if(upload.error)throw new Error("Cloud image upload failed: "+upload.error.message);
+      const publicUrl=supabase.storage.from("profile-avatars").getPublicUrl(objectPath).data.publicUrl+"?v="+Date.now();
+      const saved=await supabase.from("cz_profiles").update({avatar_data:publicUrl,updated_at:new Date().toISOString()}).eq("id",user.id).select("id").maybeSingle();
+      if(saved.error)throw new Error("Image uploaded, but profile link failed: "+saved.error.message);
+      if(!saved.data){
+        const fallback=await syncProfile(publicUrl);
+        if(!fallback)throw new Error("Image uploaded, but ChessZone could not link it to your profile. Please retry.");
+      }
+      localStorage.setItem("cz_avatar_data",publicUrl);
+      updateAvatarDisplay(publicUrl);
+      message.textContent="Profile picture saved to your account.";
     }catch(error){console.error("Profile photo handler:",error);message.textContent=error.message||"Photo could not be processed.";}
     finally{if(previewUrl)URL.revokeObjectURL(previewUrl);choose.disabled=false;choose.textContent="Upload a photo";profilePhotoInput.value="";}
   }
