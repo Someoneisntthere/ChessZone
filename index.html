@@ -255,14 +255,44 @@
   <div id="gameReviewModal" class="game-review-modal" role="dialog" aria-modal="true" aria-label="Game Review" hidden></div>
   <div id="globalMessage" class="global-message" role="status"></div>
   <script>
-    window.czPreviewProfilePhoto=function(input){
+    // Profile photos save independently of the chess engine, so a failed chess.js
+    // CDN cannot leave the user with a preview that was never uploaded.
+    window.czPreviewProfilePhoto=async function(input){
       var file=input&&input.files&&input.files[0];if(!file)return;
-      if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>5242880){var m=document.getElementById("photoMessage");if(m)m.textContent="Choose a JPG, PNG or WEBP image under 5 MB.";input.value="";return;}
-      var url=URL.createObjectURL(file);
-      ["profileAvatar","avatar","topAvatar","myBoardAvatar"].forEach(function(id){var el=document.getElementById(id);if(!el)return;var img=document.createElement("img");img.alt="Selected profile picture";img.src=url;img.onload=function(){URL.revokeObjectURL(url);};img.onerror=function(){URL.revokeObjectURL(url);};el.replaceChildren(img);el.classList.add("has-photo");});
-      var m=document.getElementById("photoMessage");if(m)m.textContent="Photo preview shown. Saving it to your account…";
+      var message=document.getElementById("photoMessage");
+      function say(value){if(message)message.textContent=value;}
+      if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>5242880){say("Choose a JPG, PNG or WEBP image under 5 MB.");input.value="";return;}
+      var previewUrl=URL.createObjectURL(file);
+      ["profileAvatar","avatar","topAvatar","myBoardAvatar"].forEach(function(id){var el=document.getElementById(id);if(!el)return;var img=document.createElement("img");img.alt="Selected profile picture";img.src=previewUrl;el.replaceChildren(img);el.classList.add("has-photo");});
+      say("Preview ready. Saving to your account…");
+      var button=document.getElementById("chooseProfilePhoto");if(button){button.disabled=true;button.textContent="Uploading…";}
+      try{
+        if(!window.supabase||!window.supabase.createClient)throw new Error("Secure cloud connection is unavailable. Refresh and try again.");
+        var client=window.czAvatarClient||(window.czAvatarClient=window.supabase.createClient("https://lltjxmtmnhggbcjgjomt.supabase.co","sb_publishable_ANnW5ZEzuPm0TQQS0fR_zQ_Nwp1wa8f"));
+        var sessionResult=await client.auth.getSession();if(sessionResult.error)throw sessionResult.error;
+        var account=sessionResult.data&&sessionResult.data.session&&sessionResult.data.session.user;
+        if(!account||account.is_anonymous)throw new Error("Sign in to save a profile picture.");
+        var bitmap=await new Promise(function(resolve,reject){var img=new Image();img.onload=function(){resolve(img);};img.onerror=function(){reject(new Error("This image could not be opened."));};img.src=previewUrl;});
+        var canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");if(!ctx)throw new Error("Image processing is unavailable in this browser.");
+        var scale=Math.min(1,320/Math.max(bitmap.naturalWidth,bitmap.naturalHeight));canvas.width=Math.max(1,Math.round(bitmap.naturalWidth*scale));canvas.height=Math.max(1,Math.round(bitmap.naturalHeight*scale));ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+        var blob=await new Promise(function(resolve,reject){canvas.toBlob(function(value){value?resolve(value):reject(new Error("Could not prepare the image."));},"image/jpeg",0.82);});
+        var objectPath=account.id+"/avatar.jpg";
+        var upload=await client.storage.from("profile-avatars").upload(objectPath,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:true});
+        if(upload.error)throw new Error("Cloud upload failed: "+upload.error.message);
+        var publicUrl=client.storage.from("profile-avatars").getPublicUrl(objectPath).data.publicUrl+"?v="+Date.now();
+        var saved=await client.from("cz_profiles").update({avatar_data:publicUrl,updated_at:new Date().toISOString()}).eq("id",account.id).select("id").maybeSingle();
+        if(saved.error)throw new Error("Photo uploaded, but profile link failed: "+saved.error.message);
+        if(!saved.data){
+          var name=localStorage.getItem("cz_username")||"Player";
+          var created=await client.from("cz_profiles").upsert({id:account.id,username:name,username_lower:name.toLowerCase(),elo:Number(localStorage.getItem("cz_elo")||500),avatar_data:publicUrl,updated_at:new Date().toISOString()},{onConflict:"id"});
+          if(created.error)throw new Error("Photo uploaded, but profile link failed: "+created.error.message);
+        }
+        localStorage.setItem("cz_avatar_data",publicUrl);
+        say("Profile picture saved to your account. It will appear in online games.");
+      }catch(error){console.error("Profile photo save:",error);say(error&&error.message?error.message:"Could not save your profile picture.");}
+      finally{URL.revokeObjectURL(previewUrl);input.value="";if(button){button.disabled=false;button.textContent="Upload a photo";}}
     };
   </script>
-  <script>window.czLoadChess(function(err){if(err){console.error(err);var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Chess engine failed to load. Check your connection and refresh.";return;}var s=document.createElement("script");s.src="script.js?v=storageavatar20261211c";s.onload=function(){var r=document.createElement("script");r.src="game-review.js?v=usernameauth20261208";document.body.appendChild(r)};s.onerror=function(){var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Game controls failed to load. Refresh the page."};document.body.appendChild(s)});</script>
+  <script>window.czLoadChess(function(err){if(err){console.error(err);var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Chess engine failed to load. Check your connection and refresh.";return;}var s=document.createElement("script");s.src="script.js?v=storageavatar20261211d";s.onload=function(){var r=document.createElement("script");r.src="game-review.js?v=usernameauth20261208";document.body.appendChild(r)};s.onerror=function(){var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Game controls failed to load. Refresh the page."};document.body.appendChild(s)});</script>
 </body>
 </html>
