@@ -6,7 +6,7 @@
   <title>ChessZone — Play Chess</title>
   <link id="chessZoneFavicon" rel="icon" type="image/svg+xml" href="assets/favicon-chesszone.svg?v=permanentred20261205">
   <script>try{if(localStorage.getItem("cz_animations")==="off")document.documentElement.dataset.animations="off"}catch(e){}</script>
-  <link rel="stylesheet" href="style.css?v=customposition20261212">
+  <link rel="stylesheet" href="style.css?v=actualboardsetup20261212">
   <link id="chesscomStylesheet" rel="stylesheet" href="chesscom.css?v=liveboardreuse20261208" disabled>
   <script>window.czLoadChess=function(done){var urls=["https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js","https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.min.js","https://unpkg.com/chess.js@0.10.3/chess.min.js"];function load(i){if(i===urls.length){done(Error("Chess engine failed to load"));return;}var s=document.createElement("script");s.src=urls[i];s.onload=function(){window.Chess?done():load(i+1)};s.onerror=function(){load(i+1)};document.head.appendChild(s)}load(0)};</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -68,6 +68,13 @@
           <div class="board-column">
             <div class="player-strip"><div class="avatar bot-face" id="opponentBoardAvatar" aria-label="Bot portrait"></div><div><strong id="opponentName">ChessZone Bot</strong><small id="opponentInfo">Computer opponent</small></div><span class="turn-pill" id="opponentTurn">BLACK</span></div>
             <div class="clock-bar"><div class="clock-box"><small id="opponentClockLabel">BLACK</small><strong id="opponentClock">∞</strong></div><div class="clock-box"><small id="myClockLabel">WHITE</small><strong id="myClock">∞</strong></div></div>
+            <div id="customPositionEditor" class="custom-position-editor board-setup-toolbar" hidden>
+              <div class="setup-toolbar-main"><label for="customPiece">Place piece</label><select id="customPiece">
+                <option value="Q">White queen</option><option value="q">Black queen</option><option value="R">White rook</option><option value="r">Black rook</option><option value="B">White bishop</option><option value="b">Black bishop</option><option value="N">White knight</option><option value="n">Black knight</option><option value="P">White pawn</option><option value="p">Black pawn</option><option value="K">White king</option><option value="k">Black king</option><option value="erase">Erase square</option>
+              </select><label for="customTurn">First move</label><select id="customTurn"><option value="w">White</option><option value="b">Black</option></select></div>
+              <div class="custom-position-actions"><button class="secondary" id="resetCustomPosition" type="button">Reset</button><button class="secondary" id="clearCustomPosition" type="button">Clear extras</button></div>
+              <p id="customPositionStatus" class="tiny muted" aria-live="polite">Tap squares on the board to place pieces. One king per side is required.</p>
+            </div>
             <div id="chessboard" class="chessboard" aria-label="Chess board"></div><div id="brilliantMoveToast" class="brilliant-move-toast" role="status" aria-live="polite" hidden><span class="brilliant-spark">✦</span><strong>BRILLIANT!</strong><small>Excellent sacrifice</small></div>
             <div id="gameResultOverlay" class="game-result-overlay" role="dialog" aria-modal="true" aria-labelledby="gameResultTitle" hidden><div class="game-result-card"><div class="game-result-mark" id="gameResultMark">½</div><p class="eyebrow" id="gameResultEyebrow">GAME OVER</p><strong id="gameResultTitle">Game over</strong><span id="gameResultText"></span><div class="game-result-actions"><button class="primary" id="resultNewGameButton">New game</button><button class="secondary" id="resultReviewButton" type="button" onclick="window.czOpenFinishedReview()">Game Review</button><button class="secondary" id="resultCloseButton">View board</button></div></div></div><div id="matchIntro" class="match-intro" hidden><strong id="matchIntroTitle"></strong><span>ONLINE MATCH</span></div>
             <div class="player-strip bottom-player"><div class="avatar red-avatar" id="myBoardAvatar">♔</div><div><strong id="myBoardName">Player</strong><small id="myBoardInfo">White pieces</small></div><span class="turn-pill red-pill" id="myTurn">WHITE</span></div>
@@ -112,24 +119,7 @@
                 <label for="inviteColor">Your colour</label>
                 <select id="inviteColor"><option value="w">White</option><option value="b">Black</option><option value="random">Random</option></select>
                 <button class="secondary wide" id="toggleCustomPosition" type="button" aria-expanded="false">Set up a custom position</button>
-                <div id="customPositionEditor" class="custom-position-editor" hidden>
-                  <p class="tiny muted">Choose a piece, then tap squares to place it. Kings are required; unusual material counts are allowed.</p>
-                  <label for="customPiece">Piece to place</label>
-                  <select id="customPiece">
-                    <option value="Q">White queen</option><option value="q">Black queen</option>
-                    <option value="R">White rook</option><option value="r">Black rook</option>
-                    <option value="B">White bishop</option><option value="b">Black bishop</option>
-                    <option value="N">White knight</option><option value="n">Black knight</option>
-                    <option value="P">White pawn</option><option value="p">Black pawn</option>
-                    <option value="K">White king</option><option value="k">Black king</option>
-                    <option value="erase">Erase square</option>
-                  </select>
-                  <div id="customPositionBoard" class="custom-position-board" role="group" aria-label="Custom starting position board"></div>
-                  <label for="customTurn">Who moves first?</label>
-                  <select id="customTurn"><option value="w">White</option><option value="b">Black</option></select>
-                  <div class="custom-position-actions"><button class="secondary" id="resetCustomPosition" type="button">Reset board</button><button class="secondary" id="clearCustomPosition" type="button">Clear extras</button></div>
-                  <p id="customPositionStatus" class="tiny muted" aria-live="polite">Place pieces on the board. One king of each colour is required.</p>
-                </div>
+                
                 <button class="primary wide" id="sendInvite">Send challenge</button>
                 <p class="tiny muted" id="onlineMessage">Sign in with your saved username to challenge friends.</p>
               </div>
@@ -363,6 +353,6 @@
       finally{URL.revokeObjectURL(previewUrl);input.value="";if(button){button.disabled=false;button.textContent="Upload a photo";}}
     };
   </script>
-  <script>window.czLoadChess(function(err){if(err){console.error(err);var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Chess engine failed to load. Check your connection and refresh.";return;}var s=document.createElement("script");s.src="script.js?v=customposition20261212";s.onload=function(){var r=document.createElement("script");r.src="game-review.js?v=animationssetting20261212";document.body.appendChild(r)};s.onerror=function(){var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Game controls failed to load. Refresh the page."};document.body.appendChild(s)});</script>
+  <script>window.czLoadChess(function(err){if(err){console.error(err);var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Chess engine failed to load. Check your connection and refresh.";return;}var s=document.createElement("script");s.src="script.js?v=actualboardsetup20261212";s.onload=function(){var r=document.createElement("script");r.src="game-review.js?v=animationssetting20261212";document.body.appendChild(r)};s.onerror=function(){var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Game controls failed to load. Refresh the page."};document.body.appendChild(s)});</script>
 </body>
 </html>
