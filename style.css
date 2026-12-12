@@ -2202,3 +2202,12 @@ body[data-site-mode="chesscom"] .gr-progress-bar{background:#83b84b!important}
 .admin-audit-summary small{color:var(--muted,#aaa);font-size:12px;overflow-wrap:anywhere}
 .admin-audit-row time{flex:0 0 auto;color:var(--muted,#aaa);font-size:11px;text-align:right}
 @media(max-width:640px){.admin-audit-row{display:grid}.admin-audit-row time{text-align:left}}
+
+/* Brilliant move celebration and unique bot portraits. */
+.brilliant-move-toast{position:fixed;z-index:80;left:50%;top:42%;transform:translate(-50%,-50%) scale(.7);display:grid;justify-items:center;gap:3px;padding:17px 26px;border-radius:18px;background:linear-gradient(145deg,#173b56,#101c35);border:1px solid #6be4ff;box-shadow:0 12px 50px #000b,0 0 35px #37caff66;color:#fff;pointer-events:none;text-align:center}
+.brilliant-move-toast[hidden]{display:none}
+.brilliant-move-toast strong{font-size:clamp(23px,5vw,36px);letter-spacing:2px;color:#8cecff;text-shadow:0 0 18px #42c8ff}
+.brilliant-move-toast small{font-size:12px;color:#d9f7ff}
+.brilliant-spark{font-size:27px;color:#fff5a8;line-height:1}
+.brilliant-pop{animation:czBrilliantPop 2.6s cubic-bezier(.18,.85,.25,1) both}
+@keyframes czBrilliantPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.55) rotate(-8deg)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.12) rotate(2deg)}22%{transform:translate(-50%,-50%) scale(1)}82%{opacity:1}100%{opacity:0;transform:translate(-50%,-65%) scale(.92)}}
