@@ -2540,3 +2540,94 @@ html[data-animations="off"] *::after {
 .cz-promotion-choice:hover,.cz-promotion-choice:focus-visible{background:#a7c7e7;outline:0;transform:scale(1.04)}
 .cz-promotion-choice img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .cz-promotion-glyph{font-size:clamp(24px,5vw,48px);line-height:1;color:#242424}
+
+
+/* Active game: keep the complete play surface inside the visible screen. */
+body:has(#page-play.active #gameModeCard[hidden]) { overflow:hidden; }
+body:has(#page-play.active #gameModeCard[hidden]) .main-content {
+  height:100vh;height:100dvh;overflow:hidden;
+  padding-top:10px;padding-bottom:8px;
+  display:flex;flex-direction:column;
+}
+body:has(#page-play.active #gameModeCard[hidden]) .topbar {
+  flex:0 0 auto;margin:0 0 8px;padding:0 0 8px;
+}
+body:has(#page-play.active #gameModeCard[hidden]) .topbar h2 {font-size:20px}
+body:has(#page-play.active #gameModeCard[hidden]) .home-dashboard {display:none!important}
+body:has(#page-play.active #gameModeCard[hidden]) #page-play {
+  flex:1 1 auto;min-height:0;overflow:hidden;
+}
+body:has(#page-play.active #gameModeCard[hidden]) .play-layout {
+  height:100%;max-width:none;min-height:0;align-items:center;
+  grid-template-columns:minmax(0,min(58vw,calc(100dvh - 205px),620px)) minmax(240px,340px);
+  gap:clamp(12px,2vw,24px);
+}
+body:has(#page-play.active #gameModeCard[hidden]) .board-column {
+  width:100%;max-width:min(100%,calc(100dvh - 205px),620px);
+}
+body:has(#page-play.active #gameModeCard[hidden]) .board-column .player-strip {
+  padding:6px 10px;margin-bottom:6px;min-height:42px;
+}
+body:has(#page-play.active #gameModeCard[hidden]) .board-column .player-strip .avatar {
+  width:32px;height:32px;flex-basis:32px;
+}
+body:has(#page-play.active #gameModeCard[hidden]) .clock-bar {margin:4px 0}
+body:has(#page-play.active #gameModeCard[hidden]) .clock-box {padding:4px 9px}
+body:has(#page-play.active #gameModeCard[hidden]) .clock-box strong {font-size:18px}
+body:has(#page-play.active #gameModeCard[hidden]) .board-column .chessboard {
+  width:100%;max-width:100%;height:auto;aspect-ratio:1;
+}
+body:has(#page-play.active #gameModeCard[hidden]) .status-line {margin:5px 0 0;min-height:16px}
+body:has(#page-play.active #gameModeCard[hidden]) .side-panel {
+  max-height:100%;min-height:0;overflow:auto;align-self:center;
+}
+@media (max-width:760px) {
+  body:has(#page-play.active #gameModeCard[hidden]) .main-content {
+    height:calc(100vh - 58px);height:calc(100dvh - 58px);
+    padding:5px 8px 6px;
+  }
+  body:has(#page-play.active #gameModeCard[hidden]) .topbar {
+    margin-bottom:4px;padding-bottom:5px;
+  }
+  body:has(#page-play.active #gameModeCard[hidden]) .topbar h2 {font-size:16px}
+  body:has(#page-play.active #gameModeCard[hidden]) .play-layout {
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    gap:4px;height:100%;overflow:hidden;
+  }
+  body:has(#page-play.active #gameModeCard[hidden]) .board-column {
+    width:min(100%,86vw,calc(100dvh - 285px));
+    max-width:min(100%,86vw,calc(100dvh - 285px));
+    flex:0 1 auto;
+  }
+  body:has(#page-play.active #gameModeCard[hidden]) .board-column .player-strip {
+    min-height:32px;padding:3px 7px;margin-bottom:3px;gap:7px;
+  }
+  body:has(#page-play.active #gameModeCard[hidden]) .board-column .player-strip .avatar {
+    width:25px;height:25px;flex-basis:25px;border-radius:6px;
+  }
+  body:has(#page-play.active #gameModeCard[hidden]) .player-strip strong {font-size:11px}
+  body:has(#page-play.active #gameModeCard[hidden]) .player-strip small {font-size:9px;margin-top:1px}
+  body:has(#page-play.active #gameModeCard[hidden]) .turn-pill {font-size:8px;padding:3px 6px}
+  body:has(#page-play.active #gameModeCard[hidden]) .clock-bar {margin:2px 0;gap:5px}
+  body:has(#page-play.active #gameModeCard[hidden]) .clock-box {min-width:0;padding:3px 7px}
+  body:has(#page-play.active #gameModeCard[hidden]) .clock-box small {font-size:8px}
+  body:has(#page-play.active #gameModeCard[hidden]) .clock-box strong {font-size:15px}
+  body:has(#page-play.active #gameModeCard[hidden]) .board-column .chessboard {width:100%;max-width:100%;border-width:3px}
+  body:has(#page-play.active #gameModeCard[hidden]) .status-line {font-size:10px;min-height:13px;margin:2px 0 0}
+  body:has(#page-play.active #gameModeCard[hidden]) .side-panel {
+    display:block;width:100%;max-height:none;overflow:visible;flex:0 0 auto;
+  }
+  body:has(#page-play.active #gameModeCard[hidden]) #ccGameInfo {display:none!important}
+  body:has(#page-play.active #gameModeCard[hidden]) #gameToolsPanel {
+    padding:4px 6px;border-radius:8px;box-shadow:none;
+  }
+  body:has(#page-play.active #gameModeCard[hidden]) #gameToolsPanel .panel-heading,
+  body:has(#page-play.active #gameModeCard[hidden]) #moveHistory,
+  body:has(#page-play.active #gameModeCard[hidden]) #leaveGame {display:none!important}
+  body:has(#page-play.active #gameModeCard[hidden]) .move-history-actions {
+    display:flex;justify-content:center;gap:6px;margin:0;flex-wrap:nowrap;
+  }
+  body:has(#page-play.active #gameModeCard[hidden]) .move-history-actions button {
+    padding:6px 10px;font-size:10px;white-space:nowrap;
+  }
+}
