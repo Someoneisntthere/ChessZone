@@ -1191,13 +1191,24 @@ function clickMain(sq) {
         user=activeUser;
         throw new Error("Your signed-in account changed. Refresh ChessZone to load invitations for this account.");
       }
-      const{data:currentInvite,error:lookupError}=await supabase.from("cz_invites")
+      let{data:currentInvite,error:lookupError}=await supabase.from("cz_invites")
         .select("id,from_id,to_id,status,custom_fen")
         .eq("id",invite.id).eq("to_id",activeUser.id).maybeSingle();
       if(lookupError)throw new Error("Could not verify this invitation: "+lookupError.message);
+      // A Realtime INSERT can arrive late or the browser can retain an old
+      // notification ID. Recover the newest still-pending challenge from the
+      // same sender to this account rather than rejecting a valid challenge.
+      if(!currentInvite&&invite.from_id){
+        const fallback=await supabase.from("cz_invites")
+          .select("id,from_id,to_id,status,custom_fen")
+          .eq("from_id",invite.from_id).eq("to_id",activeUser.id).eq("status","pending")
+          .order("created_at",{ascending:false}).limit(1).maybeSingle();
+        if(fallback.error)throw new Error("Could not refresh this invitation: "+fallback.error.message);
+        currentInvite=fallback.data;
+      }
       if(!currentInvite){
         pendingInvite=null;$("inviteToast").hidden=true;
-        throw new Error("This invitation is no longer available for the signed-in account. Ask the sender to send a new challenge.");
+        throw new Error("This challenge is no longer pending. Ask the sender to send a new challenge.");
       }
       if(currentInvite.status!=="pending"){
         pendingInvite=null;$("inviteToast").hidden=true;
