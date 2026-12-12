@@ -681,12 +681,49 @@ function clickMain(sq) {
     if(!staffRoles.includes(currentStaffRole)){adminStatus("Your account does not have staff permissions.");return;}
     adminStatus("Loading registered players…");
     const {data,error}=await supabase.rpc("cz_admin_list_users");
-    if(error){adminStatus("Admin database setup is required. Run supabase-admin-setup.sql in the Supabase SQL Editor. Details: "+error.message);return;}
+    if(error){adminStatus("Could not load players: "+error.message);return;}
     adminUserCache=Array.isArray(data)?data:[];
     const banned=adminUserCache.filter(p=>p.banned).length,staff=adminUserCache.filter(p=>staffRoles.includes(p.role)).length;
     $("adminUserCount").textContent=String(adminUserCache.length);$("adminBanCount").textContent=String(banned);$("adminStaffCount").textContent=String(staff);
     adminStatus("Loaded "+adminUserCache.length+" registered player profiles.");
     renderAdminUsers();
+    await Promise.all([loadAdminOverview(),loadAdminAudit()]);
+  }
+  async function loadAdminOverview(){
+    const {data,error}=await supabase.rpc("cz_admin_dashboard");
+    if(error){adminStatus("Player directory loaded; overview unavailable: "+error.message);return;}
+    $("adminNewPlayerCount").textContent=String(data.new_players_7d??0);
+    $("adminGamesWeekCount").textContent=String(data.games_7d??0);
+    $("adminAuditWeekCount").textContent=String(data.audit_events_7d??0);
+    $("adminUserCount").textContent=String(data.total_players??adminUserCache.length);
+    $("adminBanCount").textContent=String(data.active_bans??adminUserCache.filter(p=>p.banned).length);
+    $("adminStaffCount").textContent=String(data.staff_count??adminUserCache.filter(p=>staffRoles.includes(p.role)).length);
+  }
+  function adminAuditLabel(action){
+    return ({elo_adjusted:"ELO adjusted",player_banned:"Player banned",player_unbanned:"Player unbanned",staff_role_changed:"Staff role changed"})[action]||"Admin action";
+  }
+  async function loadAdminAudit(){
+    const status=$("adminAuditStatus"),host=$("adminAuditList");
+    status.textContent="Loading recent activity…";host.innerHTML="";
+    const {data,error}=await supabase.rpc("cz_admin_list_audit",{limit_count:30});
+    if(error){status.textContent="Could not load audit log: "+error.message;return;}
+    const rows=Array.isArray(data)?data:[];
+    status.textContent=rows.length+" recent recorded actions.";
+    if(!rows.length){host.textContent="No admin actions have been recorded yet.";return;}
+    rows.forEach(item=>{
+      const row=document.createElement("article");row.className="admin-audit-row";
+      const summary=document.createElement("div");summary.className="admin-audit-summary";
+      const title=document.createElement("strong");title.textContent=adminAuditLabel(item.action);
+      const detail=document.createElement("small");
+      const d=item.details||{};
+      let extra="";
+      if(item.action==="elo_adjusted")extra=(Number(d.delta)>0?"+":"")+String(d.delta||0)+" ELO · new rating "+String(d.new_elo??"—");
+      else if(item.action==="player_banned")extra="48-hour ban · "+String(d.reason||"No reason supplied");
+      else if(item.action==="staff_role_changed")extra=String(d.previous_role||"Player")+" → "+String(d.new_role||"Player");
+      detail.textContent=String(item.actor_username||"Staff")+" · "+String(item.target_username||"Unknown player")+(extra?" · "+extra:"");
+      const time=document.createElement("time");time.dateTime=item.created_at||"";time.textContent=item.created_at?new Date(item.created_at).toLocaleString():"";
+      summary.append(title,detail);row.append(summary,time);host.append(row);
+    });
   }
   function renderAdminUsers(){
     const host=$("adminUserList");if(!host)return;host.innerHTML="";
@@ -827,6 +864,7 @@ function clickMain(sq) {
     if(!games.length)$("adminGameList").textContent="No saved games found. Match history setup may not have been run yet.";
   }
   $("adminRefreshButton").addEventListener("click",loadAdminPanel);
+  $("adminAuditRefreshButton").addEventListener("click",loadAdminAudit);
   $("adminUserSearch").addEventListener("input",renderAdminUsers);
   $("adminGameSearchButton").addEventListener("click",()=>{
     const q=$("adminGameSearch").value.trim().toLowerCase();
