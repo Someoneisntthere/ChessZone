@@ -56,7 +56,7 @@
   $("resetCustomPosition")?.addEventListener("click",resetCustomPosition);
   $("clearCustomPosition")?.addEventListener("click",()=>{customPositionBoard=Array(64).fill(".");customPositionBoard[4]="k";customPositionBoard[60]="K";updateCustomPositionStatus();refreshBoard();});
   $("customTurn")?.addEventListener("change",updateCustomPositionStatus);
-  updateCustomPositionStatus();refreshBoard();
+  updateCustomPositionStatus();
 
   let game = new Chess(), mode = "computer", selected = null, legalTargets = [], flipped = false, roomId = null, gameChannel = null, inviteChannel = null, pendingInvite = null, onlineColor = null;
   let lessonIndex = 0, lessonGame = null, currentLesson = 0, dragStart = null, rightDragStart = null, suppressBoardClickUntil = 0, boardArrows = [];
