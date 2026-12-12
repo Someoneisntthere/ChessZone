@@ -593,7 +593,7 @@ function showPromotionPicker(from,to,onChoose){
   const rect=target.getBoundingClientRect(),picker=document.createElement("div");
   picker.id="cz-promotion-picker";picker.className="cz-promotion-picker "+(pawn.color==="w"?"promote-white":"promote-black");
   picker.setAttribute("role","group");picker.setAttribute("aria-label","Choose promotion piece");
-  const order=["q","r","b","n"],symbols={q:"♛",r:"♜",b:"♝",n:"♞"},names={q:"Queen",r:"Rook",b:"Bishop",n:"Knight"};
+  const order=pawn.color==="w"?["q","r","b","n"]:["n","b","r","q"],symbols={q:"♛",r:"♜",b:"♝",n:"♞"},names={q:"Queen",r:"Rook",b:"Bishop",n:"Knight"};
   order.forEach(type=>{
     const button=document.createElement("button");button.type="button";button.className="cz-promotion-choice";button.setAttribute("aria-label","Promote to "+names[type]);button.title=names[type];
     const image=document.createElement("img");image.alt="";image.draggable=false;
