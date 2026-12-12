@@ -487,11 +487,21 @@ function showBrilliantMove(){
   clearTimeout(window.czBrilliantTimer);window.czBrilliantTimer=setTimeout(()=>{badge.hidden=true;},2600);
 }
 function maybeShowBrilliantMove(beforeFen,move){
-  if(!move||move.color!=="w"||move.captured||!["n","b","r","q"].includes(move.piece))return;
+  if(!move||move.color!=="w")return;
+  const isCapture=!!move.captured;
+  const isSacrificePiece=["n","b","r","q"].includes(move.piece);
+  if(!isCapture&&!isSacrificePiece)return;
+  const afterFen=game.fen();
   const canBeTaken=game.moves({verbose:true}).some(reply=>reply.color==="b"&&reply.to===move.to&&reply.captured);
-  if(!canBeTaken)return;
+  // Captures are included because Game Review can classify a strong, non-engine-
+  // top capture as brilliant too. Non-captures must be a genuine sacrifice.
+  if(!isCapture&&!canBeTaken)return;
   getStockfishBestMove(beforeFen,20,320).then(result=>{
-    if(result&&result.best===uciForMove(move)&&mode==="computer"&&game.history().length>0)showBrilliantMove();
+    if(!result||!result.best||mode!=="computer"||game.fen()!==afterFen)return;
+    const played=uciForMove(move);
+    const brilliantCapture=isCapture&&result.best!==played;
+    const brilliantSacrifice=!isCapture&&result.best===played&&canBeTaken;
+    if(brilliantCapture||brilliantSacrifice)showBrilliantMove();
   }).catch(error=>console.debug("Brilliant move check skipped:",error));
 }
 function scheduleComputerReply(){
