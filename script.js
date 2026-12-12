@@ -405,7 +405,7 @@ function ensureStockfishWorker(){
         if(line==="readyok"){clearTimeout(readyTimer);const status=$("botEngineStatus");if(status)status.textContent="Stockfish 19 ready · fast background engine";resolve(stockfishWorker);return;}
         if(line.startsWith("bestmove ")&&stockfishActiveRequest){
           const request=stockfishActiveRequest;stockfishActiveRequest=null;clearTimeout(request.timer);
-          const move=line.split(/\\s+/)[1];request.resolve(move&&move!=="(none)"?move:null);
+          const move=line.split(/\s+/)[1];request.resolve(move&&move!=="(none)"?move:null);
         }
       };
       stockfishWorker.onerror=event=>{
