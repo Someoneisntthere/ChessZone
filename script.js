@@ -401,7 +401,7 @@ function ensureStockfishWorker(){
       let readyTimer=setTimeout(()=>{if(stockfishWorker)stockfishWorker.terminate();stockfishWorker=null;stockfishReadyPromise=null;const status=$("botEngineStatus");if(status)status.textContent="Stockfish could not load; a lighter local fallback will play.";reject(new Error("Stockfish took too long to start"));},20000);
       stockfishWorker.onmessage=event=>{
         const line=String(event.data||"").trim();
-        if(line==="uciok"){stockfishWorker.postMessage("isready");return;}
+        if(line==="uciok"){stockfishWorker.postMessage("setoption name Threads value 1");stockfishWorker.postMessage("setoption name Hash value 32");stockfishWorker.postMessage("isready");return;}
         if(line==="readyok"){clearTimeout(readyTimer);const status=$("botEngineStatus");if(status)status.textContent="Stockfish 19 ready · fast background engine";resolve(stockfishWorker);return;}
         if(line.startsWith("bestmove ")&&stockfishActiveRequest){
           const request=stockfishActiveRequest;stockfishActiveRequest=null;clearTimeout(request.timer);
@@ -558,13 +558,17 @@ function clickMain(sq) {
  function startComputerGame(hideModePanel=false,showTools=true){lastGameSavedForMatch=false;onlineDrawAgreed=false;drawOfferBy=null;gameStarted=true;$("ccGameInfo").hidden=false;$("gameToolsPanel").hidden=!showTools;$("resignBtn").hidden=false;resetOnlineConnection();resignation=null;resultDismissed=false;computerReplyPending=false;beginnerReplyPending=false;ratedResultApplied=false;startClock(selectedTimeSeconds());$("gameModeCard").hidden=!!hideModePanel;$("changeModeBtn").hidden=!hideModePanel;boardArrows=[];mode="computer";game.reset();flipped=false;onlineColor=null;try{paintBotProfile();}catch(error){console.error("Bot portrait could not load:",error);$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";} $("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
   function startLocalGame(hideModePanel=false){lastGameSavedForMatch=false;onlineDrawAgreed=false;drawOfferBy=null;gameStarted=true;$("ccGameInfo").hidden=false;$("gameToolsPanel").hidden=false;$("resignBtn").hidden=false;resetOnlineConnection();resignation=null;resultDismissed=false;ratedResultApplied=true;startClock(selectedTimeSeconds());$("gameModeCard").hidden=!!hideModePanel;$("changeModeBtn").hidden=!hideModePanel;boardArrows=[];mode="local";game.reset();flipped=false;onlineColor=null;paintAvatar("opponentBoardAvatar",null,"♚");$("opponentName").textContent="Local player";$("opponentInfo").textContent="Black pieces";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
   const botProfiles = {
-    Beginner:{name:"Rookie",rating:150,tagline:"Learning the rules",tone:"#4b718c",skill:0,thinkMs:90,randomChance:.38,avatar:0},
-    Easy:{name:"Scout",rating:400,tagline:"A friendly first rival",tone:"#477b62",skill:2,thinkMs:110,randomChance:.12,avatar:1},
-    Intermediate:{name:"Tactician",rating:800,tagline:"Looks for simple plans",tone:"#8a713d",skill:5,thinkMs:140,avatar:2},
-    Advanced:{name:"Strategist",rating:1300,tagline:"Calculates tactics and plans",tone:"#854b56",skill:9,thinkMs:180,avatar:3},
-    Expert:{name:"Valkyrie",rating:1700,tagline:"Sharp tactical challenger",tone:"#7c5aa6",skill:13,thinkMs:210,avatar:4},
-    Master:{name:"Grandmaster Kai",rating:2100,tagline:"Precise positional play",tone:"#b18b4c",skill:17,thinkMs:260,avatar:5},
+    Beginner:{name:"Rookie",rating:150,tagline:"Learning the rules",tone:"#4b718c",skill:0,thinkMs:90,randomChance:.18,avatar:0},
+    Easy:{name:"Scout",rating:400,tagline:"A friendly first rival",tone:"#477b62",skill:2,thinkMs:100,randomChance:.04,avatar:1},
+    Intermediate:{name:"Tactician",rating:800,tagline:"Looks for simple plans",tone:"#8a713d",skill:5,thinkMs:120,avatar:2},
+    Club:{name:"Maya · Club Player",rating:1100,tagline:"Solid development and tactics",tone:"#397b83",skill:7,thinkMs:140,avatar:8},
+    Advanced:{name:"Strategist",rating:1300,tagline:"Calculates tactics and plans",tone:"#854b56",skill:9,thinkMs:160,avatar:3},
+    Expert:{name:"Valkyrie",rating:1700,tagline:"Sharp tactical challenger",tone:"#7c5aa6",skill:13,thinkMs:190,avatar:4},
+    FIDE:{name:"Noah · FIDE Master",rating:2000,tagline:"Accurate calculation and strategy",tone:"#326c9a",skill:15,thinkMs:220,avatar:9},
+    Master:{name:"Grandmaster Kai",rating:2100,tagline:"Precise positional play",tone:"#b18b4c",skill:17,thinkMs:250,avatar:5},
+    Champion:{name:"Elena · Champion",rating:2400,tagline:"Elite tournament-strength play",tone:"#9b5b39",skill:19,thinkMs:300,avatar:10},
     Stockfish:{name:"Stockfish 19",rating:2800,tagline:"Stockfish 19 · WebAssembly",tone:"#59627f",skill:20,thinkMs:420,avatar:6},
+    Legend:{name:"The Legend",rating:3000,tagline:"Maximum engine strength",tone:"#41506b",skill:20,thinkMs:620,avatar:11},
     Worstfish:{name:"Worstfish",rating:1,tagline:"A chaotic blunder machine",tone:"#75508b",skill:0,thinkMs:90,randomChance:1,avatar:7}
   };
   function paintBotProfile(){
@@ -582,12 +586,16 @@ function clickMain(sq) {
       '<path d="M12 31Q8 3 33 4Q55 4 52 33L44 17 20 18Z" fill="#d4d7df"/><path d="M15 12L5 2M49 12L59 2" stroke="#d4d7df" stroke-width="5"/>',
       '<path d="M12 32Q8 2 32 4Q58 3 52 35L44 16 19 17Z" fill="#24202a"/><path d="M18 10Q32 17 47 10" stroke="#b18b4c" stroke-width="5" fill="none"/>',
       '<path d="M10 30Q7 2 32 3Q58 2 54 34L45 19 18 19Z" fill="#33394b"/><path d="M22 8L32 1 42 8" stroke="#8ba4d7" stroke-width="3" fill="none"/>',
-      '<path d="M12 30Q8 4 32 5Q56 4 52 32L44 20 20 20Z" fill="#3c244c"/><path d="M12 17L4 10M52 17L60 10" stroke="#b58bd5" stroke-width="4"/>'
+      '<path d="M12 30Q8 4 32 5Q56 4 52 32L44 20 20 20Z" fill="#3c244c"/><path d="M12 17L4 10M52 17L60 10" stroke="#b58bd5" stroke-width="4"/>',
+      '<path d="M10 31Q7 5 31 4Q55 4 54 32L46 18 18 20Z" fill="#202c39"/><path d="M18 8L10 2M46 8L55 2" stroke="#5bc2c9" stroke-width="4"/>',
+      '<path d="M11 31Q8 3 33 4Q56 4 53 33L44 17 20 19Z" fill="#6b3828"/><path d="M18 9Q32 17 47 8" stroke="#d7a66a" stroke-width="4" fill="none"/>',
+      '<path d="M10 31Q8 2 32 3Q57 3 54 34L45 18 19 18Z" fill="#20202b"/><path d="M15 14L7 5M49 14L57 5" stroke="#d89a68" stroke-width="5"/>',
+      '<path d="M10 31Q8 3 32 3Q56 3 54 33L45 18 18 19Z" fill="#26354d"/><path d="M13 13L32 2 51 13" stroke="#8ba4d7" stroke-width="3" fill="none"/>'
     ];
     const eye=profile.avatar===7?"<path d='M21 31l6 2m10-2l6-2' stroke='#241a2c' stroke-width='3' stroke-linecap='round'/>":"<circle cx='25' cy='32' r='2.2' fill='#241a2c'/><circle cx='39' cy='32' r='2.2' fill='#241a2c'/>";
     host.innerHTML='<svg viewBox="0 0 64 64" role="img" aria-hidden="true"><defs><linearGradient id="botBg" x2="1" y2="1"><stop stop-color="'+profile.tone+'"/><stop offset="1" stop-color="#17131d"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#botBg)"/><circle cx="49" cy="12" r="8" fill="#fff" opacity=".12"/><path d="M5 64Q8 44 32 43Q56 44 59 64" fill="#17151d"/><path d="M17 28Q17 10 32 10Q47 10 47 28V38Q45 53 32 54Q19 53 17 38Z" fill="#d9a17e"/>'+hair[profile.avatar]+'<path d="M18 29Q23 26 29 29M35 29Q41 26 46 29" stroke="#33242a" stroke-width="2" fill="none"/>'+eye+'<path d="M27 44Q32 47 37 44" stroke="#854b56" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M8 57L18 50 22 64M56 57L46 50 42 64" fill="'+profile.tone+'"/></svg>';
   }
-  $("botLevel").addEventListener("change",paintBotProfile);
+  $("botLevel").addEventListener("change",()=>{paintBotProfile();ensureStockfishWorker().catch(()=>{});});
   const pieceValue={p:100,n:320,b:330,r:500,q:900,k:20000};
   function evalForBlack(ch){if(ch.game_over()){if(ch.in_checkmate())return ch.turn()==="w"?100000:-100000;if(ch.in_draw())return 0;}let score=0;for(const row of ch.board())for(const p of row)if(p)score+=(p.color==="b"?1:-1)*pieceValue[p.type];if(ch.in_check())score+=ch.turn()==="w"?18:-18;return score;}
  async function resignOnlineGame(){
