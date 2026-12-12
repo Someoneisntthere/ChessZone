@@ -2211,3 +2211,10 @@ body[data-site-mode="chesscom"] .gr-progress-bar{background:#83b84b!important}
 .brilliant-spark{font-size:27px;color:#fff5a8;line-height:1}
 .brilliant-pop{animation:czBrilliantPop 2.6s cubic-bezier(.18,.85,.25,1) both}
 @keyframes czBrilliantPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.55) rotate(-8deg)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.12) rotate(2deg)}22%{transform:translate(-50%,-50%) scale(1)}82%{opacity:1}100%{opacity:0;transform:translate(-50%,-65%) scale(.92)}}
+
+
+/* Game Review links its Brilliant classification to a visible celebration. */
+.gr-brilliant-banner{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:13px 15px;border:1px solid rgba(22,191,165,.65);border-radius:10px;background:linear-gradient(110deg,rgba(22,191,165,.19),rgba(22,191,165,.045));box-shadow:0 0 24px rgba(22,191,165,.12);animation:czBrilliantPop .55s cubic-bezier(.18,.85,.25,1) both}
+.gr-brilliant-spark{font-size:30px;line-height:1;color:#16bfa5;text-shadow:0 0 16px rgba(22,191,165,.7)}
+.gr-brilliant-banner strong{display:block;color:#16bfa5;font-size:15px;letter-spacing:.08em}
+.gr-brilliant-banner small{display:block;margin-top:3px;color:var(--text);font-size:11px;line-height:1.45}
