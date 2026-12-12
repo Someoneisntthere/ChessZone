@@ -2508,3 +2508,13 @@ body:not([data-site-mode="chesscom"]) .chessboard .square.legal:after {
   transform:none!important;
   transition:none!important;
 }
+
+
+/* User-controlled motion preference */
+html[data-animations="off"] *,
+html[data-animations="off"] *::before,
+html[data-animations="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
