@@ -490,8 +490,8 @@ function maybeShowBrilliantMove(beforeFen,move){
   if(!move||move.color!=="w"||move.captured||!["n","b","r","q"].includes(move.piece))return;
   const canBeTaken=game.moves({verbose:true}).some(reply=>reply.color==="b"&&reply.to===move.to&&reply.captured);
   if(!canBeTaken)return;
-  getStockfishBestMove(beforeFen,18,220).then(best=>{
-    if(best===uciForMove(move)&&mode==="computer"&&game.history().length>0)showBrilliantMove();
+  getStockfishBestMove(beforeFen,20,320).then(result=>{
+    if(result&&result.best===uciForMove(move)&&mode==="computer"&&game.history().length>0)showBrilliantMove();
   }).catch(error=>console.debug("Brilliant move check skipped:",error));
 }
 function scheduleComputerReply(){
