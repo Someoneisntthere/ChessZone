@@ -222,6 +222,14 @@
           <div class="panel-card admin-stat"><span>Registered users</span><strong id="adminUserCount">—</strong></div>
           <div class="panel-card admin-stat"><span>Active bans</span><strong id="adminBanCount">—</strong></div>
           <div class="panel-card admin-stat"><span>Staff members</span><strong id="adminStaffCount">—</strong></div>
+          <div class="panel-card admin-stat"><span>New players · 7 days</span><strong id="adminNewPlayerCount">—</strong></div>
+          <div class="panel-card admin-stat"><span>Games played · 7 days</span><strong id="adminGamesWeekCount">—</strong></div>
+          <div class="panel-card admin-stat"><span>Admin actions · 7 days</span><strong id="adminAuditWeekCount">—</strong></div>
+        </div>
+        <div class="panel-card admin-management-card">
+          <div class="admin-section-heading"><div><p class="eyebrow">ACCOUNTABILITY</p><h3>Recent admin activity</h3></div><button class="secondary" id="adminAuditRefreshButton" type="button">Refresh log</button></div>
+          <p class="tiny muted" id="adminAuditStatus" role="status" aria-live="polite">Loading recent activity…</p>
+          <div class="admin-audit-list" id="adminAuditList"></div>
         </div>
         <div class="panel-card admin-management-card">
           <div class="admin-section-heading"><div><p class="eyebrow">ACCOUNT DIRECTORY</p><h3>Players and permissions</h3></div><button class="secondary" id="adminRefreshButton" type="button">Refresh</button></div>
