@@ -779,7 +779,7 @@ function clickMain(sq) {
     if(!window.confirm((delta>0?"Add":"Remove")+" 20 ELO "+(delta>0?"to ":"from ")+p.username+"?"))return;
     const {data,error}=await supabase.rpc("cz_admin_adjust_elo",{target_user:p.id,delta});
     if(error){adminStatus("ELO update failed: "+error.message);return;}
-    p.elo=data.elo;adminStatus(p.username+" now has "+data.elo+" ELO.");renderAdminUsers();
+    p.elo=data.elo;adminStatus(p.username+" now has "+data.elo+" ELO.");renderAdminUsers();await Promise.all([loadAdminOverview(),loadAdminAudit()]);
   }
   async function setAdminBan(p,ban){
     const reason=ban?window.prompt("Reason for banning "+p.username+"?",""): "";
@@ -791,7 +791,7 @@ function clickMain(sq) {
     p.banned=ban;p.ban_reason=ban?reason:"";
     p.ban_expires_at=ban?new Date(Date.now()+48*60*60*1000).toISOString():null;
     $("adminBanCount").textContent=String(adminUserCache.filter(x=>x.banned).length);
-    adminStatus(p.username+(ban?" has been banned for 48 hours and will be unbanned automatically.":" has been unbanned."));renderAdminUsers();
+    adminStatus(p.username+(ban?" has been banned for 48 hours and will be unbanned automatically.":" has been unbanned."));renderAdminUsers();await Promise.all([loadAdminOverview(),loadAdminAudit()]);
   }
   async function deleteAdminPlayer(p,button){
     if(currentStaffRole!=="admin"){adminStatus("Only a full Admin can delete player accounts.");return;}
@@ -845,7 +845,7 @@ function clickMain(sq) {
     const {error}=await supabase.rpc("cz_admin_set_role",{target_user:p.id,new_role:role});
     if(error){adminStatus("Rank update failed: "+error.message);return;}
     p.role=role==="none"?null:role;$("adminStaffCount").textContent=String(adminUserCache.filter(x=>staffRoles.includes(x.role)).length);
-    adminStatus(p.username+"'s rank was updated.");renderAdminUsers();
+    adminStatus(p.username+"'s rank was updated.");renderAdminUsers();await Promise.all([loadAdminOverview(),loadAdminAudit()]);
   }
   async function loadAdminGames(p){
     $("adminGameStatus").textContent="Loading saved games for "+p.username+"…";$("adminGameList").innerHTML="";
