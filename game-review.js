@@ -16,7 +16,7 @@
   function expectedPoints(cp,rating){const scale=360+Math.max(0,Math.min(2600,Number(rating)||1200))*0.12;const win=1/(1+Math.exp(-cp/scale));const draw=.28*Math.exp(-Math.pow(cp/430,2));return Math.max(0,Math.min(1,win*(1-draw)+.5*draw));}
   function classify(loss,ply,move,best,pre,post){
     if(ply<=10)return "Book";
-    if(loss<.012){if(move.captured&&best&&best.captured===undefined&&Math.abs(pre-post)>70)return "Brilliant";return "Best";}
+    if(loss<.012)return "Best";
     if(loss<.035)return "Excellent";
     if(loss<.065)return "Good";
     if(loss<.13)return "Inaccuracy";
