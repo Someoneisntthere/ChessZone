@@ -405,8 +405,8 @@ function ensureStockfishWorker(){
         if(line==="uciok"){stockfishWorker.postMessage("setoption name Threads value 1");stockfishWorker.postMessage("setoption name Hash value 32");stockfishWorker.postMessage("isready");return;}
         if(line==="readyok"){clearTimeout(readyTimer);const status=$("botEngineStatus");if(status)status.textContent="Stockfish 19 ready · fast background engine";resolve(stockfishWorker);return;}
         if(line.startsWith("info ")&&stockfishActiveRequest&&line.includes(" pv ")){
-          const pvMatch=line.match(/\\bmultipv (\\d+)/),scoreMatch=line.match(/\\bscore (cp|mate) (-?\\d+)/),pv=line.match(/\\bpv ([a-h][1-8][a-h][1-8][qrbn]?)/);
-          if(pv){const slot=pvMatch?Number(pvMatch[1]):1;const score=scoreMatch?(scoreMatch[1]==="mate"?(Number(scoreMatch[2])>0?100000:-100000):Number(scoreMatch[2])):0;const previous=stockfishActiveRequest.candidates.get(slot);if(!previous||score>previous.score)stockfishActiveRequest.candidates.set(slot,{move:pv[1],score});}
+          const pvMatch=line.match(/\bmultipv (\d+)/),depthMatch=line.match(/\bdepth (\d+)/),scoreMatch=line.match(/\bscore (cp|mate) (-?\d+)/),pv=line.match(/\bpv ([a-h][1-8][a-h][1-8][qrbn]?)/);
+          if(pv){const slot=pvMatch?Number(pvMatch[1]):1;const depth=depthMatch?Number(depthMatch[1]):0;const score=scoreMatch?(scoreMatch[1]==="mate"?(Number(scoreMatch[2])>0?100000:-100000):Number(scoreMatch[2])):0;const previous=stockfishActiveRequest.candidates.get(slot);if(!previous||depth>=previous.depth)stockfishActiveRequest.candidates.set(slot,{move:pv[1],score,depth});}
         }
         if(line.startsWith("bestmove ")&&stockfishActiveRequest){
           const request=stockfishActiveRequest;stockfishActiveRequest=null;clearTimeout(request.timer);
