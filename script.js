@@ -397,7 +397,7 @@
   console.log("ONLINE CHECK:", mode, onlineColor, game.turn());
   
 
-function dragMain(from,to){if(!gameStarted){msg("Press Start game to begin.");return;}if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||!onlineColor||movePending||onlineColor!==game.turn()))return;const beforeFen=game.fen();const promotion=choosePromotion(from,to);if(!promotion){selected=null;legalTargets=[];refreshBoard();return;}const move=game.move({from,to,promotion});selected=null;legalTargets=[];if(move){boardArrows=[];scheduleBackgroundReviewEvaluation(game.fen());if(mode==="computer"&&move.color==="w")maybeShowBrilliantMove(beforeFen,move);if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();refreshBoard();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
+function dragMain(from,to){if(!gameStarted){msg("Press Start game to begin.");return;}if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||!onlineColor||movePending||onlineColor!==game.turn()))return;requestPlayerMove(from,to);}
 function searchBotPosition(position, depth, alpha, beta, maximizingBlack){
   if(depth<=0||position.game_over())return evalForBlack(position);
   const moves=position.moves({verbose:true});
@@ -585,7 +585,50 @@ function scheduleComputerReply(){
   },90);
 }
 
-function choosePromotion(from,to){const moving=game.get(from);if(czGamePrefs.autoQueen||!moving||moving.type!=="p"||!/[18]$/.test(to))return "q";const choice=window.prompt("Promote pawn to: queen (q), rook (r), bishop (b), or knight (n).","q");if(choice===null)return null;const normalized=choice.trim().toLowerCase();return ({q:"q",queen:"q",r:"r",rook:"r",b:"b",bishop:"b",n:"n",knight:"n"})[normalized]||"q";}
+function isPromotionMove(from,to){const piece=game.get(from);return !!piece&&piece.type==="p"&&(/[18]$/.test(to));}
+function showPromotionPicker(from,to,onChoose){
+  document.getElementById("cz-promotion-picker")?.remove();
+  const pawn=game.get(from);if(!pawn)return;
+  const target=document.querySelector('[data-square="'+to+'"]');if(!target)return;
+  const rect=target.getBoundingClientRect(),picker=document.createElement("div");
+  picker.id="cz-promotion-picker";picker.className="cz-promotion-picker "+(pawn.color==="w"?"promote-white":"promote-black");
+  picker.setAttribute("role","group");picker.setAttribute("aria-label","Choose promotion piece");
+  const order=["q","r","b","n"],symbols={q:"♛",r:"♜",b:"♝",n:"♞"},names={q:"Queen",r:"Rook",b:"Bishop",n:"Knight"};
+  order.forEach(type=>{
+    const button=document.createElement("button");button.type="button";button.className="cz-promotion-choice";button.setAttribute("aria-label","Promote to "+names[type]);button.title=names[type];
+    const image=document.createElement("img");image.alt="";image.draggable=false;
+    const set=getPieceSet(),chessComPieces=document.body.dataset.siteMode==="chesscom"&&set==="chessnut";
+    image.src=chessComPieces?"https://images.chesscomfiles.com/chess-themes/pieces/neo/150/"+pawn.color+type+".png":set==="chessnut"?"pieces/chessnut/"+pawn.color+type.toUpperCase()+".svg":"pieces/"+set+"/"+type+".svg";
+    image.onerror=()=>{image.remove();const glyph=document.createElement("span");glyph.textContent=symbols[type];glyph.className="cz-promotion-glyph";button.append(glyph);};
+    button.append(image);button.addEventListener("click",()=>{picker.remove();document.removeEventListener("keydown",escapePromotion);onChoose(type);});
+    picker.append(button);
+  });
+  const escapePromotion=e=>{if(e.key==="Escape"){picker.remove();document.removeEventListener("keydown",escapePromotion);selected=null;legalTargets=[];refreshBoard();}};
+  document.addEventListener("keydown",escapePromotion);
+  picker.style.left=Math.max(8,Math.min(window.innerWidth-rect.width-8,rect.left))+"px";
+  const height=rect.width*4;
+  let top=pawn.color==="w"?rect.bottom:rect.top-height;
+  top=Math.max(8,Math.min(window.innerHeight-height-8,top));
+  picker.style.top=top+"px";picker.style.width=rect.width+"px";picker.style.setProperty("--promotion-square",rect.width+"px");
+  document.body.append(picker);
+  picker.querySelector("button")?.focus();
+}
+function completePlayerMove(from,to,promotion){
+  const beforeFen=game.fen(),move=game.move({from,to,promotion});
+  selected=null;legalTargets=[];
+  if(!move){refreshBoard();return;}
+  boardArrows=[];scheduleBackgroundReviewEvaluation(game.fen());
+  if(mode==="computer"&&move.color==="w")maybeShowBrilliantMove(beforeFen,move);
+  if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();
+  refreshBoard();if(mode==="online")sendOnlineMove();
+}
+function requestPlayerMove(from,to){
+  if(isPromotionMove(from,to)&&!czGamePrefs.autoQueen){
+    showPromotionPicker(from,to,promotion=>completePlayerMove(from,to,promotion));
+    return;
+  }
+  completePlayerMove(from,to,"q");
+}
 
 function clickMain(sq) {
   if(Date.now()<suppressBoardClickUntil)return;
@@ -600,25 +643,7 @@ function clickMain(sq) {
 
   const piece = game.get(sq);
 
-  if (selected && legalTargets.includes(sq)) {
-    const beforeFen=game.fen();
-    const promotion=choosePromotion(selected,sq);
-    if(!promotion){selected=null;legalTargets=[];refreshBoard();return;}
-    const move = game.move({from:selected,to:sq,promotion});
-
-    selected = null;
-    legalTargets = [];
-
-    if (move) {
-      boardArrows=[];
-      scheduleBackgroundReviewEvaluation(game.fen());
-      if(mode==="computer"&&move.color==="w")maybeShowBrilliantMove(beforeFen,move);
-      if (mode === "computer" && game.turn() === "b") scheduleComputerReply();
-      refreshBoard();
-      if (mode === "online") sendOnlineMove();
-      return;
-    }
-  }
+  if (selected && legalTargets.includes(sq)) {requestPlayerMove(selected,sq);return;}
 
   if (piece && piece.color === game.turn()) {
     selected = sq;
