@@ -599,11 +599,9 @@ function choosePromotion(){if(czGamePrefs.autoQueen)return "q";const choice=wind
 
   if (selected && legalTargets.includes(sq)) {
     const beforeFen=game.fen();
-    const move = game.move({
-      from: selected,
-      to: sq,
-      promotion: "q"
-    });
+    const promotion=choosePromotion();
+    if(!promotion){selected=null;legalTargets=[];refreshBoard();return;}
+    const move = game.move({from:selected,to:sq,promotion});
 
     selected = null;
     legalTargets = [];
@@ -682,7 +680,7 @@ function choosePromotion(){if(czGamePrefs.autoQueen)return "q";const choice=wind
  async function resignOnlineGame(){
     if(!gameStarted||!roomId||!user||!onlineColor){msg("Join an online game before resigning.");return;}
     if(game.game_over()||resignation)return;
-    if(!window.confirm("Resign this online game?"))return;
+    if(czGamePrefs.confirmResign&&!window.confirm("Resign this online game?"))return;
     const button=$("resignBtn");button.disabled=true;
     try{
       const response=await supabase.rpc("cz_resign_game",{game_id:roomId});
