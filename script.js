@@ -46,7 +46,7 @@
     if(wk!==1||bk!==1)throw new Error("A custom game needs exactly one white king and one black king.");
     // Build the position directly so deliberately wild setups (including many
     // queens or a king already in check) can still be played.
-    candidate._turn=fields[1];candidate._castling={w:0,b:0};candidate._ep_square=-1;candidate._half_moves=0;candidate._move_number=1;candidate._history=[];
+    candidate._turn=fields[1];candidate._castling={w:0,b:0};candidate._ep_square=-1;candidate._half_moves=0;candidate._move_number=1;candidate._history=[];candidate.header("SetUp","1");candidate.header("FEN",fen);
     return candidate;
   }
   function resetCustomPosition(){customPositionBoard=customStartBoard();$("customTurn").value="w";renderCustomPositionBoard();updateCustomPositionStatus();}
