@@ -404,9 +404,14 @@ function ensureStockfishWorker(){
         const line=String(event.data||"").trim();
         if(line==="uciok"){stockfishWorker.postMessage("setoption name Threads value 1");stockfishWorker.postMessage("setoption name Hash value 32");stockfishWorker.postMessage("isready");return;}
         if(line==="readyok"){clearTimeout(readyTimer);const status=$("botEngineStatus");if(status)status.textContent="Stockfish 19 ready · fast background engine";resolve(stockfishWorker);return;}
+        if(line.startsWith("info ")&&stockfishActiveRequest&&line.includes(" pv ")){
+          const pvMatch=line.match(/\\bmultipv (\\d+)/),scoreMatch=line.match(/\\bscore (cp|mate) (-?\\d+)/),pv=line.match(/\\bpv ([a-h][1-8][a-h][1-8][qrbn]?)/);
+          if(pv){const slot=pvMatch?Number(pvMatch[1]):1;const score=scoreMatch?(scoreMatch[1]==="mate"?(Number(scoreMatch[2])>0?100000:-100000):Number(scoreMatch[2])):0;const previous=stockfishActiveRequest.candidates.get(slot);if(!previous||score>previous.score)stockfishActiveRequest.candidates.set(slot,{move:pv[1],score});}
+        }
         if(line.startsWith("bestmove ")&&stockfishActiveRequest){
           const request=stockfishActiveRequest;stockfishActiveRequest=null;clearTimeout(request.timer);
-          const move=line.split(/\s+/)[1];request.resolve(move&&move!=="(none)"?move:null);
+          const move=line.split(/\\s+/)[1];const candidates=[...request.candidates.values()].sort((a,b)=>b.score-a.score);
+          request.resolve({best:move&&move!=="(none)"?move:null,candidates});
         }
       };
       stockfishWorker.onerror=event=>{
@@ -427,12 +432,13 @@ function getStockfishBestMove(fen,skill=10,movetime=180){
     const worker=await ensureStockfishWorker();
     return new Promise((resolve,reject)=>{
       if(stockfishActiveRequest){reject(new Error("Stockfish is already thinking"));return;}
-      stockfishActiveRequest={resolve,reject,timer:setTimeout(()=>{
-        if(stockfishActiveRequest){stockfishActiveRequest=null;worker.postMessage("stop");resolve(null);}
-      },Math.max(5000,movetime*8))};
+      stockfishActiveRequest={resolve,reject,candidates:new Map(),timer:setTimeout(()=>{
+        if(stockfishActiveRequest){const request=stockfishActiveRequest;stockfishActiveRequest=null;worker.postMessage("stop");request.resolve({best:null,candidates:[]});}
+      },Math.max(5000,movetime*10))};
       worker.postMessage("setoption name Skill Level value "+Math.max(0,Math.min(20,skill)));
+      worker.postMessage("setoption name MultiPV value 5");
       worker.postMessage("position fen "+fen);
-      worker.postMessage("go movetime "+Math.max(80,movetime));
+      worker.postMessage("go movetime "+Math.max(100,movetime));
     });
   });
   stockfishQueue=task.catch(()=>null);
@@ -458,10 +464,20 @@ function chooseFallbackComputerMove(){
 async function chooseComputerMove(){
   const level=$("botLevel").value,profile=botProfiles[level]||botProfiles.Beginner;
   const legal=game.moves({verbose:true});if(!legal.length)return null;
-  if(profile.randomChance&&Math.random()<profile.randomChance)return legal[Math.floor(Math.random()*legal.length)];
   try{
-    const uci=await getStockfishBestMove(game.fen(),profile.skill,profile.thinkMs);
-    if(uci){const found=legal.find(move=>uciForMove(move)===uci);if(found)return found;}
+    // Search with full tactical strength, then vary among near-best candidates to give each bot a personality.
+    const result=await getStockfishBestMove(game.fen(),20,profile.thinkMs);
+    const candidates=(result&&result.candidates||[]).map(item=>({...item,move:legal.find(move=>uciForMove(move)===item.move)})).filter(item=>item.move);
+    if(candidates.length){
+      const bestScore=candidates[0].score;
+      const tolerance=profile.choiceWindow??0;
+      const pool=candidates.filter(item=>bestScore-item.score<=tolerance);
+      const weights=pool.map((item,index)=>1/(1+index*index));
+      let roll=Math.random()*weights.reduce((a,b)=>a+b,0),chosen=pool[0];
+      for(let i=0;i<pool.length;i++){roll-=weights[i];if(roll<=0){chosen=pool[i];break;}}
+      return chosen.move;
+    }
+    if(result&&result.best){const found=legal.find(move=>uciForMove(move)===result.best);if(found)return found;}
   }catch(error){console.warn("Stockfish unavailable; using local fallback:",error);}
   return chooseFallbackComputerMove();
 }
@@ -559,17 +575,17 @@ function clickMain(sq) {
  function startComputerGame(hideModePanel=false,showTools=true){ensureStockfishWorker().catch(()=>{});lastGameSavedForMatch=false;onlineDrawAgreed=false;drawOfferBy=null;gameStarted=true;$("ccGameInfo").hidden=false;$("gameToolsPanel").hidden=!showTools;$("resignBtn").hidden=false;resetOnlineConnection();resignation=null;resultDismissed=false;computerReplyPending=false;beginnerReplyPending=false;ratedResultApplied=false;startClock(selectedTimeSeconds());$("gameModeCard").hidden=!!hideModePanel;$("changeModeBtn").hidden=!hideModePanel;boardArrows=[];mode="computer";game.reset();flipped=false;onlineColor=null;try{paintBotProfile();}catch(error){console.error("Bot portrait could not load:",error);$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";} $("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
   function startLocalGame(hideModePanel=false){lastGameSavedForMatch=false;onlineDrawAgreed=false;drawOfferBy=null;gameStarted=true;$("ccGameInfo").hidden=false;$("gameToolsPanel").hidden=false;$("resignBtn").hidden=false;resetOnlineConnection();resignation=null;resultDismissed=false;ratedResultApplied=true;startClock(selectedTimeSeconds());$("gameModeCard").hidden=!!hideModePanel;$("changeModeBtn").hidden=!hideModePanel;boardArrows=[];mode="local";game.reset();flipped=false;onlineColor=null;paintAvatar("opponentBoardAvatar",null,"♚");$("opponentName").textContent="Local player";$("opponentInfo").textContent="Black pieces";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
   const botProfiles = {
-    Beginner:{name:"Rookie",rating:150,tagline:"Learning the rules",tone:"#4b718c",skill:0,thinkMs:90,randomChance:.18,avatar:0},
-    Easy:{name:"Scout",rating:400,tagline:"A friendly first rival",tone:"#477b62",skill:2,thinkMs:100,randomChance:.04,avatar:1},
-    Intermediate:{name:"Tactician",rating:800,tagline:"Looks for simple plans",tone:"#8a713d",skill:5,thinkMs:120,avatar:2},
-    Club:{name:"Maya · Club Player",rating:1100,tagline:"Solid development and tactics",tone:"#397b83",skill:7,thinkMs:140,avatar:8},
-    Advanced:{name:"Strategist",rating:1300,tagline:"Calculates tactics and plans",tone:"#854b56",skill:9,thinkMs:160,avatar:3},
-    Expert:{name:"Valkyrie",rating:1700,tagline:"Sharp tactical challenger",tone:"#7c5aa6",skill:13,thinkMs:190,avatar:4},
-    FIDE:{name:"Noah · FIDE Master",rating:2000,tagline:"Accurate calculation and strategy",tone:"#326c9a",skill:15,thinkMs:220,avatar:9},
-    Master:{name:"Grandmaster Kai",rating:2100,tagline:"Precise positional play",tone:"#b18b4c",skill:17,thinkMs:250,avatar:5},
-    Champion:{name:"Elena · Champion",rating:2400,tagline:"Elite tournament-strength play",tone:"#9b5b39",skill:19,thinkMs:300,avatar:10},
-    Stockfish:{name:"Stockfish 19",rating:2800,tagline:"Stockfish 19 · WebAssembly",tone:"#59627f",skill:20,thinkMs:420,avatar:6},
-    Legend:{name:"The Legend",rating:3000,tagline:"Maximum engine strength",tone:"#41506b",skill:20,thinkMs:620,avatar:11},
+    Beginner:{name:"Rookie",rating:150,tagline:"Learning the rules",tone:"#4b718c",skill:0,thinkMs:90,randomChance:.18,choiceWindow:180,avatar:0},
+    Easy:{name:"Scout",rating:400,tagline:"A friendly first rival",tone:"#477b62",skill:2,thinkMs:100,randomChance:.04,choiceWindow:90,avatar:1},
+    Intermediate:{name:"Tactician",rating:800,tagline:"Looks for simple plans",tone:"#8a713d",skill:5,thinkMs:260,choiceWindow:45,avatar:2},
+    Club:{name:"Maya · Club Player",rating:1100,tagline:"Solid development and tactics",tone:"#397b83",skill:7,thinkMs:300,choiceWindow:32,avatar:8},
+    Advanced:{name:"Strategist",rating:1300,tagline:"Calculates tactics and plans",tone:"#854b56",skill:9,thinkMs:320,choiceWindow:24,avatar:3},
+    Expert:{name:"Valkyrie",rating:1700,tagline:"Sharp tactical challenger",tone:"#7c5aa6",skill:13,thinkMs:360,choiceWindow:14,avatar:4},
+    FIDE:{name:"Noah · FIDE Master",rating:2000,tagline:"Accurate calculation and strategy",tone:"#326c9a",skill:15,thinkMs:420,choiceWindow:10,avatar:9},
+    Master:{name:"Grandmaster Kai",rating:2100,tagline:"Precise positional play",tone:"#b18b4c",skill:17,thinkMs:480,choiceWindow:7,avatar:5},
+    Champion:{name:"Elena · Champion",rating:2400,tagline:"Elite tournament-strength play",tone:"#9b5b39",skill:19,thinkMs:520,choiceWindow:3,avatar:10},
+    Stockfish:{name:"Stockfish 19",rating:2800,tagline:"Stockfish 19 · WebAssembly",tone:"#59627f",skill:20,thinkMs:600,choiceWindow:1,avatar:6},
+    Legend:{name:"The Legend",rating:3000,tagline:"Maximum engine strength",tone:"#41506b",skill:20,thinkMs:750,choiceWindow:0,avatar:11},
     Worstfish:{name:"Worstfish",rating:1,tagline:"A chaotic blunder machine",tone:"#75508b",skill:0,thinkMs:90,randomChance:1,avatar:7}
   };
   function paintBotProfile(){
