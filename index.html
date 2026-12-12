@@ -67,7 +67,7 @@
           <div class="board-column">
             <div class="player-strip"><div class="avatar bot-face" id="opponentBoardAvatar" aria-label="Bot portrait"></div><div><strong id="opponentName">ChessZone Bot</strong><small id="opponentInfo">Computer opponent</small></div><span class="turn-pill" id="opponentTurn">BLACK</span></div>
             <div class="clock-bar"><div class="clock-box"><small id="opponentClockLabel">BLACK</small><strong id="opponentClock">∞</strong></div><div class="clock-box"><small id="myClockLabel">WHITE</small><strong id="myClock">∞</strong></div></div>
-            <div id="chessboard" class="chessboard" aria-label="Chess board"></div>
+            <div id="chessboard" class="chessboard" aria-label="Chess board"></div><div id="brilliantMoveToast" class="brilliant-move-toast" role="status" aria-live="polite" hidden><span class="brilliant-spark">✦</span><strong>BRILLIANT!</strong><small>Excellent sacrifice</small></div>
             <div id="gameResultOverlay" class="game-result-overlay" role="dialog" aria-modal="true" aria-labelledby="gameResultTitle" hidden><div class="game-result-card"><div class="game-result-mark" id="gameResultMark">½</div><p class="eyebrow" id="gameResultEyebrow">GAME OVER</p><strong id="gameResultTitle">Game over</strong><span id="gameResultText"></span><div class="game-result-actions"><button class="primary" id="resultNewGameButton">New game</button><button class="secondary" id="resultReviewButton" type="button" onclick="window.czOpenFinishedReview()">Game Review</button><button class="secondary" id="resultCloseButton">View board</button></div></div></div><div id="matchIntro" class="match-intro" hidden><strong id="matchIntroTitle"></strong><span>ONLINE MATCH</span></div>
             <div class="player-strip bottom-player"><div class="avatar red-avatar" id="myBoardAvatar">♔</div><div><strong id="myBoardName">Player</strong><small id="myBoardInfo">White pieces</small></div><span class="turn-pill red-pill" id="myTurn">WHITE</span></div>
             
@@ -93,7 +93,7 @@
               </div>
               <div id="computerControls" class="mode-content">
                 <label for="botLevel">Difficulty</label>
-                <select id="botLevel"><option value="Beginner">Beginner · 100 Elo</option><option value="Easy">Easy · 300 Elo</option><option value="Intermediate">Intermediate · 700 Elo</option><option value="Advanced">Advanced · 1400 Elo</option><option value="Stockfish">Stockfish · 2200 Elo</option><option value="Worstfish">Worstfish · 1 Elo</option></select>
+                <select id="botLevel"><option value="Beginner">Rookie · 150 Elo</option><option value="Easy">Scout · 400 Elo</option><option value="Intermediate">Tactician · 800 Elo</option><option value="Advanced">Strategist · 1300 Elo</option><option value="Expert">Valkyrie · 1700 Elo</option><option value="Master">Grandmaster Kai · 2100 Elo</option><option value="Stockfish">Stockfish 19 · 2800 Elo</option><option value="Worstfish">Worstfish · 1 Elo</option></select>
                 <button class="primary wide" id="startComputer">Start game</button>
               </div>
               <div id="localControls" class="mode-content" hidden>
