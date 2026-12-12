@@ -19,7 +19,7 @@
   applyGamePrefs();applyPrivacyPrefs();
   $("settingsChangePassword")?.addEventListener("click",async()=>{const a=$("settingsNewPassword").value,b=$("settingsConfirmPassword").value,note=$("settingsPasswordStatus"),button=$("settingsChangePassword");if(!supabase||!user){note.textContent="Sign in before changing your password.";return;}if(a.length<12||!/[a-z]/.test(a)||!/[A-Z]/.test(a)||!/[0-9]/.test(a)||! /[^\w]/.test(a)){note.textContent="Use 12+ characters with uppercase, lowercase, a number and a symbol.";return;}if(a!==b){note.textContent="The passwords do not match.";return;}button.disabled=true;note.textContent="Updating securely…";const{error}=await supabase.auth.updateUser({password:a});button.disabled=false;if(error){note.textContent="Password update failed: "+error.message;return;}$("settingsNewPassword").value="";$("settingsConfirmPassword").value="";note.textContent="Password updated successfully.";});
 
-  let customPositionEnabled=false;
+  let customPositionEnabled=false, customPositionReady=false;
   const customStartBoard=()=>{const b=Array(64).fill(".");b[4]="k";b[60]="K";return b;};
   let customPositionBoard=customStartBoard();
   const customPieceGlyph={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
@@ -51,8 +51,31 @@
     candidate._turn=fields[1];candidate._castling={w:0,b:0};candidate._ep_square=-1;candidate._half_moves=0;candidate._move_number=1;candidate._history=[];candidate.header("SetUp","1");candidate.header("FEN",fen);
     return candidate;
   }
-  function resetCustomPosition(){customPositionBoard=customStartBoard();$("customTurn").value="w";updateCustomPositionStatus();refreshBoard();}
-  $("toggleCustomPosition")?.addEventListener("click",()=>{customPositionEnabled=!customPositionEnabled;$("customPositionEditor").hidden=!customPositionEnabled;$("toggleCustomPosition").setAttribute("aria-expanded",String(customPositionEnabled));$("toggleCustomPosition").textContent=customPositionEnabled?"Finish custom setup":"Set up a custom position";refreshBoard();});
+  function resetCustomPosition(){customPositionBoard=customStartBoard();customPositionReady=false;$("customTurn").value="w";updateCustomPositionStatus();refreshBoard();}
+  $("toggleCustomPosition")?.addEventListener("click",()=>{
+    if(!customPositionEnabled){
+      customPositionEnabled=true;
+      $("customPositionEditor").hidden=false;
+      $("toggleCustomPosition").setAttribute("aria-expanded","true");
+      $("toggleCustomPosition").textContent="Finish custom setup";
+      refreshBoard();
+      return;
+    }
+    try{
+      const configured=parseCustomPosition(customPositionFen(),true);
+      customPositionEnabled=false;
+      customPositionReady=true;
+      game=configured;
+      selected=null;legalTargets=[];
+      $("customPositionEditor").hidden=true;
+      $("toggleCustomPosition").setAttribute("aria-expanded","false");
+      $("toggleCustomPosition").textContent="Edit custom position";
+      $("customPositionStatus").textContent="Custom position ready. This exact board will be used for your challenge.";
+      refreshBoard();
+    }catch(error){
+      $("customPositionStatus").textContent=error.message||"Finish setup by adding one king for each side.";
+    }
+  });
   $("resetCustomPosition")?.addEventListener("click",resetCustomPosition);
   $("clearCustomPosition")?.addEventListener("click",()=>{customPositionBoard=Array(64).fill(".");customPositionBoard[4]="k";customPositionBoard[60]="K";updateCustomPositionStatus();refreshBoard();});
   $("customTurn")?.addEventListener("change",updateCustomPositionStatus);
@@ -1149,7 +1172,7 @@ function clickMain(sq) {
       }catch(error){console.warn("Invitation backup check:",error.message);}
     },1500);
   }
-  async function sendInvite(){const button=$("sendInvite"),status=$("onlineMessage");if(!supabase||!user){status.textContent="ChessZone is not connected yet. Wait for Connected, then try again.";return;}const target=$("inviteUsername").value.trim();if(!isSafeUsername(target)){status.textContent="Enter a valid ChessZone username (3–18 letters, numbers or underscores).";$("inviteUsername").focus();return;}button.disabled=true;button.textContent="SENDING…";status.textContent="Finding "+target+"…";try{const{data:friend,error:findErr}=await supabase.from("cz_profiles").select("id,username,allow_game_invites").eq("username_lower",target.toLowerCase()).maybeSingle();if(findErr)throw new Error("Username lookup failed: "+findErr.message);if(!friend)throw new Error("Player not found. They must open ChessZone and create a username first.");if(friend.id===user.id)throw new Error("You cannot challenge yourself.");if(friend.allow_game_invites===false)throw new Error(friend.username+" is not accepting game invites.");const choice=$("inviteColor").value;const color=choice==="random"?(Math.random()<.5?"w":"b"):choice;let customFen=null;if(customPositionEnabled){try{customFen=parseCustomPosition(customPositionFen()).fen();}catch(positionError){throw new Error("Custom position is invalid: "+positionError.message);}}const invitePayload={from_id:user.id,to_id:friend.id,from_color:color,to_color:color==="w"?"b":"w",status:"pending"};if(customFen)invitePayload.custom_fen=customFen;const{error}=await supabase.from("cz_invites").insert(invitePayload);if(error)throw new Error("Invite could not be sent: "+error.message);status.textContent="Challenge sent to "+friend.username+". Waiting for them to respond…";}catch(error){console.error("Send friend invite:",error);status.textContent=error.message||"Invite failed. Check your connection and Supabase invite setup.";}finally{button.disabled=false;button.textContent="Send challenge";}}
+  async function sendInvite(){const button=$("sendInvite"),status=$("onlineMessage");if(!supabase||!user){status.textContent="ChessZone is not connected yet. Wait for Connected, then try again.";return;}const target=$("inviteUsername").value.trim();if(!isSafeUsername(target)){status.textContent="Enter a valid ChessZone username (3–18 letters, numbers or underscores).";$("inviteUsername").focus();return;}button.disabled=true;button.textContent="SENDING…";status.textContent="Finding "+target+"…";try{const{data:friend,error:findErr}=await supabase.from("cz_profiles").select("id,username,allow_game_invites").eq("username_lower",target.toLowerCase()).maybeSingle();if(findErr)throw new Error("Username lookup failed: "+findErr.message);if(!friend)throw new Error("Player not found. They must open ChessZone and create a username first.");if(friend.id===user.id)throw new Error("You cannot challenge yourself.");if(friend.allow_game_invites===false)throw new Error(friend.username+" is not accepting game invites.");const choice=$("inviteColor").value;const color=choice==="random"?(Math.random()<.5?"w":"b"):choice;let customFen=null;if(customPositionEnabled||customPositionReady){try{customFen=parseCustomPosition(customPositionFen()).fen();}catch(positionError){throw new Error("Custom position is invalid: "+positionError.message);}}const invitePayload={from_id:user.id,to_id:friend.id,from_color:color,to_color:color==="w"?"b":"w",status:"pending"};if(customFen)invitePayload.custom_fen=customFen;const{error}=await supabase.from("cz_invites").insert(invitePayload);if(error)throw new Error("Invite could not be sent: "+error.message);status.textContent="Challenge sent to "+friend.username+". Waiting for them to respond…";}catch(error){console.error("Send friend invite:",error);status.textContent=error.message||"Invite failed. Check your connection and Supabase invite setup.";}finally{button.disabled=false;button.textContent="Send challenge";}}
   $("sendInvite").onclick=sendInvite;
   async function declineInvite(){if(!pendingInvite)return;await supabase.from("cz_invites").update({status:"declined"}).eq("id",pendingInvite.id);$("inviteToast").hidden=true;pendingInvite=null;}
   async function acceptInvite(){
