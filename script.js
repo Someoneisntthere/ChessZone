@@ -70,7 +70,8 @@
       playerElo=Number(existing.data.elo);localStorage.setItem("cz_elo",String(playerElo));
       $("eloRating").textContent=playerElo;$("sideUsername").textContent=playerElo+" • "+username;$("topUsername").textContent=playerElo+" • "+username;
     }
-    if(existing.data){for(const key of Object.keys(czPrivacyPrefs))if(typeof existing.data[key]==="boolean")czPrivacyPrefs[key]=existing.data[key];applyPrivacyPrefs();}\n    const profile={id:user.id,username,username_lower:username.toLowerCase(),elo:playerElo,updated_at:new Date().toISOString()};
+    if(existing.data){for(const key of Object.keys(czPrivacyPrefs))if(typeof existing.data[key]==="boolean")czPrivacyPrefs[key]=existing.data[key];applyPrivacyPrefs();}
+    const profile={id:user.id,username,username_lower:username.toLowerCase(),elo:playerElo,updated_at:new Date().toISOString()};
     // Only an explicit photo upload may write avatar data. Never copy a
     // browser-wide cached photo into whichever account happens to sign in.
     if(typeof avatarOverride==="string"&&avatarOverride)profile.avatar_data=avatarOverride;
@@ -584,7 +585,9 @@ function scheduleComputerReply(){
   },90);
 }
 
-function choosePromotion(){if(czGamePrefs.autoQueen)return "q";const choice=window.prompt("Promote pawn to: queen (q), rook (r), bishop (b), or knight (n).","q");if(choice===null)return null;const normalized=choice.trim().toLowerCase();return ({q:"q",queen:"q",r:"r",rook:"r",b:"b",bishop:"b",n:"n",knight:"n"})[normalized]||"q";}\n\nfunction clickMain(sq) {
+function choosePromotion(){if(czGamePrefs.autoQueen)return "q";const choice=window.prompt("Promote pawn to: queen (q), rook (r), bishop (b), or knight (n).","q");if(choice===null)return null;const normalized=choice.trim().toLowerCase();return ({q:"q",queen:"q",r:"r",rook:"r",b:"b",bishop:"b",n:"n",knight:"n"})[normalized]||"q";}
+
+function clickMain(sq) {
   if(Date.now()<suppressBoardClickUntil)return;
   if(!gameStarted){msg("Press Start game to begin.");return;}
   if (game.game_over()||clockExpired) return;
@@ -708,7 +711,8 @@ function choosePromotion(){if(czGamePrefs.autoQueen)return "q";const choice=wind
     if(mode==="local")startLocalGame($("gameModeCard").hidden);
     else startComputerGame($("gameModeCard").hidden);
   }
-  document.addEventListener("click",function(resultButtonEvent){const button=resultButtonEvent.target.closest("#resultNewGameButton,#resultCloseButton,#resultReviewButton");if(!button)return;resultButtonEvent.preventDefault();resultButtonEvent.stopPropagation();if(button.id==="resultNewGameButton"){if(czGamePrefs.confirmNewGame&&!window.confirm("Start a new game?"))return;startNewGameFromResult();return;}if(button.id==="resultCloseButton"){resultDismissed=true;$("gameResultOverlay").hidden=true;return;}if(button.id==="resultReviewButton"){if(typeof window.czOpenFinishedReview==="function")window.czOpenFinishedReview();else alert("Game Review is still loading. Please refresh the page.");}});$("changeModeBtn").onclick=()=>{stopClock();$("gameResultOverlay").hidden=true;$("gameToolsPanel").hidden=true;$("gameModeCard").hidden=false;$("changeModeBtn").hidden=true;};function startGameWithConfirmation(start){if(czGamePrefs.confirmNewGame&&gameStarted&&!game.game_over()&&!clockExpired&&!resignation&&game.history().length&&!window.confirm("Start a new game? Your current game will end."))return;start(true);}\n  $("startComputer").onclick=()=>startGameWithConfirmation(startComputerGame);$("startLocal").onclick=()=>startGameWithConfirmation(startLocalGame);$("flipBtn").onclick=()=>{flipped=!flipped;refreshBoard();};$("resignBtn").onclick=()=>{if(mode==="online"){resignOnlineGame();return;}if(!gameStarted||game.game_over()||clockExpired||resignation)return;if(czGamePrefs.confirmResign&&!window.confirm("Resign this game?"))return;const resigned=mode==="computer"?"You":(game.turn()==="w"?"White":"Black");const winner=mode==="computer"?"Computer":(game.turn()==="w"?"Black":"White");resignation={resigned,winner};stopClock();refreshBoard();};
+  document.addEventListener("click",function(resultButtonEvent){const button=resultButtonEvent.target.closest("#resultNewGameButton,#resultCloseButton,#resultReviewButton");if(!button)return;resultButtonEvent.preventDefault();resultButtonEvent.stopPropagation();if(button.id==="resultNewGameButton"){if(czGamePrefs.confirmNewGame&&!window.confirm("Start a new game?"))return;startNewGameFromResult();return;}if(button.id==="resultCloseButton"){resultDismissed=true;$("gameResultOverlay").hidden=true;return;}if(button.id==="resultReviewButton"){if(typeof window.czOpenFinishedReview==="function")window.czOpenFinishedReview();else alert("Game Review is still loading. Please refresh the page.");}});$("changeModeBtn").onclick=()=>{stopClock();$("gameResultOverlay").hidden=true;$("gameToolsPanel").hidden=true;$("gameModeCard").hidden=false;$("changeModeBtn").hidden=true;};function startGameWithConfirmation(start){if(czGamePrefs.confirmNewGame&&gameStarted&&!game.game_over()&&!clockExpired&&!resignation&&game.history().length&&!window.confirm("Start a new game? Your current game will end."))return;start(true);}
+  $("startComputer").onclick=()=>startGameWithConfirmation(startComputerGame);$("startLocal").onclick=()=>startGameWithConfirmation(startLocalGame);$("flipBtn").onclick=()=>{flipped=!flipped;refreshBoard();};$("resignBtn").onclick=()=>{if(mode==="online"){resignOnlineGame();return;}if(!gameStarted||game.game_over()||clockExpired||resignation)return;if(czGamePrefs.confirmResign&&!window.confirm("Resign this game?"))return;const resigned=mode==="computer"?"You":(game.turn()==="w"?"White":"Black");const winner=mode==="computer"?"Computer":(game.turn()==="w"?"Black":"White");resignation={resigned,winner};stopClock();refreshBoard();};
   document.querySelectorAll(".mode-tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mode-tab").forEach(x=>x.classList.toggle("selected",x===b));mode=b.dataset.mode;$("resignBtn").hidden=mode==="online"&&!roomId;$("drawOfferBtn").hidden=mode!=="online"||!roomId;["computer","local","online"].forEach(x=>$((x==="computer"?"computerControls":x==="local"?"localControls":"onlineControls")).hidden=x!==mode);if(mode==="computer"||mode==="local")setDefaultTime(0);if(mode==="online"){setDefaultTime(600);$("opponentName").textContent="Online opponent";$("opponentInfo").textContent="Waiting for invitation or room";}});
   let friendRows=[];
   async function loadFriendHistory(friend,host){
@@ -798,7 +802,8 @@ function choosePromotion(){if(czGamePrefs.autoQueen)return "q";const choice=wind
       if(lookup.error)throw new Error("Username lookup failed: "+lookup.error.message);
       const profile=lookup.data;
       if(!profile){status.textContent="User not found. They must create/open ChessZone and save a username first.";return;}
-      if(profile.id===user.id){status.textContent="You cannot add your own account.";return;}\n      if(profile.allow_friend_requests===false){status.textContent=profile.username+" is not accepting friend requests.";return;}
+      if(profile.id===user.id){status.textContent="You cannot add your own account.";return;}
+      if(profile.allow_friend_requests===false){status.textContent=profile.username+" is not accepting friend requests.";return;}
       const low=user.id<profile.id?user.id:profile.id,high=user.id<profile.id?profile.id:user.id;
       const inserted=await supabase.from("cz_friends").upsert({user_low:low,user_high:high},{onConflict:"user_low,user_high",ignoreDuplicates:true});
       if(inserted.error)throw new Error("Friend save failed: "+inserted.error.message);
