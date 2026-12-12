@@ -397,7 +397,7 @@
   console.log("ONLINE CHECK:", mode, onlineColor, game.turn());
   
 
-function dragMain(from,to){if(!gameStarted){msg("Press Start game to begin.");return;}if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||!onlineColor||movePending||onlineColor!==game.turn()))return;const beforeFen=game.fen();const promotion=choosePromotion(selected,sq);if(!promotion){selected=null;legalTargets=[];refreshBoard();return;}const move=game.move({from,to,promotion});selected=null;legalTargets=[];if(move){boardArrows=[];scheduleBackgroundReviewEvaluation(game.fen());if(mode==="computer"&&move.color==="w")maybeShowBrilliantMove(beforeFen,move);if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();refreshBoard();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
+function dragMain(from,to){if(!gameStarted){msg("Press Start game to begin.");return;}if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||!onlineColor||movePending||onlineColor!==game.turn()))return;const beforeFen=game.fen();const promotion=choosePromotion(from,to);if(!promotion){selected=null;legalTargets=[];refreshBoard();return;}const move=game.move({from,to,promotion});selected=null;legalTargets=[];if(move){boardArrows=[];scheduleBackgroundReviewEvaluation(game.fen());if(mode==="computer"&&move.color==="w")maybeShowBrilliantMove(beforeFen,move);if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();refreshBoard();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
 function searchBotPosition(position, depth, alpha, beta, maximizingBlack){
   if(depth<=0||position.game_over())return evalForBlack(position);
   const moves=position.moves({verbose:true});
