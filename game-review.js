@@ -30,19 +30,21 @@
     TYPES.forEach(t=>{counts.w[t]=0;counts.b[t]=0;});
     for(let i=0;i<history.length;i++){
       if(i%2===0){onProgress&&onProgress(i,history.length);await new Promise(resolve=>setTimeout(resolve,35));}
-      const move=history[i],side=replay.turn(),beforeFen=replay.fen(),beforeCp=evaluate(replay),beforeEp=expectedPoints(beforeCp,side==="w"?ratingW:ratingB);
+      const move=history[i],side=replay.turn(),beforeFen=replay.fen(),cachedBefore=window.czReviewEngineCache&&window.czReviewEngineCache[beforeFen],beforeCp=cachedBefore?cachedBefore.cp:evaluate(replay),beforeEp=expectedPoints(side==="w"?beforeCp:-beforeCp,side==="w"?ratingW:ratingB);
       const candidates=replay.moves({verbose:true}),candidateScores=[];
-      for(const cand of candidates){replay.move({from:cand.from,to:cand.to,promotion:cand.promotion||"q"});const score=mobilityEval(replay);replay.undo();candidateScores.push({move:cand,score:side==="w"?score:-score});}
-      const best=candidateScores.reduce((a,b)=>!a||b.score>a.score?b:a,null);
+      let best=null;
+      if(cachedBefore&&cachedBefore.bestUci){const engineMove=candidates.find(c=>c.from+c.to+(c.promotion||"")===cachedBefore.bestUci);if(engineMove)best={move:engineMove,score:side==="w"?cachedBefore.cp:-cachedBefore.cp,engine:true};}
+      if(!best){for(const cand of candidates){replay.move({from:cand.from,to:cand.to,promotion:cand.promotion||"q"});const score=mobilityEval(replay);replay.undo();candidateScores.push({move:cand,score:side==="w"?score:-score});}best=candidateScores.reduce((a,b)=>!a||b.score>a.score?b:a,null);}
       const played=candidates.find(m=>m.from===move.from&&m.to===move.to&&(m.promotion||"")===(move.promotion||""));
       replay.move({from:move.from,to:move.to,promotion:move.promotion||"q"});
-      const afterFen=replay.fen(),afterCp=mobilityEval(replay)*(side==="w"?1:-1),afterEp=expectedPoints(afterCp,side==="w"?ratingW:ratingB);
-      const bestCp=best?best.score:afterCp,bestEp=expectedPoints(bestCp,side==="w"?ratingW:ratingB),loss=Math.max(0,bestEp-afterEp);
+      const afterFen=replay.fen(),cachedAfter=window.czReviewEngineCache&&window.czReviewEngineCache[afterFen],afterCp=cachedAfter?cachedAfter.cp:mobilityEval(replay)*(side==="w"?1:-1),afterEp=expectedPoints(side==="w"?afterCp:-afterCp,side==="w"?ratingW:ratingB);
+      const bestCp=best?best.score:(side==="w"?afterCp:-afterCp),bestEp=expectedPoints(bestCp,side==="w"?ratingW:ratingB),loss=Math.max(0,bestEp-afterEp);
       let category=classify(loss,i+1,played,best?.move,beforeCp,afterCp);
       if(loss<.025&&best&&played&&(played.san.includes("+")||played.captured)&&best.move.san!==played.san&&category==="Excellent")category="Great";
       if(replay.in_checkmate())category="Best";
       if(best&&best.score-afterCp>450&&replay.moves().length>0)category="Miss";
-      if(played&&played.captured&&loss<.025&&best&&best.move.from!==played.from&&best.move.to!==played.to)category="Brilliant";
+      const opponentCanTakeMovedPiece=!!played&&replay.moves({verbose:true}).some(reply=>reply.to===played.to&&reply.captured);
+      if(played&&loss<.012&&opponentCanTakeMovedPiece&&best&&best.move.from===played.from&&best.move.to===played.to)category="Brilliant";
       counts[side][category]++;acc[side].push(Math.max(0,1-loss*2.8));
       items.push({ply:i+1,side,san:move.san,uci:move.from+move.to+(move.promotion||""),beforeFen,afterFen,beforeCp,afterCp,beforeEp,afterEp,bestEp,loss,category,best:best?best.move.san:"—",bestUci:best?best.move.from+best.move.to+(best.move.promotion||""):"",bestFen:afterFen,comment:explain(category,move.san,best?.move.san,loss)});
       epGraph.push((evaluate(replay)+0)/(1000+Math.abs(evaluate(replay)))); 
