@@ -367,7 +367,7 @@
   console.log("ONLINE CHECK:", mode, onlineColor, game.turn());
   
 
-function dragMain(from,to){if(!gameStarted){msg("Press Start game to begin.");return;}if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||!onlineColor||movePending||onlineColor!==game.turn()))return;const move=game.move({from,to,promotion:"q"});selected=null;legalTargets=[];if(move){boardArrows=[];if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();refreshBoard();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
+function dragMain(from,to){if(!gameStarted){msg("Press Start game to begin.");return;}if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||!onlineColor||movePending||onlineColor!==game.turn()))return;const beforeFen=game.fen();const move=game.move({from,to,promotion:"q"});selected=null;legalTargets=[];if(move){boardArrows=[];if(mode==="computer"&&move.color==="w")maybeShowBrilliantMove(beforeFen,move);if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();refreshBoard();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
 function searchBotPosition(position, depth, alpha, beta, maximizingBlack){
   if(depth<=0||position.game_over())return evalForBlack(position);
   const moves=position.moves({verbose:true});
@@ -377,10 +377,7 @@ function searchBotPosition(position, depth, alpha, beta, maximizingBlack){
     for(const move of moves){
       position.move({from:move.from,to:move.to,promotion:move.promotion||"q"});
       const score=searchBotPosition(position,depth-1,alpha,beta,false);
-      position.undo();
-      if(score>best)best=score;
-      if(best>alpha)alpha=best;
-      if(beta<=alpha)break;
+      position.undo();if(score>best)best=score;if(best>alpha)alpha=best;if(beta<=alpha)break;
     }
     return best;
   }
@@ -388,47 +385,107 @@ function searchBotPosition(position, depth, alpha, beta, maximizingBlack){
   for(const move of moves){
     position.move({from:move.from,to:move.to,promotion:move.promotion||"q"});
     const score=searchBotPosition(position,depth-1,alpha,beta,true);
-    position.undo();
-    if(score<best)best=score;
-    if(best<beta)beta=best;
-    if(beta<=alpha)break;
+    position.undo();if(score<best)best=score;if(best<beta)beta=best;if(beta<=alpha)break;
   }
   return best;
 }
-function chooseComputerMove(){
-  const level=$("botLevel").value;
-  const legal=game.moves({verbose:true});
+let stockfishWorker=null,stockfishReadyPromise=null,stockfishActiveRequest=null,stockfishQueue=Promise.resolve();
+const STOCKFISH_CDN_BASE="https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/";
+function ensureStockfishWorker(){
+  if(stockfishReadyPromise)return stockfishReadyPromise;
+  stockfishReadyPromise=new Promise((resolve,reject)=>{
+    const bootstrap='var Module={locateFile:function(path){return '+JSON.stringify(STOCKFISH_CDN_BASE)+'+path;}};importScripts('+JSON.stringify(STOCKFISH_CDN_BASE+"stockfish-19-lite-single.js")+');';
+    try{
+      const blob=new Blob([bootstrap],{type:"text/javascript"});
+      stockfishWorker=new Worker(URL.createObjectURL(blob));
+      let readyTimer=setTimeout(()=>reject(new Error("Stockfish took too long to start")),20000);
+      stockfishWorker.onmessage=event=>{
+        const line=String(event.data||"").trim();
+        if(line==="uciok"){stockfishWorker.postMessage("isready");return;}
+        if(line==="readyok"){clearTimeout(readyTimer);resolve(stockfishWorker);return;}
+        if(line.startsWith("bestmove ")&&stockfishActiveRequest){
+          const request=stockfishActiveRequest;stockfishActiveRequest=null;clearTimeout(request.timer);
+          const move=line.split(/\\s+/)[1];request.resolve(move&&move!=="(none)"?move:null);
+        }
+      };
+      stockfishWorker.onerror=event=>{
+        const error=new Error(event.message||"Stockfish worker failed");
+        if(stockfishActiveRequest){clearTimeout(stockfishActiveRequest.timer);stockfishActiveRequest.reject(error);stockfishActiveRequest=null;}
+        if(!stockfishReadyPromise)return;
+        reject(error);stockfishReadyPromise=null;
+      };
+      stockfishWorker.postMessage("uci");
+    }catch(error){stockfishReadyPromise=null;reject(error);}
+  });
+  return stockfishReadyPromise;
+}
+function getStockfishBestMove(fen,skill=10,movetime=180){
+  const task=stockfishQueue.then(async()=>{
+    const worker=await ensureStockfishWorker();
+    return new Promise((resolve,reject)=>{
+      if(stockfishActiveRequest){reject(new Error("Stockfish is already thinking"));return;}
+      stockfishActiveRequest={resolve,reject,timer:setTimeout(()=>{
+        if(stockfishActiveRequest){stockfishActiveRequest=null;worker.postMessage("stop");resolve(null);}
+      },Math.max(5000,movetime*8))};
+      worker.postMessage("setoption name Skill Level value "+Math.max(0,Math.min(20,skill)));
+      worker.postMessage("position fen "+fen);
+      worker.postMessage("go movetime "+Math.max(80,movetime));
+    });
+  });
+  stockfishQueue=task.catch(()=>null);
+  return task;
+}
+function uciForMove(move){return move.from+move.to+(move.promotion||"");}
+function chooseFallbackComputerMove(){
+  const level=$("botLevel").value,legal=game.moves({verbose:true});
   if(!legal.length)return null;
-  if(level==="Beginner")return legal[Math.floor(Math.random()*legal.length)];
-  let bestMove=legal[0],bestScore=level==="Worstfish"?Infinity:-Infinity;
-  const depth=level==="Easy"?1:level==="Intermediate"?2:level==="Advanced"?3:level==="Stockfish"?4:2;
+  if(level==="Beginner"||level==="Worstfish")return legal[Math.floor(Math.random()*legal.length)];
+  let best=legal[0],bestScore=-Infinity;
+  const depth=level==="Easy"?1:level==="Intermediate"?1:2;
   for(const move of legal){
     const position=new Chess(game.fen());
-    const made=position.move({from:move.from,to:move.to,promotion:move.promotion||"q"});
-    if(!made)continue;
-    let score;
-    if(level==="Worstfish"){
-      // Worstfish deliberately chooses the move that leaves Black in the weakest position.
-      score=searchBotPosition(position,depth-1,-Infinity,Infinity,false);
-    }else{
-      score=searchBotPosition(position,depth-1,-Infinity,Infinity,false);
-      if(level==="Easy"&&move.captured)score+=35;
-      if(level==="Easy"&&position.in_check())score+=20;
-    }
-    if((level==="Worstfish"&&score<bestScore)||(level!=="Worstfish"&&score>bestScore)){
-      bestScore=score;bestMove=move;
-    }
+    if(!position.move({from:move.from,to:move.to,promotion:move.promotion||"q"}))continue;
+    let score=searchBotPosition(position,depth-1,-Infinity,Infinity,false);
+    if(move.captured)score+=pieceValue[move.captured]||0;
+    if(position.in_check())score+=35;
+    if(score>bestScore){bestScore=score;best=move;}
   }
-  return bestMove;
+  return best;
+}
+async function chooseComputerMove(){
+  const level=$("botLevel").value,profile=botProfiles[level]||botProfiles.Beginner;
+  const legal=game.moves({verbose:true});if(!legal.length)return null;
+  if(profile.randomChance&&Math.random()<profile.randomChance)return legal[Math.floor(Math.random()*legal.length)];
+  try{
+    const uci=await getStockfishBestMove(game.fen(),profile.skill,profile.thinkMs);
+    if(uci){const found=legal.find(move=>uciForMove(move)===uci);if(found)return found;}
+  }catch(error){console.warn("Stockfish unavailable; using local fallback:",error);}
+  return chooseFallbackComputerMove();
+}
+function showBrilliantMove(){
+  const badge=$("brilliantMoveToast");if(!badge)return;
+  badge.hidden=false;badge.classList.remove("brilliant-pop");void badge.offsetWidth;badge.classList.add("brilliant-pop");
+  clearTimeout(window.czBrilliantTimer);window.czBrilliantTimer=setTimeout(()=>{badge.hidden=true;},2600);
+}
+function maybeShowBrilliantMove(beforeFen,move){
+  if(!move||move.color!=="w"||move.captured||!["n","b","r","q"].includes(move.piece))return;
+  const canBeTaken=game.moves({verbose:true}).some(reply=>reply.color==="b"&&reply.to===move.to&&reply.captured);
+  if(!canBeTaken)return;
+  getStockfishBestMove(beforeFen,18,220).then(best=>{
+    if(best===uciForMove(move)&&mode==="computer"&&game.history().length>0)showBrilliantMove();
+  }).catch(error=>console.debug("Brilliant move check skipped:",error));
 }
 function scheduleComputerReply(){
   if(mode!=="computer"||game.turn()!=="b"||game.game_over()||clockExpired||computerReplyPending)return;
   computerReplyPending=true;
   const positionFen=game.fen();
-  setTimeout(()=>{
+  const profile=botProfiles[$("botLevel").value]||botProfiles.Beginner;
+  $("gameStatus").textContent=profile.name+" is thinking…";
+  setTimeout(async()=>{
     try{
       if(mode!=="computer"||game.turn()!=="b"||game.game_over()||clockExpired||game.fen()!==positionFen)return;
-      const choice=chooseComputerMove();
+      const choice=await chooseComputerMove();
+      if(mode!=="computer"||game.turn()!=="b"||game.game_over()||clockExpired||game.fen()!==positionFen)return;
       const legal=game.moves({verbose:true});
       const selectedMove=choice&&legal.find(m=>m.from===choice.from&&m.to===choice.to&&(m.promotion||"")===(choice.promotion||""));
       const moveToPlay=selectedMove||legal[0];
@@ -440,13 +497,9 @@ function scheduleComputerReply(){
     }catch(error){
       console.error("Computer engine error; using legal fallback:",error);
       const legal=game.moves({verbose:true});
-      if(mode==="computer"&&game.turn()==="b"&&legal.length){
-        const fallback=legal[0];
-        game.move({from:fallback.from,to:fallback.to,promotion:fallback.promotion||"q"});
-        refreshBoard();
-      }
+      if(mode==="computer"&&game.turn()==="b"&&legal.length){const fallback=legal[Math.floor(Math.random()*legal.length)];game.move({from:fallback.from,to:fallback.to,promotion:fallback.promotion||"q"});refreshBoard();}
     }finally{computerReplyPending=false;}
-  },180);
+  },90);
 }
 
 function clickMain(sq) {
@@ -463,6 +516,7 @@ function clickMain(sq) {
   const piece = game.get(sq);
 
   if (selected && legalTargets.includes(sq)) {
+    const beforeFen=game.fen();
     const move = game.move({
       from: selected,
       to: sq,
@@ -474,6 +528,7 @@ function clickMain(sq) {
 
     if (move) {
       boardArrows=[];
+      if(mode==="computer"&&move.color==="w")maybeShowBrilliantMove(beforeFen,move);
       if (mode === "computer" && game.turn() === "b") scheduleComputerReply();
       refreshBoard();
       if (mode === "online") sendOnlineMove();
@@ -501,29 +556,34 @@ function clickMain(sq) {
  function startComputerGame(hideModePanel=false,showTools=true){lastGameSavedForMatch=false;onlineDrawAgreed=false;drawOfferBy=null;gameStarted=true;$("ccGameInfo").hidden=false;$("gameToolsPanel").hidden=!showTools;$("resignBtn").hidden=false;resetOnlineConnection();resignation=null;resultDismissed=false;computerReplyPending=false;beginnerReplyPending=false;ratedResultApplied=false;startClock(selectedTimeSeconds());$("gameModeCard").hidden=!!hideModePanel;$("changeModeBtn").hidden=!hideModePanel;boardArrows=[];mode="computer";game.reset();flipped=false;onlineColor=null;try{paintBotProfile();}catch(error){console.error("Bot portrait could not load:",error);$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";} $("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
   function startLocalGame(hideModePanel=false){lastGameSavedForMatch=false;onlineDrawAgreed=false;drawOfferBy=null;gameStarted=true;$("ccGameInfo").hidden=false;$("gameToolsPanel").hidden=false;$("resignBtn").hidden=false;resetOnlineConnection();resignation=null;resultDismissed=false;ratedResultApplied=true;startClock(selectedTimeSeconds());$("gameModeCard").hidden=!!hideModePanel;$("changeModeBtn").hidden=!hideModePanel;boardArrows=[];mode="local";game.reset();flipped=false;onlineColor=null;paintAvatar("opponentBoardAvatar",null,"♚");$("opponentName").textContent="Local player";$("opponentInfo").textContent="Black pieces";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
   const botProfiles = {
-    Beginner:{name:"Rookie",rating:100,tagline:"Learning the rules",tone:"#4b718c"},
-    Easy:{name:"Scout",rating:300,tagline:"A casual challenger",tone:"#477b62"},
-    Intermediate:{name:"Tactician",rating:700,tagline:"Looks for simple plans",tone:"#8a713d"},
-    Advanced:{name:"Strategist",rating:1400,tagline:"Thinks several moves ahead",tone:"#854b56"},
-    Stockfish:{name:"Stockfish",rating:2200,tagline:"Open-source chess engine",tone:"#59627f"},
-    Worstfish:{name:"Worstfish",rating:1,tagline:"Tries to blunder into mate",tone:"#75508b"}
+    Beginner:{name:"Rookie",rating:150,tagline:"Learning the rules",tone:"#4b718c",skill:0,thinkMs:90,randomChance:.38,avatar:0},
+    Easy:{name:"Scout",rating:400,tagline:"A friendly first rival",tone:"#477b62",skill:2,thinkMs:110,randomChance:.12,avatar:1},
+    Intermediate:{name:"Tactician",rating:800,tagline:"Looks for simple plans",tone:"#8a713d",skill:5,thinkMs:140,avatar:2},
+    Advanced:{name:"Strategist",rating:1300,tagline:"Calculates tactics and plans",tone:"#854b56",skill:9,thinkMs:180,avatar:3},
+    Expert:{name:"Valkyrie",rating:1700,tagline:"Sharp tactical challenger",tone:"#7c5aa6",skill:13,thinkMs:210,avatar:4},
+    Master:{name:"Grandmaster Kai",rating:2100,tagline:"Precise positional play",tone:"#b18b4c",skill:17,thinkMs:260,avatar:5},
+    Stockfish:{name:"Stockfish 19",rating:2800,tagline:"Stockfish 19 · WebAssembly",tone:"#59627f",skill:20,thinkMs:420,avatar:6},
+    Worstfish:{name:"Worstfish",rating:1,tagline:"A chaotic blunder machine",tone:"#75508b",skill:0,thinkMs:90,randomChance:1,avatar:7}
   };
   function paintBotProfile(){
     const level=$("botLevel").value,profile=botProfiles[level]||botProfiles.Beginner;
     $("opponentName").textContent=profile.name;
     $("opponentInfo").textContent="Computer · "+profile.rating+" Elo";
     const host=$("opponentBoardAvatar");
-    host.classList.add("bot-face");
-    host.style.setProperty("--bot-tone",profile.tone);
+    host.classList.add("bot-face");host.style.setProperty("--bot-tone",profile.tone);
     host.setAttribute("aria-label",profile.name+" portrait");
-    const defaultPortrait='<svg viewBox="0 0 64 64" role="img" aria-hidden="true"><path d="M8 64c2-15 10-22 24-22s22 7 24 22" fill="var(--bot-tone)"/><path d="M17 28c0-15 6-22 15-22s15 7 15 22v8c0 11-7 18-15 18s-15-7-15-18z" fill="#d8a17e"/><path d="M16 28C14 12 23 3 33 4c12 1 18 10 15 25l-5-9-8-5-10 7-5 9z" fill="#242124"/><path d="M23 31h5m8 0h5" stroke="#282126" stroke-width="3" stroke-linecap="round"/><path d="M27 43q5 4 10 0" fill="none" stroke="#75433d" stroke-width="2" stroke-linecap="round"/></svg>';
-    if(level==="Stockfish"){
-      host.innerHTML='<img src="assets/stockfish.webp" alt="" style="display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit">';
-      const image=host.querySelector("img");
-      image.onerror=()=>{host.innerHTML=defaultPortrait;};
-    }else{
-      host.innerHTML=defaultPortrait;
-    }
+    const hair=[
+      '<path d="M12 30Q8 3 33 4Q58 4 51 34L44 20 34 15 22 22 18 37Z" fill="#20202a"/>',
+      '<path d="M13 30Q12 8 32 7Q52 8 51 30L45 22 20 22Z" fill="#5b3325"/><path d="M14 13L7 3 25 10M48 13L57 3 40 10" fill="#5b3325"/>',
+      '<path d="M13 29Q10 5 32 5Q54 5 51 29L45 18 19 18Z" fill="#171923"/><path d="M18 10L32 2 46 10" fill="none" stroke="#d4b16a" stroke-width="4"/>',
+      '<path d="M12 32Q8 1 34 4Q58 5 51 34L45 18 38 13 19 24Z" fill="#4a202b"/>',
+      '<path d="M12 31Q8 3 33 4Q55 4 52 33L44 17 20 18Z" fill="#d4d7df"/><path d="M15 12L5 2M49 12L59 2" stroke="#d4d7df" stroke-width="5"/>',
+      '<path d="M12 32Q8 2 32 4Q58 3 52 35L44 16 19 17Z" fill="#24202a"/><path d="M18 10Q32 17 47 10" stroke="#b18b4c" stroke-width="5" fill="none"/>',
+      '<path d="M10 30Q7 2 32 3Q58 2 54 34L45 19 18 19Z" fill="#33394b"/><path d="M22 8L32 1 42 8" stroke="#8ba4d7" stroke-width="3" fill="none"/>',
+      '<path d="M12 30Q8 4 32 5Q56 4 52 32L44 20 20 20Z" fill="#3c244c"/><path d="M12 17L4 10M52 17L60 10" stroke="#b58bd5" stroke-width="4"/>'
+    ];
+    const eye=profile.avatar===7?"<path d='M21 31l6 2m10-2l6-2' stroke='#241a2c' stroke-width='3' stroke-linecap='round'/>":"<circle cx='25' cy='32' r='2.2' fill='#241a2c'/><circle cx='39' cy='32' r='2.2' fill='#241a2c'/>";
+    host.innerHTML='<svg viewBox="0 0 64 64" role="img" aria-hidden="true"><defs><linearGradient id="botBg" x2="1" y2="1"><stop stop-color="'+profile.tone+'"/><stop offset="1" stop-color="#17131d"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#botBg)"/><circle cx="49" cy="12" r="8" fill="#fff" opacity=".12"/><path d="M5 64Q8 44 32 43Q56 44 59 64" fill="#17151d"/><path d="M17 28Q17 10 32 10Q47 10 47 28V38Q45 53 32 54Q19 53 17 38Z" fill="#d9a17e"/>'+hair[profile.avatar]+'<path d="M18 29Q23 26 29 29M35 29Q41 26 46 29" stroke="#33242a" stroke-width="2" fill="none"/>'+eye+'<path d="M27 44Q32 47 37 44" stroke="#854b56" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M8 57L18 50 22 64M56 57L46 50 42 64" fill="'+profile.tone+'"/></svg>';
   }
   $("botLevel").addEventListener("change",paintBotProfile);
   const pieceValue={p:100,n:320,b:330,r:500,q:900,k:20000};
