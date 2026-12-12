@@ -2481,3 +2481,30 @@ body:not([data-site-mode="chesscom"]) button:focus-visible { outline:2px solid #
     transition-duration:.01ms!important; scroll-behavior:auto!important;
   }
 }
+
+
+/* CHESSZONE BOARD MOTION OFF — keep board interaction static */
+/* Keep the chessboard still: no board entrance, piece settling, square flashes,
+   check pulsing, legal-target pulsing, hover lift, or board glow transitions. */
+body:not([data-site-mode="chesscom"]) .chessboard,
+body:not([data-site-mode="chesscom"]) .chessboard:hover {
+  animation:none!important;
+  transform:none!important;
+  transition:none!important;
+}
+body:not([data-site-mode="chesscom"]) .chessboard .square,
+body:not([data-site-mode="chesscom"]) .chessboard .square:hover,
+body:not([data-site-mode="chesscom"]) .chessboard .square.last-move,
+body:not([data-site-mode="chesscom"]) .chessboard .square.check,
+body:not([data-site-mode="chesscom"]) .chessboard .square.legal,
+body:not([data-site-mode="chesscom"]) .chessboard .square.selected {
+  animation:none!important;
+  transition:none!important;
+}
+body:not([data-site-mode="chesscom"]) .chessboard .square .chess-piece,
+body:not([data-site-mode="chesscom"]) .chessboard .square:hover .chess-piece,
+body:not([data-site-mode="chesscom"]) .chessboard .square.legal:after {
+  animation:none!important;
+  transform:none!important;
+  transition:none!important;
+}
