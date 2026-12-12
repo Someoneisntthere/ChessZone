@@ -39,7 +39,7 @@
     status.textContent=whites===1&&blacks===1?("Position ready · "+queens+" queens · "+$("customTurn").value.toUpperCase()+" to move."):("Add exactly one king for each side ("+whites+" white, "+blacks+" black).");
   }
   function parseCustomPosition(fen){
-    const fields=String(fen||"").trim().split(/\s+/);if(fields.length<2||!/[wb]/.test(fields[1]))throw new Error("Choose whose turn it is.");
+    const fields=String(fen||"").trim().split(/\s+/);if(fields.length<2||!/^[wb]$/.test(fields[1]))throw new Error("Choose whose turn it is.");
     const rows=fields[0].split("/");if(rows.length!==8)throw new Error("The board must have eight ranks.");
     const candidate=new Chess();candidate.clear();let wk=0,bk=0;
     rows.forEach((row,r)=>{let file=0;for(const token of row){if(/[1-8]/.test(token)){file+=Number(token);continue;}if(!/[prnbqkPRNBQK]/.test(token)||file>=8)throw new Error("Invalid piece layout.");const color=token===token.toUpperCase()?"w":"b",type=token.toLowerCase(),square=String.fromCharCode(97+file)+(8-r);if(type==="k"){if(color==="w")wk++;else bk++;}if(!candidate.put({type,color},square))throw new Error("Could not place "+token+" on "+square+".");file++;}if(file!==8)throw new Error("Each rank must contain exactly eight squares.");});
