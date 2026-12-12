@@ -19,6 +19,43 @@
   applyGamePrefs();applyPrivacyPrefs();
   $("settingsChangePassword")?.addEventListener("click",async()=>{const a=$("settingsNewPassword").value,b=$("settingsConfirmPassword").value,note=$("settingsPasswordStatus"),button=$("settingsChangePassword");if(!supabase||!user){note.textContent="Sign in before changing your password.";return;}if(a.length<12||!/[a-z]/.test(a)||!/[A-Z]/.test(a)||!/[0-9]/.test(a)||! /[^\w]/.test(a)){note.textContent="Use 12+ characters with uppercase, lowercase, a number and a symbol.";return;}if(a!==b){note.textContent="The passwords do not match.";return;}button.disabled=true;note.textContent="Updating securely…";const{error}=await supabase.auth.updateUser({password:a});button.disabled=false;if(error){note.textContent="Password update failed: "+error.message;return;}$("settingsNewPassword").value="";$("settingsConfirmPassword").value="";note.textContent="Password updated successfully.";});
 
+  let customPositionEnabled=false;
+  const customStartBoard=()=>{const b=Array(64).fill(".");b[4]="k";b[60]="K";return b;};
+  let customPositionBoard=customStartBoard();
+  const customPieceGlyph={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+  function customPositionFen(){
+    const ranks=[];
+    for(let r=0;r<8;r++){let row="",empty=0;for(let c=0;c<8;c++){const p=customPositionBoard[r*8+c];if(p===".")empty++;else{if(empty)row+=empty;empty=0;row+=p;}}if(empty)row+=empty;ranks.push(row);}
+    return ranks.join("/")+" "+$("customTurn").value+" - - 0 1";
+  }
+  function renderCustomPositionBoard(){
+    const host=$("customPositionBoard");if(!host)return;host.innerHTML="";
+    customPositionBoard.forEach((piece,index)=>{const cell=document.createElement("button");cell.type="button";cell.className="custom-position-square "+(((Math.floor(index/8)+index%8)%2)?"dark":"light");cell.textContent=customPieceGlyph[piece]||"";cell.setAttribute("aria-label",String.fromCharCode(97+index%8)+(8-Math.floor(index/8))+" "+(piece==="."?"empty":piece));cell.onclick=()=>{const chosen=$("customPiece").value;if(chosen==="K"||chosen==="k")customPositionBoard=customPositionBoard.map(p=>p===chosen?".":p);customPositionBoard[index]=chosen==="erase"?".":chosen;renderCustomPositionBoard();updateCustomPositionStatus();};host.append(cell);});
+  }
+  function updateCustomPositionStatus(){
+    const status=$("customPositionStatus");if(!status)return;
+    const whites=customPositionBoard.filter(p=>p==="K").length,blacks=customPositionBoard.filter(p=>p==="k").length;
+    const queens=customPositionBoard.filter(p=>p.toLowerCase()==="q").length;
+    status.textContent=whites===1&&blacks===1?("Position ready · "+queens+" queens · "+$("customTurn").value.toUpperCase()+" to move."):("Add exactly one king for each side ("+whites+" white, "+blacks+" black).");
+  }
+  function parseCustomPosition(fen){
+    const fields=String(fen||"").trim().split(/\s+/);if(fields.length<2||!/[wb]/.test(fields[1]))throw new Error("Choose whose turn it is.");
+    const rows=fields[0].split("/");if(rows.length!==8)throw new Error("The board must have eight ranks.");
+    const candidate=new Chess();candidate.clear();let wk=0,bk=0;
+    rows.forEach((row,r)=>{let file=0;for(const token of row){if(/[1-8]/.test(token)){file+=Number(token);continue;}if(!/[prnbqkPRNBQK]/.test(token)||file>=8)throw new Error("Invalid piece layout.");const color=token===token.toUpperCase()?"w":"b",type=token.toLowerCase(),square=String.fromCharCode(97+file)+(8-r);if(type==="k"){if(color==="w")wk++;else bk++;}if(!candidate.put({type,color},square))throw new Error("Could not place "+token+" on "+square+".");file++;}if(file!==8)throw new Error("Each rank must contain exactly eight squares.");});
+    if(wk!==1||bk!==1)throw new Error("A custom game needs exactly one white king and one black king.");
+    // Build the position directly so deliberately wild setups (including many
+    // queens or a king already in check) can still be played.
+    candidate._turn=fields[1];candidate._castling={w:0,b:0};candidate._ep_square=-1;candidate._half_moves=0;candidate._move_number=1;candidate._history=[];
+    return candidate;
+  }
+  function resetCustomPosition(){customPositionBoard=customStartBoard();$("customTurn").value="w";renderCustomPositionBoard();updateCustomPositionStatus();}
+  $("toggleCustomPosition")?.addEventListener("click",()=>{customPositionEnabled=!customPositionEnabled;$("customPositionEditor").hidden=!customPositionEnabled;$("toggleCustomPosition").setAttribute("aria-expanded",String(customPositionEnabled));$("toggleCustomPosition").textContent=customPositionEnabled?"Hide custom position":"Set up a custom position";});
+  $("resetCustomPosition")?.addEventListener("click",resetCustomPosition);
+  $("clearCustomPosition")?.addEventListener("click",()=>{customPositionBoard=Array(64).fill(".");customPositionBoard[4]="k";customPositionBoard[60]="K";renderCustomPositionBoard();updateCustomPositionStatus();});
+  $("customTurn")?.addEventListener("change",updateCustomPositionStatus);
+  renderCustomPositionBoard();updateCustomPositionStatus();
+
   let game = new Chess(), mode = "computer", selected = null, legalTargets = [], flipped = false, roomId = null, gameChannel = null, inviteChannel = null, pendingInvite = null, onlineColor = null;
   let lessonIndex = 0, lessonGame = null, currentLesson = 0, dragStart = null, rightDragStart = null, suppressBoardClickUntil = 0, boardArrows = [];
   let wins = Number(localStorage.getItem("cz_wins") || 0), xp = Number(localStorage.getItem("cz_xp") || 0);
@@ -1109,7 +1146,7 @@ function clickMain(sq) {
       }catch(error){console.warn("Invitation backup check:",error.message);}
     },1500);
   }
-  async function sendInvite(){const button=$("sendInvite"),status=$("onlineMessage");if(!supabase||!user){status.textContent="ChessZone is not connected yet. Wait for Connected, then try again.";return;}const target=$("inviteUsername").value.trim();if(!isSafeUsername(target)){status.textContent="Enter a valid ChessZone username (3–18 letters, numbers or underscores).";$("inviteUsername").focus();return;}button.disabled=true;button.textContent="SENDING…";status.textContent="Finding "+target+"…";try{const{data:friend,error:findErr}=await supabase.from("cz_profiles").select("id,username,allow_game_invites").eq("username_lower",target.toLowerCase()).maybeSingle();if(findErr)throw new Error("Username lookup failed: "+findErr.message);if(!friend)throw new Error("Player not found. They must open ChessZone and create a username first.");if(friend.id===user.id)throw new Error("You cannot challenge yourself.");if(friend.allow_game_invites===false)throw new Error(friend.username+" is not accepting game invites.");const choice=$("inviteColor").value;const color=choice==="random"?(Math.random()<.5?"w":"b"):choice;const{error}=await supabase.from("cz_invites").insert({from_id:user.id,to_id:friend.id,from_color:color,to_color:color==="w"?"b":"w",status:"pending"});if(error)throw new Error("Invite could not be sent: "+error.message);status.textContent="Challenge sent to "+friend.username+". Waiting for them to respond…";}catch(error){console.error("Send friend invite:",error);status.textContent=error.message||"Invite failed. Check your connection and Supabase invite setup.";}finally{button.disabled=false;button.textContent="Send challenge";}}
+  async function sendInvite(){const button=$("sendInvite"),status=$("onlineMessage");if(!supabase||!user){status.textContent="ChessZone is not connected yet. Wait for Connected, then try again.";return;}const target=$("inviteUsername").value.trim();if(!isSafeUsername(target)){status.textContent="Enter a valid ChessZone username (3–18 letters, numbers or underscores).";$("inviteUsername").focus();return;}button.disabled=true;button.textContent="SENDING…";status.textContent="Finding "+target+"…";try{const{data:friend,error:findErr}=await supabase.from("cz_profiles").select("id,username,allow_game_invites").eq("username_lower",target.toLowerCase()).maybeSingle();if(findErr)throw new Error("Username lookup failed: "+findErr.message);if(!friend)throw new Error("Player not found. They must open ChessZone and create a username first.");if(friend.id===user.id)throw new Error("You cannot challenge yourself.");if(friend.allow_game_invites===false)throw new Error(friend.username+" is not accepting game invites.");const choice=$("inviteColor").value;const color=choice==="random"?(Math.random()<.5?"w":"b"):choice;let customFen=null;if(customPositionEnabled){try{customFen=parseCustomPosition(customPositionFen()).fen();}catch(positionError){throw new Error("Custom position is invalid: "+positionError.message);}}const invitePayload={from_id:user.id,to_id:friend.id,from_color:color,to_color:color==="w"?"b":"w",status:"pending"};if(customFen)invitePayload.custom_fen=customFen;const{error}=await supabase.from("cz_invites").insert(invitePayload);if(error)throw new Error("Invite could not be sent: "+error.message);status.textContent="Challenge sent to "+friend.username+". Waiting for them to respond…";}catch(error){console.error("Send friend invite:",error);status.textContent=error.message||"Invite failed. Check your connection and Supabase invite setup.";}finally{button.disabled=false;button.textContent="Send challenge";}}
   $("sendInvite").onclick=sendInvite;
   async function declineInvite(){if(!pendingInvite)return;await supabase.from("cz_invites").update({status:"declined"}).eq("id",pendingInvite.id);$("inviteToast").hidden=true;pendingInvite=null;}
   async function acceptInvite(){
@@ -1155,7 +1192,7 @@ async function restoreOnlineMoveHistory(saved, id) {
     }
     if(rebuilt.fen()===saved.fen){game=rebuilt;return true;}
   }else if(relay.error){console.warn("Online move-history relay unavailable:",relay.error.message);}
-  return game.load(saved.fen);
+  try{game=parseCustomPosition(saved.fen);return true;}catch(error){console.warn("Could not restore online position:",error.message);return false;}
 }
 
 async function enterOnlineGame(id, code, color) {
@@ -1216,7 +1253,7 @@ async function enterOnlineGame(id, code, color) {
   }
 
   game.reset();
-  if (data.fen && !game.load(data.fen)) {
+  if (data.fen && !(function(){try{game=parseCustomPosition(data.fen);return true;}catch(error){console.warn("Custom position load failed:",error.message);return false;}})()) {
     msg("The saved chess position could not be loaded.");
     return;
   }
@@ -1344,7 +1381,7 @@ async function sendOnlineMove() {
     let reconciled=false;
     try{
       const latest=await supabase.from("cz_games").select("fen,status").eq("id",roomId).maybeSingle();
-      if(!latest.error&&latest.data?.fen&&game.load(latest.data.fen)){
+      if(!latest.error&&latest.data?.fen&&(()=>{try{game=parseCustomPosition(latest.data.fen);return true;}catch(_){return false;}})()){
         lastOnlineFen=latest.data.fen;reconciled=true;selected=null;legalTargets=[];refreshBoard();
       }
     }catch(syncError){console.warn("Move recovery sync:",syncError.message);}
