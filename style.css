@@ -2518,3 +2518,16 @@ html[data-animations="off"] *::after {
   transition: none !important;
   scroll-behavior: auto !important;
 }
+
+/* Settings controls */
+.settings-toggle-list{display:grid;gap:0;margin-top:12px}
+.settings-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.settings-toggle-row:last-child{border-bottom:0}
+.settings-toggle-row>span{display:grid;gap:4px;min-width:0}
+.settings-toggle-row strong{font-size:.92rem;color:#f2f2f2}
+.settings-toggle-row small{font-size:.78rem;color:#9da0aa;line-height:1.45}
+.settings-toggle-row .mode-switch{flex:0 0 auto}
+.settings-password{display:grid;gap:9px;margin-top:20px;padding-top:18px;border-top:1px solid rgba(255,255,255,.1)}
+.settings-password>strong{margin-bottom:3px}
+.settings-password input{width:100%;max-width:420px}
+.settings-password button{justify-self:start}
