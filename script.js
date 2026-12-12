@@ -410,9 +410,11 @@ function ensureStockfishWorker(){
       };
       stockfishWorker.onerror=event=>{
         const error=new Error(event.message||"Stockfish worker failed");
+        clearTimeout(readyTimer);
         if(stockfishActiveRequest){clearTimeout(stockfishActiveRequest.timer);stockfishActiveRequest.reject(error);stockfishActiveRequest=null;}
-        if(!stockfishReadyPromise)return;
-        const status=$("botEngineStatus");if(status)status.textContent="Stockfish unavailable; local fallback active.";reject(error);stockfishReadyPromise=null;
+        const status=$("botEngineStatus");if(status)status.textContent="Stockfish unavailable; local fallback active.";
+        if(stockfishWorker)stockfishWorker.terminate();
+        stockfishWorker=null;stockfishReadyPromise=null;reject(error);
       };
       stockfishWorker.postMessage("uci");
     }catch(error){stockfishReadyPromise=null;reject(error);}
