@@ -602,7 +602,7 @@ function clickMain(sq) {
 
   if (selected && legalTargets.includes(sq)) {
     const beforeFen=game.fen();
-    const promotion=choosePromotion();
+    const promotion=choosePromotion(selected,sq);
     if(!promotion){selected=null;legalTargets=[];refreshBoard();return;}
     const move = game.move({from:selected,to:sq,promotion});
 
