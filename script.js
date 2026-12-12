@@ -398,11 +398,11 @@ function ensureStockfishWorker(){
     try{
       const blob=new Blob([bootstrap],{type:"text/javascript"});
       stockfishWorker=new Worker(URL.createObjectURL(blob));
-      let readyTimer=setTimeout(()=>reject(new Error("Stockfish took too long to start")),20000);
+      let readyTimer=setTimeout(()=>{if(stockfishWorker)stockfishWorker.terminate();stockfishWorker=null;stockfishReadyPromise=null;const status=$("botEngineStatus");if(status)status.textContent="Stockfish could not load; a lighter local fallback will play.";reject(new Error("Stockfish took too long to start"));},20000);
       stockfishWorker.onmessage=event=>{
         const line=String(event.data||"").trim();
         if(line==="uciok"){stockfishWorker.postMessage("isready");return;}
-        if(line==="readyok"){clearTimeout(readyTimer);resolve(stockfishWorker);return;}
+        if(line==="readyok"){clearTimeout(readyTimer);const status=$("botEngineStatus");if(status)status.textContent="Stockfish 19 ready · fast background engine";resolve(stockfishWorker);return;}
         if(line.startsWith("bestmove ")&&stockfishActiveRequest){
           const request=stockfishActiveRequest;stockfishActiveRequest=null;clearTimeout(request.timer);
           const move=line.split(/\\s+/)[1];request.resolve(move&&move!=="(none)"?move:null);
@@ -412,7 +412,7 @@ function ensureStockfishWorker(){
         const error=new Error(event.message||"Stockfish worker failed");
         if(stockfishActiveRequest){clearTimeout(stockfishActiveRequest.timer);stockfishActiveRequest.reject(error);stockfishActiveRequest=null;}
         if(!stockfishReadyPromise)return;
-        reject(error);stockfishReadyPromise=null;
+        const status=$("botEngineStatus");if(status)status.textContent="Stockfish unavailable; local fallback active.";reject(error);stockfishReadyPromise=null;
       };
       stockfishWorker.postMessage("uci");
     }catch(error){stockfishReadyPromise=null;reject(error);}
