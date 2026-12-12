@@ -197,6 +197,18 @@
     localStorage.setItem("cz_site_mode",enabled?"chesscom":"chesszone");
   }
   applySiteMode(localStorage.getItem("cz_site_mode")==="chesscom");
+  function applyAnimationsSetting(enabled){
+    const on=!!enabled;
+    document.documentElement.dataset.animations=on?"on":"off";
+    const toggle=$("animationsSwitch");
+    if(toggle){toggle.setAttribute("aria-checked",String(on));toggle.classList.toggle("is-on",on);}
+    localStorage.setItem("cz_animations",on?"on":"off");
+  }
+  applyAnimationsSetting(localStorage.getItem("cz_animations")!=="off");
+  $("animationsSwitch")?.addEventListener("click",()=>{
+    const enabled=$("animationsSwitch").getAttribute("aria-checked")!=="true";
+    applyAnimationsSetting(enabled);
+  });
   window.czSetSiteMode=function(enabled){const body=document.body;body.classList.remove("mode-switching");void body.offsetWidth;body.classList.add("mode-switching");applySiteMode(!!enabled);refreshBoard();renderSettingsBoardPreview();renderLesson();if(typeof renderPuzzle==="function")renderPuzzle();window.setTimeout(()=>body.classList.remove("mode-switching"),850);};
   document.querySelectorAll(".cc-time-tile").forEach(tile=>tile.addEventListener("click",()=>{
     document.querySelectorAll(".cc-time-tile").forEach(x=>x.classList.toggle("selected",x===tile));
