@@ -11,8 +11,8 @@
   function paintSwitch(id,on){const el=$(id);if(el){el.setAttribute("aria-checked",String(!!on));el.classList.toggle("is-on",!!on);}}
   function applyGamePrefs(){const ids={showLegalMoves:"prefLegalMoves",highlightLastMove:"prefLastMove",highlightCheck:"prefCheck",confirmResign:"prefConfirmResign",confirmNewGame:"prefConfirmNewGame",autoQueen:"prefAutoQueen",showCoordinates:"prefCoordinates"};Object.entries(ids).forEach(([key,id])=>paintSwitch(id,czGamePrefs[key]));}
   function saveGamePref(key,value){czGamePrefs[key]=!!value;localStorage.setItem("cz_game_preferences",JSON.stringify(czGamePrefs));applyGamePrefs();if(typeof refreshBoard==="function"&&game)refreshBoard();}
-  const privacyIds={profile_public:"privacyProfilePublic",allow_friend_requests:"privacyFriendRequests",allow_game_invites:"privacyGameInvites",show_online_status:"privacyOnlineStatus",save_games:"privacySaveGames"};
-  function applyPrivacyPrefs(){Object.entries(privacyIds).forEach(([key,id])=>paintSwitch(id,czPrivacyPrefs[key]));}
+  const privacyIds={profile_public:"privacyProfilePublic",allow_friend_requests:"privacyFriendRequests",allow_game_invites:"privacyGameInvites",save_games:"privacySaveGames"};
+  function applyPrivacyPrefs(){Object.entries(privacyIds).forEach(([key,id])=>paintSwitch(id,czPrivacyPrefs[key]));if(document.body)document.body.dataset.showOnlineStatus=String(czPrivacyPrefs.show_online_status!==false);}
   async function savePrivacyPref(key,value){const status=$("privacySettingsStatus");if(!supabase||!user){status.textContent="Sign in to save privacy settings to your account.";return;}const previous=czPrivacyPrefs[key];czPrivacyPrefs[key]=!!value;paintSwitch(privacyIds[key],value);status.textContent="Saving…";const{error}=await supabase.from("cz_profiles").update({[key]:!!value}).eq("id",user.id);if(error){czPrivacyPrefs[key]=previous;paintSwitch(privacyIds[key],previous);status.textContent="Could not save this setting: "+error.message;return;}status.textContent="Privacy setting saved to your account.";}
   Object.entries({showLegalMoves:"prefLegalMoves",highlightLastMove:"prefLastMove",highlightCheck:"prefCheck",confirmResign:"prefConfirmResign",confirmNewGame:"prefConfirmNewGame",autoQueen:"prefAutoQueen",showCoordinates:"prefCoordinates"}).forEach(([key,id])=>$(id)?.addEventListener("click",()=>saveGamePref(key,$(id).getAttribute("aria-checked")!=="true")));
   Object.entries(privacyIds).forEach(([key,id])=>$(id)?.addEventListener("click",()=>savePrivacyPref(key,$(id).getAttribute("aria-checked")!=="true")));
@@ -335,11 +335,14 @@
     }else if(game.in_draw()||onlineDrawAgreed){result="draw";}
     const record={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),kind:mode==="computer"?"bot":mode==="local"?"local":"online",username:username||"You",opponent:mode==="computer"?"Computer · "+($("opponentName").textContent||$("botLevel").value):mode==="local"?"Local · White vs Black":($("opponentName").textContent||"Online opponent"),result,youScore,opponentScore,fen:game.fen(),pgn:game.pgn(),white:mode==="online"?(onlineColor==="w"?(username||"You"):($("opponentName").textContent||"Opponent")):(username||"White"),black:mode==="online"?(onlineColor==="b"?(username||"You"):($("opponentName").textContent||"Opponent")):(mode==="computer"?($("opponentName").textContent||"Computer"):"Black"),ratingW:mode==="online"?1200:playerElo,ratingB:mode==="computer"?(botProfiles[$("botLevel").value]?.rating||500):1200,time:Date.now()};
     window.czFinishedGameReview={pgn:record.pgn,white:record.white,black:record.black,ratingW:record.ratingW,ratingB:record.ratingB,mode:record.kind};
-    const history=loadLastGames();history.unshift(record);
-    try{localStorage.setItem("cz_last_games",JSON.stringify(history.slice(0,30)));}catch(error){console.warn("Could not save match history:",error);}
-    renderLastGames();
-    // Fire the durable insert immediately after the local safety copy.
-    if(supabase&&user)syncLastGamesCloud();
+    if(czPrivacyPrefs.save_games){
+      const history=loadLastGames();history.unshift(record);
+      try{localStorage.setItem("cz_last_games",JSON.stringify(history.slice(0,30)));}catch(error){console.warn("Could not save match history:",error);}
+      renderLastGames();
+      if(supabase&&user)syncLastGamesCloud();
+    }else{
+      renderLastGames();
+    }
   }
   function refreshBoard(){
     boardHTML($("chessboard"),game,{selected,targets:legalTargets,onSquare:clickMain,onDrag:dragMain});
@@ -393,7 +396,7 @@
   console.log("ONLINE CHECK:", mode, onlineColor, game.turn());
   
 
-function dragMain(from,to){if(!gameStarted){msg("Press Start game to begin.");return;}if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||!onlineColor||movePending||onlineColor!==game.turn()))return;const beforeFen=game.fen();const move=game.move({from,to,promotion:choosePromotion()});selected=null;legalTargets=[];if(move){boardArrows=[];scheduleBackgroundReviewEvaluation(game.fen());if(mode==="computer"&&move.color==="w")maybeShowBrilliantMove(beforeFen,move);if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();refreshBoard();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
+function dragMain(from,to){if(!gameStarted){msg("Press Start game to begin.");return;}if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||!onlineColor||movePending||onlineColor!==game.turn()))return;const beforeFen=game.fen();const promotion=choosePromotion();if(!promotion){selected=null;legalTargets=[];refreshBoard();return;}const move=game.move({from,to,promotion});selected=null;legalTargets=[];if(move){boardArrows=[];scheduleBackgroundReviewEvaluation(game.fen());if(mode==="computer"&&move.color==="w")maybeShowBrilliantMove(beforeFen,move);if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();refreshBoard();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
 function searchBotPosition(position, depth, alpha, beta, maximizingBlack){
   if(depth<=0||position.game_over())return evalForBlack(position);
   const moves=position.moves({verbose:true});
