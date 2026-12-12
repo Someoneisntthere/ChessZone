@@ -201,3 +201,60 @@ grant execute on function public.cz_admin_list_games(uuid) to authenticated;
 -- Explicit API permissions for authenticated staff RPC calls.
 grant usage on schema public to authenticated;
 grant execute on function public.cz_admin_set_ban(uuid, boolean, text) to authenticated;
+
+
+-- Admin dashboard and audit history (also applied by the admin_dashboard_audit_log migration).
+create table if not exists public.cz_admin_audit_log (
+  id bigint generated always as identity primary key,
+  actor_id uuid references auth.users(id) on delete set null,
+  target_user_id uuid references auth.users(id) on delete set null,
+  action text not null check (action in ('elo_adjusted','player_banned','player_unbanned','staff_role_changed')),
+  details jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+create index if not exists cz_admin_audit_log_created_at_idx on public.cz_admin_audit_log(created_at desc);
+create index if not exists cz_admin_audit_log_target_idx on public.cz_admin_audit_log(target_user_id, created_at desc);
+alter table public.cz_admin_audit_log enable row level security;
+revoke all on public.cz_admin_audit_log from anon, authenticated;
+
+create or replace function public.cz_admin_dashboard()
+returns jsonb language plpgsql security definer set search_path = public, auth
+as $$
+declare caller_role text; result jsonb;
+begin
+  select role into caller_role from public.cz_staff_roles where user_id = auth.uid();
+  if coalesce(caller_role,'') not in ('admin','admin_management','operator') then raise exception 'Not authorised'; end if;
+  select jsonb_build_object(
+    'total_players', (select count(*) from public.cz_profiles),
+    'active_bans', (select count(*) from public.cz_user_bans where expires_at is null or expires_at > now()),
+    'staff_count', (select count(*) from public.cz_staff_roles),
+    'new_players_7d', (select count(*) from auth.users where created_at >= now() - interval '7 days'),
+    'games_7d', (select count(*) from public.cz_game_history where played_at >= now() - interval '7 days'),
+    'audit_events_7d', (select count(*) from public.cz_admin_audit_log where created_at >= now() - interval '7 days')
+  ) into result;
+  return result;
+end $$;
+
+create or replace function public.cz_admin_list_audit(limit_count integer default 30)
+returns jsonb language plpgsql security definer set search_path = public, auth
+as $$
+declare caller_role text; result jsonb; safe_limit integer := greatest(1, least(coalesce(limit_count,30),100));
+begin
+  select role into caller_role from public.cz_staff_roles where user_id = auth.uid();
+  if coalesce(caller_role,'') not in ('admin','admin_management','operator') then raise exception 'Not authorised'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', a.id, 'action', a.action, 'details', a.details, 'created_at', a.created_at,
+    'actor_username', coalesce(actor.username,'Former staff member'),
+    'target_username', coalesce(target.username,'Deleted account')
+  ) order by a.created_at desc), '[]'::jsonb)
+  into result
+  from (select * from public.cz_admin_audit_log order by created_at desc limit safe_limit) a
+  left join public.cz_profiles actor on actor.id = a.actor_id
+  left join public.cz_profiles target on target.id = a.target_user_id;
+  return result;
+end $$;
+revoke all on function public.cz_admin_dashboard() from public, anon;
+revoke all on function public.cz_admin_list_audit(integer) from public, anon;
+grant execute on function public.cz_admin_dashboard() to authenticated;
+grant execute on function public.cz_admin_list_audit(integer) to authenticated;
+
