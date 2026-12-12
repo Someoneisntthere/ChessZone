@@ -6,7 +6,7 @@
   <title>ChessZone — Play Chess</title>
   <link id="chessZoneFavicon" rel="icon" type="image/svg+xml" href="assets/favicon-chesszone.svg?v=permanentred20261205">
   <script>try{if(localStorage.getItem("cz_animations")==="off")document.documentElement.dataset.animations="off"}catch(e){}</script>
-  <link rel="stylesheet" href="style.css?v=animationssetting20261212">
+  <link rel="stylesheet" href="style.css?v=settingscontrols20261212">
   <link id="chesscomStylesheet" rel="stylesheet" href="chesscom.css?v=liveboardreuse20261208" disabled>
   <script>window.czLoadChess=function(done){var urls=["https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js","https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.min.js","https://unpkg.com/chess.js@0.10.3/chess.min.js"];function load(i){if(i===urls.length){done(Error("Chess engine failed to load"));return;}var s=document.createElement("script");s.src=urls[i];s.onload=function(){window.Chess?done():load(i+1)};s.onerror=function(){load(i+1)};document.head.appendChild(s)}load(0)};</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -225,6 +225,37 @@
             <label for="animationsSwitch" class="appearance-mode-label">Animations on</label>
           </div>
           <p class="tiny muted">Turn off movement and visual effects across ChessZone. Your choice is saved on this device.</p>
+        </div>
+        <div class="panel-card appearance-mode-card settings-group">
+          <p class="eyebrow">GAMEPLAY</p><h3>Board and game controls</h3>
+          <div class="settings-toggle-list">
+            <div class="settings-toggle-row"><span><strong>Show legal moves</strong><small>Mark squares you can move to.</small></span><button type="button" class="mode-switch" id="prefLegalMoves" role="switch" aria-checked="true" aria-label="Show legal moves"><span class="mode-switch-thumb"></span></button></div>
+            <div class="settings-toggle-row"><span><strong>Highlight last move</strong><small>Mark the previous move on the board.</small></span><button type="button" class="mode-switch" id="prefLastMove" role="switch" aria-checked="true" aria-label="Highlight last move"><span class="mode-switch-thumb"></span></button></div>
+            <div class="settings-toggle-row"><span><strong>Highlight check</strong><small>Highlight the king when it is in check.</small></span><button type="button" class="mode-switch" id="prefCheck" role="switch" aria-checked="true" aria-label="Highlight check"><span class="mode-switch-thumb"></span></button></div>
+            <div class="settings-toggle-row"><span><strong>Confirm before resigning</strong><small>Ask before ending your game by resignation.</small></span><button type="button" class="mode-switch" id="prefConfirmResign" role="switch" aria-checked="true" aria-label="Confirm before resigning"><span class="mode-switch-thumb"></span></button></div>
+            <div class="settings-toggle-row"><span><strong>Confirm before starting a new game</strong><small>Warn before replacing an unfinished game.</small></span><button type="button" class="mode-switch" id="prefConfirmNewGame" role="switch" aria-checked="true" aria-label="Confirm before starting a new game"><span class="mode-switch-thumb"></span></button></div>
+            <div class="settings-toggle-row"><span><strong>Auto-queen</strong><small>Promote pawns to queens automatically.</small></span><button type="button" class="mode-switch" id="prefAutoQueen" role="switch" aria-checked="true" aria-label="Automatically promote to queen"><span class="mode-switch-thumb"></span></button></div>
+            <div class="settings-toggle-row"><span><strong>Show board coordinates</strong><small>Show file letters and rank numbers.</small></span><button type="button" class="mode-switch" id="prefCoordinates" role="switch" aria-checked="true" aria-label="Show board coordinates"><span class="mode-switch-thumb"></span></button></div>
+          </div>
+          <p class="tiny muted">Gameplay choices are saved on this device.</p>
+        </div>
+        <div class="panel-card appearance-mode-card settings-group">
+          <p class="eyebrow">PRIVACY & ACCOUNT</p><h3>Who can interact with you</h3>
+          <div class="settings-toggle-list">
+            <div class="settings-toggle-row"><span><strong>Public profile</strong><small>Allow other signed-in players to find and view your profile.</small></span><button type="button" class="mode-switch" id="privacyProfilePublic" role="switch" aria-checked="true" aria-label="Public profile"><span class="mode-switch-thumb"></span></button></div>
+            <div class="settings-toggle-row"><span><strong>Allow friend requests</strong><small>Let other players add you to their friends list.</small></span><button type="button" class="mode-switch" id="privacyFriendRequests" role="switch" aria-checked="true" aria-label="Allow friend requests"><span class="mode-switch-thumb"></span></button></div>
+            <div class="settings-toggle-row"><span><strong>Allow game invites</strong><small>Let other players challenge you to an online game.</small></span><button type="button" class="mode-switch" id="privacyGameInvites" role="switch" aria-checked="true" aria-label="Allow game invites"><span class="mode-switch-thumb"></span></button></div>
+            <div class="settings-toggle-row"><span><strong>Show online status</strong><small>Save your preference for online-presence indicators.</small></span><button type="button" class="mode-switch" id="privacyOnlineStatus" role="switch" aria-checked="true" aria-label="Show online status"><span class="mode-switch-thumb"></span></button></div>
+            <div class="settings-toggle-row"><span><strong>Save finished games</strong><small>Keep games in your saved match history.</small></span><button type="button" class="mode-switch" id="privacySaveGames" role="switch" aria-checked="true" aria-label="Save finished games"><span class="mode-switch-thumb"></span></button></div>
+          </div>
+          <p class="tiny muted" id="privacySettingsStatus" role="status" aria-live="polite">Privacy preferences are saved to your ChessZone account.</p>
+          <div class="settings-password">
+            <strong>Change password</strong>
+            <label for="settingsNewPassword">New password</label><input id="settingsNewPassword" type="password" minlength="12" autocomplete="new-password" placeholder="At least 12 characters">
+            <label for="settingsConfirmPassword">Confirm new password</label><input id="settingsConfirmPassword" type="password" minlength="12" autocomplete="new-password" placeholder="Enter it again">
+            <button type="button" class="secondary" id="settingsChangePassword">Update password</button>
+            <p class="tiny muted" id="settingsPasswordStatus" role="status" aria-live="polite">Use 12+ characters with uppercase, lowercase, a number and a symbol.</p>
+          </div>
         </div>
       </section>
 
