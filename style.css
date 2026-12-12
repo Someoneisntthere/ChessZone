@@ -2325,3 +2325,159 @@ body:not([data-site-mode="chesscom"]) .count-badge { box-shadow:0 0 16px rgba(20
     animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important;
   }
 }
+
+
+/* CHESSZONE MOTION EXPANSION — layered, lightweight interaction polish */
+/* All effects are scoped away from Chess.com Mode. Motion is mostly compositor-friendly. */
+body:not([data-site-mode="chesscom"]) .app-shell { position:relative; }
+body:not([data-site-mode="chesscom"]) .app-shell:before {
+  content:""; position:fixed; z-index:-1; inset:-30%; pointer-events:none;
+  background:conic-gradient(from 0deg at 50% 50%,transparent 0 22%,rgba(145,0,35,.07) 28%,transparent 36% 62%,rgba(255,30,70,.045) 70%,transparent 78%);
+  filter:blur(34px); animation:czAmbientOrbit 42s linear infinite;
+}
+body:not([data-site-mode="chesscom"]) .app-shell:after {
+  content:""; position:fixed; z-index:-1; inset:0; pointer-events:none; opacity:.13;
+  background-image:radial-gradient(rgba(255,255,255,.28) .65px,transparent .8px);
+  background-size:31px 31px; mask-image:linear-gradient(130deg,#000,transparent 72%);
+  animation:czGrainDrift 32s linear infinite;
+}
+body:not([data-site-mode="chesscom"]) .brand-mark.small { position:relative; }
+body:not([data-site-mode="chesscom"]) .brand-mark.small:after {
+  content:""; position:absolute; inset:-5px; border:1px solid rgba(255,40,80,.34); border-radius:inherit;
+  animation:czRingPing 3.8s ease-out infinite; pointer-events:none;
+}
+body:not([data-site-mode="chesscom"]) .nav-link:before {
+  content:""; position:absolute; inset:0 auto 0 -120%; width:70%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.09),transparent);
+  transform:skewX(-18deg); transition:left .55s ease; pointer-events:none;
+}
+body:not([data-site-mode="chesscom"]) .nav-link:hover:before { left:140%; }
+body:not([data-site-mode="chesscom"]) .nav-link img { transition:transform .28s ease,filter .28s ease; }
+body:not([data-site-mode="chesscom"]) .nav-link:hover img { transform:scale(1.13) rotate(-5deg); filter:drop-shadow(0 0 5px rgba(255,40,80,.65)); }
+body:not([data-site-mode="chesscom"]) .panel-card,
+body:not([data-site-mode="chesscom"]) .training-board-wrap,
+body:not([data-site-mode="chesscom"]) .player-strip,
+body:not([data-site-mode="chesscom"]) .admin-management-card,
+body:not([data-site-mode="chesscom"]) .admin-stat {
+  animation:czCardArrive .52s cubic-bezier(.2,.75,.2,1) both;
+}
+body:not([data-site-mode="chesscom"]) .panel-card:nth-child(2),
+body:not([data-site-mode="chesscom"]) .admin-stat:nth-child(2) { animation-delay:55ms; }
+body:not([data-site-mode="chesscom"]) .panel-card:nth-child(3),
+body:not([data-site-mode="chesscom"]) .admin-stat:nth-child(3) { animation-delay:105ms; }
+body:not([data-site-mode="chesscom"]) .panel-card:nth-child(4) { animation-delay:155ms; }
+body:not([data-site-mode="chesszone"]) .panel-card { animation:none; }
+body:not([data-site-mode="chesscom"]) button,
+body:not([data-site-mode="chesscom"]) .mode-tab,
+body:not([data-site-mode="chesscom"]) .variation,
+body:not([data-site-mode="chesscom"]) .cc-time-tile {
+  -webkit-tap-highlight-color:transparent;
+}
+body:not([data-site-mode="chesscom"]) button:active { transform:translateY(1px) scale(.985); }
+body:not([data-site-mode="chesscom"]) .primary:after {
+  content:""; position:absolute; top:-80%; bottom:-80%; left:-45%; width:28%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.23),transparent);
+  transform:rotate(22deg); transition:left .65s ease; pointer-events:none;
+}
+body:not([data-site-mode="chesscom"]) .primary:hover:after { left:135%; }
+body:not([data-site-mode="chesscom"]) input,
+body:not([data-site-mode="chesscom"]) select,
+body:not([data-site-mode="chesscom"]) textarea {
+  transition:border-color .22s ease,box-shadow .22s ease,background .22s ease;
+}
+body:not([data-site-mode="chesscom"]) input:focus,
+body:not([data-site-mode="chesscom"]) select:focus,
+body:not([data-site-mode="chesscom"]) textarea:focus {
+  outline:none; border-color:#d51b43;
+  box-shadow:0 0 0 3px rgba(213,27,67,.13),0 0 22px rgba(213,27,67,.10);
+}
+body:not([data-site-mode="chesscom"]) .cc-time-tile { transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease; }
+body:not([data-site-mode="chesscom"]) .cc-time-tile:hover { transform:translateY(-4px) scale(1.025); box-shadow:0 10px 24px #0006,0 0 18px rgba(210,0,48,.15); }
+body:not([data-site-mode="chesscom"]) .cc-time-icon { display:inline-block; animation:czIconFloat 3s ease-in-out infinite; }
+body:not([data-site-mode="chesscom"]) .cc-time-tile:nth-child(even) .cc-time-icon { animation-delay:-1.4s; }
+body:not([data-site-mode="chesscom"]) .count-badge { animation:czBadgeGlow 3s ease-in-out infinite; }
+body:not([data-site-mode="chesscom"]) .live-dot { animation:czLivePulse 2s ease-out infinite; }
+body:not([data-site-mode="chesscom"]) .avatar { transition:transform .25s ease,box-shadow .25s ease; }
+body:not([data-site-mode="chesscom"]) .avatar:hover { transform:translateY(-3px) rotate(3deg); box-shadow:0 8px 20px rgba(220,0,48,.24); }
+body:not([data-site-mode="chesscom"]) .chessboard { transform-origin:50% 50%; }
+body:not([data-site-mode="chesscom"]) .chessboard:hover { box-shadow:0 0 0 1px rgba(235,0,55,.45),0 22px 58px rgba(0,0,0,.68),0 0 42px rgba(190,0,45,.2); }
+body:not([data-site-mode="chesscom"]) .square .chess-piece { transform-origin:50% 75%; }
+body:not([data-site-mode="chesscom"]) .square:hover .chess-piece { filter:drop-shadow(0 4px 5px rgba(0,0,0,.42)); }
+body:not([data-site-mode="chesscom"]) .square.last-move { animation:czLastMoveFlash .8s ease-out; }
+body:not([data-site-mode="chesscom"]) .square.check { animation:czCheckAlert .9s ease-in-out infinite; }
+body:not([data-site-mode="chesscom"]) .square.legal:after { will-change:opacity,transform; }
+body:not([data-site-mode="chesscom"]) .player-strip strong { transition:color .2s ease,text-shadow .2s ease; }
+body:not([data-site-mode="chesscom"]) .player-strip:hover strong { color:#ffb1c1; text-shadow:0 0 14px rgba(240,24,67,.25); }
+body:not([data-site-mode="chesscom"]) .page.active { animation:czPageSweep .42s cubic-bezier(.2,.7,.2,1) both; }
+body:not([data-site-mode="chesscom"]) .section-intro,
+body:not([data-site-mode="chesscom"]) .profile-header,
+body:not([data-site-mode="chesscom"]) .friends-header { animation:czTextRise .5s ease both; }
+body:not([data-site-mode="chesscom"]) .admin-user-row,
+body:not([data-site-mode="chesscom"]) .admin-game-row,
+body:not([data-site-mode="chesscom"]) .friend-row,
+body:not([data-site-mode="chesscom"]) .lesson-card,
+body:not([data-site-mode="chesscom"]) .puzzle-card,
+body:not([data-site-mode="chesscom"]) .achievement-card {
+  animation:czListRise .45s cubic-bezier(.2,.7,.2,1) both;
+}
+body:not([data-site-mode="chesscom"]) .admin-user-row:nth-child(8n+1),
+body:not([data-site-mode="chesscom"]) .friend-row:nth-child(8n+1),
+body:not([data-site-mode="chesscom"]) .lesson-card:nth-child(8n+1) { animation-delay:25ms; }
+body:not([data-site-mode="chesscom"]) .admin-user-row:nth-child(8n+2),
+body:not([data-site-mode="chesscom"]) .friend-row:nth-child(8n+2),
+body:not([data-site-mode="chesscom"]) .lesson-card:nth-child(8n+2) { animation-delay:50ms; }
+body:not([data-site-mode="chesscom"]) .admin-user-row:nth-child(8n+3),
+body:not([data-site-mode="chesscom"]) .friend-row:nth-child(8n+3),
+body:not([data-site-mode="chesscom"]) .lesson-card:nth-child(8n+3) { animation-delay:75ms; }
+body:not([data-site-mode="chesscom"]) .admin-user-row:nth-child(8n+4),
+body:not([data-site-mode="chesscom"]) .friend-row:nth-child(8n+4),
+body:not([data-site-mode="chesscom"]) .lesson-card:nth-child(8n+4) { animation-delay:100ms; }
+body:not([data-site-mode="chesscom"]) .admin-user-row:nth-child(8n+5),
+body:not([data-site-mode="chesscom"]) .friend-row:nth-child(8n+5),
+body:not([data-site-mode="chesscom"]) .lesson-card:nth-child(8n+5) { animation-delay:125ms; }
+body:not([data-site-mode="chesscom"]) .admin-user-row:nth-child(8n+6),
+body:not([data-site-mode="chesscom"]) .friend-row:nth-child(8n+6),
+body:not([data-site-mode="chesscom"]) .lesson-card:nth-child(8n+6) { animation-delay:150ms; }
+body:not([data-site-mode="chesscom"]) .admin-user-row:nth-child(8n+7),
+body:not([data-site-mode="chesscom"]) .friend-row:nth-child(8n+7),
+body:not([data-site-mode="chesscom"]) .lesson-card:nth-child(8n+7) { animation-delay:175ms; }
+body:not([data-site-mode="chesscom"]) .admin-user-row:nth-child(8n),
+body:not([data-site-mode="chesscom"]) .friend-row:nth-child(8n),
+body:not([data-site-mode="chesscom"]) .lesson-card:nth-child(8n) { animation-delay:200ms; }
+body:not([data-site-mode="chesscom"]) .global-message,
+body:not([data-site-mode="chesscom"]) .toast,
+body:not([data-site-mode="chesscom"]) .brilliant-move-toast { transform-origin:50% 100%; }
+body:not([data-site-mode="chesscom"]) .game-result-card { animation:czResultEnter .65s cubic-bezier(.16,1,.3,1) both; }
+body:not([data-site-mode="chesscom"]) .game-result-mark { animation:czTrophyBounce .9s .15s cubic-bezier(.2,.8,.2,1) both; }
+body:not([data-site-mode="chesscom"]) .gr-spinner { filter:drop-shadow(0 0 8px rgba(225,75,75,.35)); }
+body:not([data-site-mode="chesscom"]) .brilliant-spark { animation:czSparkTwinkle 1.4s ease-in-out infinite; }
+body:not([data-site-mode="chesscom"]) .gr-brilliant-spark { animation:czSparkTwinkle 1.7s ease-in-out infinite; }
+body:not([data-site-mode="chesscom"]) .mode-tab.selected { animation:czSelectedGlow 2.8s ease-in-out infinite; }
+body:not([data-site-mode="chesscom"]) .variation:focus-visible,
+body:not([data-site-mode="chesscom"]) button:focus-visible { outline:2px solid #ff5578; outline-offset:3px; }
+@keyframes czAmbientOrbit { to { transform:rotate(360deg); } }
+@keyframes czGrainDrift { 0% { transform:translate3d(0,0,0); } 50% { transform:translate3d(12px,-9px,0); } 100% { transform:translate3d(0,0,0); } }
+@keyframes czRingPing { 0% { opacity:.65; transform:scale(.88); } 85%,100% { opacity:0; transform:scale(1.42); } }
+@keyframes czCardArrive { from { opacity:0; transform:translateY(13px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+@keyframes czIconFloat { 0%,100% { transform:translateY(0) rotate(0); } 50% { transform:translateY(-3px) rotate(7deg); } }
+@keyframes czBadgeGlow { 0%,100% { box-shadow:0 0 10px rgba(200,0,45,.1); } 50% { box-shadow:0 0 20px rgba(220,0,55,.28); } }
+@keyframes czLivePulse { 0% { box-shadow:0 0 0 0 rgba(101,217,155,.48); } 70%,100% { box-shadow:0 0 0 8px rgba(101,217,155,0); } }
+@keyframes czLastMoveFlash { 0% { filter:brightness(1.55); } 100% { filter:brightness(1); } }
+@keyframes czCheckAlert { 0%,100% { box-shadow:inset 0 0 0 0 rgba(255,0,35,0); } 50% { box-shadow:inset 0 0 22px 3px rgba(255,0,35,.38); } }
+@keyframes czPageSweep { from { opacity:0; transform:translateX(9px); } to { opacity:1; transform:translateX(0); } }
+@keyframes czTextRise { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+@keyframes czListRise { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+@keyframes czResultEnter { 0% { opacity:0; transform:translateY(20px) scale(.94); } 70% { opacity:1; transform:translateY(-3px) scale(1.015); } 100% { transform:translateY(0) scale(1); } }
+@keyframes czTrophyBounce { 0% { transform:scale(.4) rotate(-18deg); } 65% { transform:scale(1.18) rotate(5deg); } 100% { transform:scale(1) rotate(0); } }
+@keyframes czSparkTwinkle { 0%,100% { opacity:.65; transform:scale(.92) rotate(-8deg); } 50% { opacity:1; transform:scale(1.12) rotate(9deg); } }
+@keyframes czSelectedGlow { 0%,100% { box-shadow:0 3px 15px rgba(190,0,42,.18); } 50% { box-shadow:0 3px 23px rgba(220,0,55,.36); } }
+@media (prefers-reduced-motion:reduce) {
+  body:not([data-site-mode="chesscom"]) .app-shell:before,
+  body:not([data-site-mode="chesscom"]) .app-shell:after { animation:none!important; }
+  body:not([data-site-mode="chesscom"]) *,
+  body:not([data-site-mode="chesscom"]) *:before,
+  body:not([data-site-mode="chesscom"]) *:after {
+    animation-duration:.01ms!important; animation-iteration-count:1!important;
+    transition-duration:.01ms!important; scroll-behavior:auto!important;
+  }
+}
