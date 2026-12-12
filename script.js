@@ -1179,9 +1179,32 @@ function clickMain(sq) {
     if(!pendingInvite||!supabase||!user)return;
     const invite=pendingInvite;
     $("acceptInvite").disabled=true;
-    $("incomingColor").textContent="Accepting invitation and opening the game…";
+    $("incomingColor").textContent="Checking invitation…";
     try{
-      const{data,error}=await supabase.rpc("cz_accept_invite",{invite_id:invite.id});
+      // Re-check the authenticated account and invitation row. Realtime can
+      // deliver a notification that is stale by the time the player clicks.
+      const{data:authData,error:authError}=await supabase.auth.getUser();
+      if(authError)throw authError;
+      const activeUser=authData?.user;
+      if(!activeUser)throw new Error("Your sign-in has expired. Sign in again to accept this challenge.");
+      if(activeUser.id!==user.id){
+        user=activeUser;
+        throw new Error("Your signed-in account changed. Refresh ChessZone to load invitations for this account.");
+      }
+      const{data:currentInvite,error:lookupError}=await supabase.from("cz_invites")
+        .select("id,from_id,to_id,status,custom_fen")
+        .eq("id",invite.id).eq("to_id",activeUser.id).maybeSingle();
+      if(lookupError)throw new Error("Could not verify this invitation: "+lookupError.message);
+      if(!currentInvite){
+        pendingInvite=null;$("inviteToast").hidden=true;
+        throw new Error("This invitation is no longer available for the signed-in account. Ask the sender to send a new challenge.");
+      }
+      if(currentInvite.status!=="pending"){
+        pendingInvite=null;$("inviteToast").hidden=true;
+        throw new Error(currentInvite.status==="accepted"?"This invitation has already been accepted.":"This invitation is no longer pending.");
+      }
+      $("incomingColor").textContent="Accepting invitation and opening the game…";
+      const{data,error}=await supabase.rpc("cz_accept_invite",{invite_id:currentInvite.id});
       if(error)throw error;
       const result=Array.isArray(data)?data[0]:data;
       const gameId=result?.game_id||result?.id;
