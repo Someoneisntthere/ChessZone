@@ -44,7 +44,7 @@
       if(replay.in_checkmate())category="Best";
       if(best&&best.score-afterCp>450&&replay.moves().length>0)category="Miss";
       const opponentCanTakeMovedPiece=!!played&&replay.moves({verbose:true}).some(reply=>reply.to===played.to&&reply.captured);
-      if(played&&loss<.012&&opponentCanTakeMovedPiece&&best&&best.move.from===played.from&&best.move.to===played.to)category="Brilliant";
+      if(cachedBefore&&played&&loss<.012&&opponentCanTakeMovedPiece&&best&&best.move.from===played.from&&best.move.to===played.to)category="Brilliant";
       counts[side][category]++;acc[side].push(Math.max(0,1-loss*2.8));
       items.push({ply:i+1,side,san:move.san,uci:move.from+move.to+(move.promotion||""),beforeFen,afterFen,beforeCp,afterCp,beforeEp,afterEp,bestEp,loss,category,best:best?best.move.san:"—",bestUci:best?best.move.from+best.move.to+(best.move.promotion||""):"",bestFen:afterFen,comment:explain(category,move.san,best?.move.san,loss)});
       epGraph.push((evaluate(replay)+0)/(1000+Math.abs(evaluate(replay)))); 
