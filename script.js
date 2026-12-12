@@ -367,7 +367,7 @@
   console.log("ONLINE CHECK:", mode, onlineColor, game.turn());
   
 
-function dragMain(from,to){if(!gameStarted){msg("Press Start game to begin.");return;}if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||!onlineColor||movePending||onlineColor!==game.turn()))return;const beforeFen=game.fen();const move=game.move({from,to,promotion:"q"});selected=null;legalTargets=[];if(move){boardArrows=[];if(mode==="computer"&&move.color==="w")maybeShowBrilliantMove(beforeFen,move);if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();refreshBoard();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
+function dragMain(from,to){if(!gameStarted){msg("Press Start game to begin.");return;}if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||!onlineColor||movePending||onlineColor!==game.turn()))return;const beforeFen=game.fen();const move=game.move({from,to,promotion:"q"});selected=null;legalTargets=[];if(move){boardArrows=[];scheduleBackgroundReviewEvaluation(game.fen());if(mode==="computer"&&move.color==="w")maybeShowBrilliantMove(beforeFen,move);if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();refreshBoard();if(mode==="online")sendOnlineMove();}else{clickMain(from);}}
 function searchBotPosition(position, depth, alpha, beta, maximizingBlack){
   if(depth<=0||position.game_over())return evalForBlack(position);
   const moves=position.moves({verbose:true});
@@ -444,6 +444,28 @@ function getStockfishBestMove(fen,skill=10,movetime=180){
   stockfishQueue=task.catch(()=>null);
   return task;
 }
+const czReviewEngineCache=window.czReviewEngineCache||(window.czReviewEngineCache={});
+let czReviewIdleHandle=null,czReviewEvalPending=new Set();
+function cacheReviewEngineResult(fen,result){
+  if(!fen||!result)return;
+  const top=(result.candidates||[])[0],best=result.best||top?.move;
+  if(!best&&!top)return;
+  const turn=fen.split(" ")[1],score=Number(top?.score||0);
+  czReviewEngineCache[fen]={bestUci:best||"",cp:turn==="b"?-score:score,depth:Number(top?.depth||0),at:Date.now()};
+}
+function scheduleBackgroundReviewEvaluation(fen){
+  if(!fen||czReviewEngineCache[fen]||czReviewEvalPending.has(fen)||document.hidden)return;
+  const run=()=>{
+    czReviewIdleHandle=null;
+    if(document.hidden||computerReplyPending||mode==="computer"&&game.turn()==="b")return;
+    if(czReviewEngineCache[fen]||czReviewEvalPending.has(fen))return;
+    czReviewEvalPending.add(fen);
+    getStockfishBestMove(fen,8,75).then(result=>cacheReviewEngineResult(fen,result)).catch(()=>{}).finally(()=>czReviewEvalPending.delete(fen));
+  };
+  if("requestIdleCallback" in window)czReviewIdleHandle=requestIdleCallback(run,{timeout:1800});
+  else czReviewIdleHandle=setTimeout(run,900);
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&czReviewIdleHandle!==null){if("cancelIdleCallback" in window)cancelIdleCallback(czReviewIdleHandle);else clearTimeout(czReviewIdleHandle);czReviewIdleHandle=null;}});
 function uciForMove(move){return move.from+move.to+(move.promotion||"");}
 function chooseFallbackComputerMove(){
   const level=$("botLevel").value,legal=game.moves({verbose:true});
@@ -467,6 +489,7 @@ async function chooseComputerMove(){
   try{
     // Search with full tactical strength, then vary among near-best candidates to give each bot a personality.
     const result=await getStockfishBestMove(game.fen(),20,profile.thinkMs);
+    cacheReviewEngineResult(game.fen(),result);
     const candidates=(result&&result.candidates||[]).map(item=>({...item,move:legal.find(move=>uciForMove(move)===item.move)})).filter(item=>item.move);
     if(candidates.length){
       const bestScore=candidates[0].score;
@@ -520,6 +543,7 @@ function scheduleComputerReply(){
       const moveToPlay=selectedMove||legal[0];
       if(moveToPlay){
         const played=game.move({from:moveToPlay.from,to:moveToPlay.to,promotion:moveToPlay.promotion||"q"});
+        if(played)scheduleBackgroundReviewEvaluation(game.fen());
         if(!played&&legal[0])game.move({from:legal[0].from,to:legal[0].to,promotion:legal[0].promotion||"q"});
         selected=null;legalTargets=[];boardArrows=[];refreshBoard();
       }
@@ -557,6 +581,7 @@ function clickMain(sq) {
 
     if (move) {
       boardArrows=[];
+      scheduleBackgroundReviewEvaluation(game.fen());
       if(mode==="computer"&&move.color==="w")maybeShowBrilliantMove(beforeFen,move);
       if (mode === "computer" && game.turn() === "b") scheduleComputerReply();
       refreshBoard();
