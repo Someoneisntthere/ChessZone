@@ -2631,3 +2631,13 @@ body:has(#page-play.active #gameModeCard[hidden]) .side-panel {
     padding:6px 10px;font-size:10px;white-space:nowrap;
   }
 }
+
+/* Custom starting-position editor for friend challenges */
+.custom-position-editor{margin:10px 0;padding:12px;border:1px solid var(--border,#3b3b3b);border-radius:12px;background:rgba(20,20,20,.28);display:grid;gap:8px}
+.custom-position-editor[hidden]{display:none}
+.custom-position-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:min(100%,340px);aspect-ratio:1;margin:4px auto;border:3px solid #6b4935;border-radius:5px;overflow:hidden}
+.custom-position-square{border:0;border-radius:0;padding:0;min-width:0;aspect-ratio:1;display:grid;place-items:center;font-family:"Segoe UI Symbol",serif;font-size:clamp(20px,5vw,36px);line-height:1;cursor:pointer}
+.custom-position-square.light{background:#f0d9b5;color:#fff;text-shadow:0 1px 2px #222,0 0 2px #222}
+.custom-position-square.dark{background:#b58863;color:#fff;text-shadow:0 1px 2px #222,0 0 2px #222}
+.custom-position-square:focus-visible{outline:3px solid #facc15;outline-offset:-3px;z-index:1}
+.custom-position-actions{display:flex;gap:8px;flex-wrap:wrap}
