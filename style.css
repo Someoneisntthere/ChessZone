@@ -2649,3 +2649,44 @@ body:has(#page-play.active #gameModeCard[hidden]) .side-panel {
 .board-setup-toolbar select{min-width:118px;max-width:48%;padding:7px 9px}
 .board-setup-toolbar .custom-position-actions{display:flex;gap:8px;flex-wrap:wrap}
 .board-setup-toolbar #customPositionStatus{margin:0}
+
+
+/* Restore page scrolling during active games. */
+body:has(#page-play.active #gameModeCard[hidden]) {
+  overflow-x:hidden;
+  overflow-y:auto;
+}
+body:has(#page-play.active #gameModeCard[hidden]) .main-content {
+  height:auto;
+  min-height:100vh;
+  min-height:100dvh;
+  overflow:visible;
+  display:block;
+}
+body:has(#page-play.active #gameModeCard[hidden]) #page-play {
+  min-height:0;
+  overflow:visible;
+}
+body:has(#page-play.active #gameModeCard[hidden]) .play-layout {
+  height:auto;
+  min-height:0;
+  overflow:visible;
+  align-items:flex-start;
+}
+@media (max-width:760px) {
+  body:has(#page-play.active #gameModeCard[hidden]) .play-layout {
+    height:auto;
+    min-height:0;
+    overflow:visible;
+    justify-content:flex-start;
+  }
+  body:has(#page-play.active #gameModeCard[hidden]) .board-column {
+    flex:0 0 auto;
+    width:min(100%,86vw);
+    max-width:min(100%,86vw);
+  }
+  body:has(#page-play.active #gameModeCard[hidden]) .side-panel {
+    flex:0 0 auto;
+    overflow:visible;
+  }
+}
