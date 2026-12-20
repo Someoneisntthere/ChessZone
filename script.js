@@ -523,7 +523,7 @@ function ensureStockfishWorker(){
         }
         if(line.startsWith("bestmove ")&&stockfishActiveRequest){
           const request=stockfishActiveRequest;stockfishActiveRequest=null;clearTimeout(request.timer);
-          const move=line.split(/\\s+/)[1];const candidates=[...request.candidates.values()].sort((a,b)=>b.score-a.score);
+          const move=line.split(/\s+/)[1];const candidates=[...request.candidates.values()].sort((a,b)=>b.score-a.score);
           request.resolve({best:move&&move!=="(none)"?move:null,candidates});
         }
       };
@@ -713,7 +713,7 @@ function requestPlayerMove(from,to){
   completePlayerMove(from,to,"q");
 }
 
-function onlinePlyFromFen(fen){const fields=String(fen||"").split(/\\s+/),turn=fields[1],fullmove=Number(fields[5]);if((turn!=="w"&&turn!=="b")||!Number.isInteger(fullmove)||fullmove<1)return 0;return turn==="b"?2*(fullmove-1)+1:2*(fullmove-1);}
+function onlinePlyFromFen(fen){const fields=String(fen||"").split(/\s+/),turn=fields[1],fullmove=Number(fields[5]);if((turn!=="w"&&turn!=="b")||!Number.isInteger(fullmove)||fullmove<1)return 0;return turn==="b"?2*(fullmove-1)+1:2*(fullmove-1);}
 function onlineExpectedTurn(){return (lastAppliedPly+1)%2===1?"w":"b";}
 async function syncOnlineBoardForInput(square,dragTo=null){
   if(onlineInputSyncBusy||mode!=="online"||!roomId||!supabase||!onlineColor)return;
