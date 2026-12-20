@@ -1384,7 +1384,16 @@ async function enterOnlineGame(id, code, color) {
     return;
   }
   // Rebuild move history at entry: FEN alone only stores the current position.
-  if(data.fen)await restoreOnlineMoveHistory(data,id);
+  if(data.fen){
+    const restored=await restoreOnlineMoveHistory(data,id);
+    if(!restored){
+      console.warn("Online history could not be rebuilt on entry; keep the saved board position.");
+      try{game=parseCustomPosition(data.fen);}catch(error){console.error("Saved board position could not be restored:",error);}
+    }
+  }
+  // Set the parity before enabling input. Otherwise Black can briefly see
+  // lastAppliedPly=0 after joining a game where White has already moved.
+  lastAppliedPly=Math.max(lastAppliedPly,onlinePlyFromFen(game.fen()));
 
   flipped = onlineColor === "b";
   lastOnlineFen = game.fen();
