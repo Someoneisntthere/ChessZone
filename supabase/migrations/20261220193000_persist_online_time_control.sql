@@ -63,7 +63,8 @@ begin
   return jsonb_build_object(
     'game_id', g.id,
     'room_code', g.room_code,
-    'player_color', inv.to_color
+    'player_color', inv.to_color,
+    'time_control_seconds', g.time_control_seconds
   );
 end
 $function$;
