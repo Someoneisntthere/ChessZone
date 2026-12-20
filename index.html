@@ -6,7 +6,7 @@
   <title>ChessZone — Play Chess</title>
   <link id="chessZoneFavicon" rel="icon" type="image/svg+xml" href="assets/favicon-chesszone.svg?v=permanentred20261205">
   <script>try{if(localStorage.getItem("cz_animations")==="off")document.documentElement.dataset.animations="off"}catch(e){}</script>
-  <link rel="stylesheet" href="style.css?v=drawpanel20261220">
+  <link rel="stylesheet" href="style.css?v=drawoverlayred20261220">
   <link id="chesscomStylesheet" rel="stylesheet" href="chesscom.css?v=liveboardreuse20261208" disabled>
   <script>window.czLoadChess=function(done){var urls=["https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js","https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.min.js","https://unpkg.com/chess.js@0.10.3/chess.min.js"];function load(i){if(i===urls.length){done(Error("Chess engine failed to load"));return;}var s=document.createElement("script");s.src=urls[i];s.onload=function(){window.Chess?done():load(i+1)};s.onerror=function(){load(i+1)};document.head.appendChild(s)}load(0)};</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -75,7 +75,7 @@
               <div class="custom-position-actions"><button class="secondary" id="resetCustomPosition" type="button">Reset</button><button class="secondary" id="clearCustomPosition" type="button">Clear extras</button></div>
               <p id="customPositionStatus" class="tiny muted" aria-live="polite">Tap squares on the board to place pieces. One king per side is required.</p>
             </div>
-            <div id="chessboard" class="chessboard" aria-label="Chess board"></div><div id="brilliantMoveToast" class="brilliant-move-toast" role="status" aria-live="polite" hidden><span class="brilliant-spark">✦</span><strong>BRILLIANT!</strong><small>Excellent sacrifice</small></div>
+            <div id="chessboard" class="chessboard" aria-label="Chess board"></div><div class="draw-offer-notice" id="drawOfferNotice" role="status" aria-live="polite" hidden><div class="draw-offer-emblem" aria-hidden="true">🤝</div><div class="draw-offer-copy"><strong>Draw offer received</strong><span>Your opponent is offering a draw. Do you agree?</span></div><div class="draw-offer-actions"><button class="draw-accept-button" id="acceptDrawBtn" type="button">Accept draw</button><button class="draw-decline-button" id="declineDrawBtn" type="button">Decline</button></div></div><div id="brilliantMoveToast" class="brilliant-move-toast" role="status" aria-live="polite" hidden><span class="brilliant-spark">✦</span><strong>BRILLIANT!</strong><small>Excellent sacrifice</small></div>
             <div id="gameResultOverlay" class="game-result-overlay" role="dialog" aria-modal="true" aria-labelledby="gameResultTitle" hidden><div class="game-result-card"><div class="game-result-mark" id="gameResultMark">½</div><p class="eyebrow" id="gameResultEyebrow">GAME OVER</p><strong id="gameResultTitle">Game over</strong><span id="gameResultText"></span><div class="game-result-actions"><button class="primary" id="resultNewGameButton">New game</button><button class="secondary" id="resultReviewButton" type="button" onclick="window.czOpenFinishedReview()">Game Review</button><button class="secondary" id="resultCloseButton">View board</button></div></div></div><div id="matchIntro" class="match-intro" hidden><strong id="matchIntroTitle"></strong><span>ONLINE MATCH</span></div>
             <div class="player-strip bottom-player"><div class="avatar red-avatar" id="myBoardAvatar">♔</div><div><strong id="myBoardName">Player</strong><small id="myBoardInfo">White pieces</small></div><span class="turn-pill red-pill" id="myTurn">WHITE</span></div>
             
@@ -130,7 +130,7 @@
               <div class="panel-heading"><div><p class="eyebrow">MOVE HISTORY</p><h3>Moves</h3></div><span class="count-badge" id="moveCount">0</span></div>
               <div id="openingName" class="opening-name" aria-live="polite">Starting Position</div>
               <div id="moveHistory" class="move-history"><p class="muted small-text">Your moves will appear here.</p></div>
-              <div class="draw-offer-notice" id="drawOfferNotice" role="status" aria-live="polite" hidden><div class="draw-offer-emblem" aria-hidden="true">🤝</div><div class="draw-offer-copy"><strong>Draw offer received</strong><span>Your opponent is offering a draw. Do you agree?</span></div><div class="draw-offer-actions"><button class="draw-accept-button" id="acceptDrawBtn" type="button">Accept draw</button><button class="draw-decline-button" id="declineDrawBtn" type="button">Decline</button></div></div>
+              
                <div class="board-actions move-history-actions"><button class="secondary" id="changeModeBtn" hidden>New game</button><button class="secondary" id="flipBtn">Flip board</button><button class="secondary" id="drawOfferBtn" type="button" hidden>Offer draw</button><button class="resign-button" id="resignBtn" type="button" aria-label="Resign" title="Resign"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m1 1c5-4 8 3 13-1v11c-5 4-8-3-13 1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Resign</span></button></div>
               <button class="text-button" id="leaveGame" hidden>Leave online game</button>
             </div></div>
