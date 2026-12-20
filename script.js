@@ -1317,8 +1317,9 @@ async function restoreOnlineMoveHistory(saved, id) {
     try{fromPgn.load_pgn(saved.pgn);if(fromPgn.fen()===saved.fen){game=fromPgn;return true;}}
     catch(error){console.warn("Saved PGN could not be replayed:",error.message);}
   }
-  try{game=parseCustomPosition(saved.fen);return true;}
-  catch(error){console.warn("Could not restore online position:",error.message);return false;}
+  try{game=new Chess(saved.fen);return true;}
+  catch(_){try{game=parseCustomPosition(saved.fen);return true;}
+    catch(error){console.warn("Could not restore online position:",error.message);return false;}}
 }
 
 async function enterOnlineGame(id, code, color) {
@@ -1379,7 +1380,7 @@ async function enterOnlineGame(id, code, color) {
   }
 
   game.reset();
-  if (data.fen && !(function(){try{game=parseCustomPosition(data.fen);return true;}catch(error){console.warn("Custom position load failed:",error.message);return false;}})()) {
+  if (data.fen && !(function(){try{game=new Chess(data.fen);return true;}catch(_){try{game=parseCustomPosition(data.fen);return true;}catch(error){console.warn("Saved position load failed:",error.message);return false;}}})()) {
     msg("The saved chess position could not be loaded.");
     return;
   }
@@ -1520,9 +1521,11 @@ async function sendOnlineMove() {
     console.error("ChessZone move submit:",error);
     let reconciled=false;
     try{
-      const latest=await supabase.from("cz_games").select("fen,status").eq("id",roomId).maybeSingle();
-      if(!latest.error&&latest.data?.fen&&(()=>{try{game=parseCustomPosition(latest.data.fen);return true;}catch(_){return false;}})()){
-        lastOnlineFen=latest.data.fen;reconciled=true;selected=null;legalTargets=[];refreshBoard();
+      const latest=await supabase.from("cz_games").select("fen,pgn,status").eq("id",roomId).maybeSingle();
+      if(!latest.error&&latest.data?.fen){
+        reconciled=await restoreOnlineMoveHistory(latest.data,roomId);
+        if(!reconciled){try{game=new Chess(latest.data.fen);reconciled=true;}catch(_){try{game=parseCustomPosition(latest.data.fen);reconciled=true;}catch(__){}}}
+        if(reconciled){const log=await supabase.from("cz_game_moves").select("ply").eq("game_id",roomId).order("ply",{ascending:false}).limit(1);lastAppliedPly=Math.max(Number(log.data?.[0]?.ply)||0,onlinePlyFromFen(latest.data.fen));lastOnlineFen=latest.data.fen;selected=null;legalTargets=[];refreshBoard();}
       }
     }catch(syncError){console.warn("Move recovery sync:",syncError.message);}
     if(!reconciled){game.undo();lastOnlineFen=game.fen();refreshBoard();}
