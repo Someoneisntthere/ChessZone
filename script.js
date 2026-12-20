@@ -1224,12 +1224,12 @@ function clickMain(sq) {
     if(!supabase||!user)return;
     // Only enter the exact game attached to this accepted invitation.
     // Never guess by opponent: several old invitations can exist between the same players.
-    const joinCreatedGame=g=>{if(g?.id&&!roomId)enterOnlineGame(g.id,g.room_code||"Online game",g.white_id===user.id?"w":"b");};
+    const joinCreatedGame=g=>{if(g?.id&&!roomId)enterOnlineGame(g.id,g.room_code||"Online game",g.white_id===user.id?"w":"b",g.time_control_seconds);};
     async function findAcceptedGame(inv,attempt=0){
       if(roomId||!inv||inv.status!=="accepted"||!inv.game_id)return;
       try{
         const{data,error}=await supabase.from("cz_games")
-          .select("id,room_code,white_id,black_id")
+          .select("id,room_code,white_id,black_id,time_control_seconds")
           .eq("id",inv.game_id).maybeSingle();
         if(error)throw error;
         if(data){
@@ -1327,7 +1327,7 @@ function clickMain(sq) {
       if(!gameId)throw new Error("The server accepted the invitation but did not return a game ID. Please check the Supabase cz_accept_invite function.");
       $("inviteToast").hidden=true;pendingInvite=null;
       navigate("play");
-      await enterOnlineGame(gameId,result.room_code||"Online game",result.player_color||result.color);
+      await enterOnlineGame(gameId,result.room_code||"Online game",result.player_color||result.color,result.time_control_seconds);
     }catch(error){
       console.error("Accept invitation failed:",error);
       $("incomingColor").textContent="Could not open game: "+(error.message||"Unknown error");
@@ -1377,7 +1377,7 @@ async function restoreOnlineMoveHistory(saved, id) {
     catch(error){console.warn("Could not restore online position:",error.message);return false;}}
 }
 
-async function enterOnlineGame(id, code, color) {
+async function enterOnlineGame(id, code, color, invitedTimeControlSeconds=null) {
   if(!id||!supabase||!user)return;
   gameStarted=true;
   $("ccGameInfo").hidden=false;
@@ -1417,7 +1417,8 @@ async function enterOnlineGame(id, code, color) {
       id,room_code:code,
       white_id:requestedColor==="w"?user.id:"waiting-for-white",
       black_id:requestedColor==="b"?user.id:"waiting-for-black",
-      fen:fallbackFen
+      fen:fallbackFen,
+      time_control_seconds:invitedTimeControlSeconds??600
     };
     console.warn("Using invitation room fallback:",roomResult?.error?.message||"No room data",roomLoadTimedOut?"(timeout)":"");
     $("onlineMessage").textContent="Room opened. Connecting live sync…";
