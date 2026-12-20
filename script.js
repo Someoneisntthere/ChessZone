@@ -1311,10 +1311,9 @@ async function restoreOnlineMoveHistory(saved, id) {
       const move=rebuilt.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"});
       if(!move){console.warn("Illegal move in online relay at ply",row.ply);return false;}
     }
-    const rebuiltFields=rebuilt.fen().split(/\s+/),savedFields=String(saved.fen||"").split(/\s+/);
     // Legacy clients stripped castling rights when loading FENs. Preserve the
     // original PGN position and tolerate only that castling-field mismatch.
-    if(rebuiltFields.length<6||savedFields.length<6||[0,1,3,4,5].some(i=>rebuiltFields[i]!==savedFields[i])){console.warn("Replayed move log does not match the saved board position.");return false;}
+    if(!onlineFenEquivalent(rebuilt.fen(),saved.fen)){console.warn("Replayed move log does not match the saved board position.");return false;}
     game=rebuilt;return true;
   }
   if(saved.pgn&&String(saved.pgn).trim()){
