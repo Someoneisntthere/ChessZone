@@ -480,7 +480,7 @@
   console.log("ONLINE CHECK:", mode, onlineColor, game.turn());
   
 
-function dragMain(from,to){if(!gameStarted){msg("Press Start game to begin.");return;}if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||!onlineColor||movePending))return;if(mode==="online"&&onlineColor!==game.turn()){syncOnlineBoardForInput(from,to);return;}requestPlayerMove(from,to);}
+function dragMain(from,to){if(!gameStarted){msg("Press Start game to begin.");return;}if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||!onlineColor||movePending))return;if(mode==="online"&&(onlineExpectedTurn()!==onlineColor||onlineColor!==game.turn())){syncOnlineBoardForInput(from,to);return;}requestPlayerMove(from,to);}
 function searchBotPosition(position, depth, alpha, beta, maximizingBlack){
   if(depth<=0||position.game_over())return evalForBlack(position);
   const moves=position.moves({verbose:true});
@@ -713,7 +713,7 @@ function requestPlayerMove(from,to){
   completePlayerMove(from,to,"q");
 }
 
-let onlineInputSyncBusy=false;
+function onlineExpectedTurn(){return (lastAppliedPly+1)%2===1?"w":"b";}
 async function syncOnlineBoardForInput(square,dragTo=null){
   if(onlineInputSyncBusy||mode!=="online"||!roomId||!supabase||!onlineColor)return;
   onlineInputSyncBusy=true;
@@ -724,12 +724,15 @@ async function syncOnlineBoardForInput(square,dragTo=null){
     if(result.error)throw result.error;
     const saved=result.data;
     if(!saved||saved.status!=="playing"||!saved.fen)throw new Error("The online game is no longer active.");
+    const moveLog=await supabase.from("cz_game_moves").select("ply").eq("game_id",roomId).order("ply",{ascending:false}).limit(1);
+    if(moveLog.error)throw moveLog.error;
+    lastAppliedPly=Number(moveLog.data?.[0]?.ply)||0;
     if(saved.fen!==game.fen()){
       if(!await restoreOnlineMoveHistory(saved,roomId))throw new Error("Could not synchronize the latest board position.");
       lastOnlineFen=saved.fen;selected=null;legalTargets=[];boardArrows=[];
       refreshBoard();
     }
-    if(saved.current_turn===onlineColor&&game.turn()===onlineColor){
+    if(onlineExpectedTurn()===onlineColor&&game.turn()===onlineColor){
       $("onlineMessage").textContent="Your turn. Board synchronized.";
       if(dragTo)dragMain(square,dragTo);else clickMain(square);
     }else{
@@ -751,7 +754,7 @@ function clickMain(sq) {
     if (!roomId) { msg("You are not connected to an online game."); return; }
     if (!roomId || !onlineColor) { msg("The online room is not loaded yet. Please wait for the room to open."); return; }
     if (movePending) { msg("Sending your move. Please wait."); return; }
-    if (onlineColor !== game.turn()) { syncOnlineBoardForInput(sq); return; }
+    if (onlineExpectedTurn() !== onlineColor || onlineColor !== game.turn()) { syncOnlineBoardForInput(sq); return; }
   }
 
   const piece = game.get(sq);
@@ -1434,13 +1437,16 @@ async function enterOnlineGame(id, code, color) {
         stopClock();refreshBoard();$("onlineMessage").textContent="The online game ended by resignation.";return;
       }
       if(!saved?.fen||saved.status!=="playing")return;
+      const moveLog=await supabase.from("cz_game_moves").select("ply").eq("game_id",id).order("ply",{ascending:false}).limit(1);
+      if(moveLog.error)throw moveLog.error;
+      lastAppliedPly=Number(moveLog.data?.[0]?.ply)||0;
       const offer=await supabase.from("cz_game_draw_offers").select("offered_by").eq("game_id",id).maybeSingle();
       if(!offer.error){drawOfferBy=offer.data?.offered_by||null;$("drawOfferBtn").textContent=drawOfferBy?(drawOfferBy===user.id?"Draw offered — waiting":"Accept draw"):"Offer draw";}
       if(saved.fen!==game.fen()){
         if(!await restoreOnlineMoveHistory(saved,id))throw new Error("Server returned an invalid chess position or move history.");
         lastOnlineFen=saved.fen;selected=null;legalTargets=[];boardArrows=[];
         startOnlineClockIfNeeded();refreshBoard();
-        $("onlineMessage").textContent=saved.current_turn===onlineColor?"Opponent move received. Board synchronized.":"Board synchronized with the saved game.";
+        $("onlineMessage").textContent=onlineExpectedTurn()===onlineColor?"Opponent move received. Your turn. Board synchronized.":"Board synchronized. Waiting for opponent move.";
       } else {
         lastOnlineFen=saved.fen;
         if(!$("onlineMessage").textContent.startsWith("Move saved"))$("onlineMessage").textContent="Connected. Board is synchronized.";
