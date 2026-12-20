@@ -103,6 +103,14 @@
   let playerElo=Number(localStorage.getItem("cz_elo")||500);
   let onlinePollTimer=null, lastOnlineFen=null, onlineInitialFen=null, onlineClockStarted=false, lastAppliedPly=0, onlinePollBusy=false, onlineSyncEpoch=0, onlineReady=false;
   let resignation=null, resultDismissed=false, onlineDrawAgreed=false, drawOfferBy=null, computerReplyPending=false, beginnerReplyPending=false;
+  function updateDrawOfferUI(){
+    const incoming=!!drawOfferBy&&!!user&&drawOfferBy!==user.id;
+    const outgoing=!!drawOfferBy&&!!user&&drawOfferBy===user.id;
+    const offerButton=$("drawOfferBtn"),notice=$("drawOfferNotice"),declineButton=$("declineDrawBtn");
+    if(notice)notice.hidden=!incoming;
+    if(offerButton){offerButton.hidden=incoming||mode!=="online"||!roomId;offerButton.textContent=outgoing?"Draw offered · waiting":"Offer draw";offerButton.disabled=outgoing;}
+    if(declineButton)declineButton.hidden=!incoming;
+  }
   // Immediate preview uses the same renderer and saved preferences as Settings.
   function renderBoardPreviewImmediate(){renderSettingsBoardPreview();}
   function formatClock(ms){if(ms<=0)return "0:00";const total=Math.ceil(ms/1000),m=Math.floor(total/60),sec=total%60;return m+":"+String(sec).padStart(2,"0");}
@@ -1521,7 +1529,7 @@ async function enterOnlineGame(id, code, color, invitedTimeControlSeconds=null) 
       if(moveLog.error)throw moveLog.error;
       lastAppliedPly=Math.max(Number(moveLog.data?.[0]?.ply)||0,onlinePlyFromFen(saved.fen));
       const offer=await supabase.from("cz_game_draw_offers").select("offered_by").eq("game_id",id).maybeSingle();
-      if(!offer.error){drawOfferBy=offer.data?.offered_by||null;$("drawOfferBtn").textContent=drawOfferBy?(drawOfferBy===user.id?"Draw offered — waiting":"Accept draw"):"Offer draw";if($("declineDrawBtn"))$("declineDrawBtn").hidden=!drawOfferBy||drawOfferBy===user.id;}
+      if(!offer.error){drawOfferBy=offer.data?.offered_by||null;updateDrawOfferUI();}
       const loggedPly=Number(moveLog.data?.[0]?.ply)||0;
       const historyNeedsRestore=!onlineFenEquivalent(saved.fen,game.fen())||game.history().length<loggedPly;
       if(historyNeedsRestore){
@@ -1598,6 +1606,7 @@ async function sendOnlineMove() {
     catch(error){msg("Could not decline the draw: "+(error.message||"Try again."));}
     finally{button.disabled=false;}
   });
+  $("acceptDrawBtn")?.addEventListener("click",()=>{$("drawOfferBtn").click();});
   $("drawOfferBtn").onclick=async()=>{
     if(mode!=="online"||!roomId||!user||!onlineColor||!onlineReady||onlineDrawAgreed||game.game_over()||resignation){msg("Draw offers are available during an active online game.");return;}
     const button=$("drawOfferBtn");button.disabled=true;
