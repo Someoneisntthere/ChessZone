@@ -1440,7 +1440,7 @@ async function enterOnlineGame(id, code, color) {
       if(!saved?.fen||saved.status!=="playing")return;
       const moveLog=await supabase.from("cz_game_moves").select("ply").eq("game_id",id).order("ply",{ascending:false}).limit(1);
       if(moveLog.error)throw moveLog.error;
-      lastAppliedPly=Number(moveLog.data?.[0]?.ply)||0;
+      lastAppliedPly=Math.max(Number(moveLog.data?.[0]?.ply)||0,onlinePlyFromFen(saved.fen));
       const offer=await supabase.from("cz_game_draw_offers").select("offered_by").eq("game_id",id).maybeSingle();
       if(!offer.error){drawOfferBy=offer.data?.offered_by||null;$("drawOfferBtn").textContent=drawOfferBy?(drawOfferBy===user.id?"Draw offered — waiting":"Accept draw"):"Offer draw";}
       if(saved.fen!==game.fen()){
