@@ -207,7 +207,7 @@
     button.disabled=true;button.textContent=authMode==="register"?"CREATING ACCOUNT…":"LOGGING IN…";note.textContent="Connecting securely…";
     try{
       if(!window.supabase)throw new Error("The account service did not load. Refresh and try again.");
-      if(!supabase)supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+      if(!supabase)supabase=createChessZoneClient();
       const email=authEmailForUsername(n);
       let result;
       if(authMode==="register"){
@@ -2122,7 +2122,7 @@ async function sendOnlineMove() {
   async function restoreSavedLogin(){
     if(!window.supabase){$("usernameInput").focus();return;}
     try{
-      supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+      supabase=createChessZoneClient();
       const {data,error}=await supabase.auth.getSession();
       if(error)throw error;
       const sessionUser=data.session?.user;
