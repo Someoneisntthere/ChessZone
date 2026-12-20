@@ -1309,12 +1309,15 @@ async function restoreOnlineMoveHistory(saved, id) {
       const move=rebuilt.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"});
       if(!move){console.warn("Illegal move in online relay at ply",row.ply);return false;}
     }
-    if(rebuilt.fen()!==saved.fen){console.warn("Replayed move log does not match the saved board FEN.");return false;}
+    const rebuiltFields=rebuilt.fen().split(/\s+/),savedFields=String(saved.fen||"").split(/\s+/);
+    // Legacy clients stripped castling rights when loading FENs. Preserve the
+    // original PGN position and tolerate only that castling-field mismatch.
+    if(rebuiltFields.length<6||savedFields.length<6||[0,1,3,4,5].some(i=>rebuiltFields[i]!==savedFields[i])){console.warn("Replayed move log does not match the saved board position.");return false;}
     game=rebuilt;return true;
   }
   if(saved.pgn&&String(saved.pgn).trim()){
     const fromPgn=new Chess();
-    try{fromPgn.load_pgn(saved.pgn);if(fromPgn.fen()===saved.fen){game=fromPgn;return true;}}
+    try{fromPgn.load_pgn(saved.pgn);const a=fromPgn.fen().split(/\s+/),b=String(saved.fen||"").split(/\s+/);if(a.length>=6&&b.length>=6&&[0,1,3,4,5].every(i=>a[i]===b[i])){game=fromPgn;return true;}}
     catch(error){console.warn("Saved PGN could not be replayed:",error.message);}
   }
   try{game=new Chess(saved.fen);return true;}
