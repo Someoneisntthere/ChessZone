@@ -728,7 +728,7 @@ async function syncOnlineBoardForInput(square,dragTo=null){
     const moveLog=await supabase.from("cz_game_moves").select("ply").eq("game_id",roomId).order("ply",{ascending:false}).limit(1);
     if(moveLog.error)throw moveLog.error;
     lastAppliedPly=Math.max(Number(moveLog.data?.[0]?.ply)||0,onlinePlyFromFen(saved.fen));
-    if(saved.fen!==game.fen()){
+    if(!onlineFenEquivalent(saved.fen,game.fen())){
       if(!await restoreOnlineMoveHistory(saved,roomId))throw new Error("Could not synchronize the latest board position.");
       lastOnlineFen=saved.fen;selected=null;legalTargets=[];boardArrows=[];
       refreshBoard();
@@ -1287,6 +1287,8 @@ function clickMain(sq) {
   
 function startOnlineClockIfNeeded(){if(onlineClockStarted||mode!=="online"||!onlineInitialFen||game.fen()===onlineInitialFen)return;onlineClockStarted=true;startClock(600);}
 
+function onlineFenEquivalent(a,b){const x=String(a||"").split(/\s+/),y=String(b||"").split(/\s+/);return x.length>=6&&y.length>=6&&[0,1,3,4,5].every(i=>x[i]===y[i]);}
+
 async function restoreOnlineMoveHistory(saved, id) {
   // FEN alone restores a board but loses its move list. Rebuild from the
   // original FEN stored in the PGN header, then replay every persisted ply.
@@ -1317,7 +1319,7 @@ async function restoreOnlineMoveHistory(saved, id) {
   }
   if(saved.pgn&&String(saved.pgn).trim()){
     const fromPgn=new Chess();
-    try{fromPgn.load_pgn(saved.pgn);const a=fromPgn.fen().split(/\s+/),b=String(saved.fen||"").split(/\s+/);if(a.length>=6&&b.length>=6&&[0,1,3,4,5].every(i=>a[i]===b[i])){game=fromPgn;return true;}}
+    try{fromPgn.load_pgn(saved.pgn);if(onlineFenEquivalent(fromPgn.fen(),saved.fen)){game=fromPgn;return true;}}
     catch(error){console.warn("Saved PGN could not be replayed:",error.message);}
   }
   try{game=new Chess(saved.fen);return true;}
@@ -1400,7 +1402,7 @@ async function enterOnlineGame(id, code, color) {
   lastAppliedPly=Math.max(lastAppliedPly,onlinePlyFromFen(game.fen()));
 
   flipped = onlineColor === "b";
-  lastOnlineFen = game.fen();
+  lastOnlineFen = data.fen || game.fen();
   onlineInitialFen = game.fen();
   clockEnabled = true; clockExpired = false; clockMs = {w:600000,b:600000}; clockLast = 0; paintClocks();
   // Do not allow moves until the Realtime channel has actually subscribed.
@@ -1469,7 +1471,7 @@ async function enterOnlineGame(id, code, color) {
       const offer=await supabase.from("cz_game_draw_offers").select("offered_by").eq("game_id",id).maybeSingle();
       if(!offer.error){drawOfferBy=offer.data?.offered_by||null;$("drawOfferBtn").textContent=drawOfferBy?(drawOfferBy===user.id?"Draw offered — waiting":"Accept draw"):"Offer draw";}
       const loggedPly=Number(moveLog.data?.[0]?.ply)||0;
-      const historyNeedsRestore=saved.fen!==game.fen()||game.history().length<loggedPly;
+      const historyNeedsRestore=!onlineFenEquivalent(saved.fen,game.fen())||game.history().length<loggedPly;
       if(historyNeedsRestore){
         if(!await restoreOnlineMoveHistory(saved,id))throw new Error("Server returned an invalid chess position or move history.");
         lastOnlineFen=saved.fen;selected=null;legalTargets=[];boardArrows=[];
