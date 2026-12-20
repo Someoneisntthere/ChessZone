@@ -615,22 +615,53 @@ function chooseFallbackComputerMove(){
   }
   return best;
 }
+function openingBookCandidates(legalMoves){
+  const history=game.history().map(normalizeOpeningMove);
+  if(history.length>=18||!Array.isArray(window.CZ_OPENINGS))return [];
+  const matching=new Set();
+  for(const entry of window.CZ_OPENINGS){
+    const line=entry.moves;
+    if(!Array.isArray(line)||line.length<=history.length||line.length>18)continue;
+    let matches=true;
+    for(let i=0;i<history.length;i++){
+      if(normalizeOpeningMove(line[i])!==history[i]){matches=false;break;}
+    }
+    if(matches)matching.add(normalizeOpeningMove(line[history.length]));
+  }
+  return legalMoves.filter(move=>matching.has(normalizeOpeningMove(move.san)));
+}
+function chooseVariedBotMove(pool,profile){
+  if(!pool.length)return null;
+  const windowSize=profile.choiceWindow??0;
+  const bestScore=pool[0].score;
+  const nearBest=pool.filter(item=>bestScore-item.score<=windowSize);
+  const choices=nearBest.length?nearBest:pool.slice(0,1);
+  const weights=choices.map((item,index)=>1/(1+index*index));
+  let roll=Math.random()*weights.reduce((sum,value)=>sum+value,0);
+  for(let i=0;i<choices.length;i++){roll-=weights[i];if(roll<=0)return choices[i].move;}
+  return choices[0].move;
+}
 async function chooseComputerMove(){
   const level=$("botLevel").value,profile=botProfiles[level]||botProfiles.Beginner;
   const legal=game.moves({verbose:true});if(!legal.length)return null;
+  // The weakest bot is intentionally unpredictable; other bots use different
+  // Stockfish skill settings and choose among several strong book continuations.
+  if(level==="Worstfish")return legal[Math.floor(Math.random()*legal.length)];
+  if(level==="Beginner"&&Math.random()<(profile.randomChance||0))return legal[Math.floor(Math.random()*legal.length)];
   try{
-    // Search with full tactical strength, then vary among near-best candidates to give each bot a personality.
-    const result=await getStockfishBestMove(game.fen(),20,profile.thinkMs);
+    const result=await getStockfishBestMove(game.fen(),profile.skill??10,profile.thinkMs);
     cacheReviewEngineResult(game.fen(),result);
-    const candidates=(result&&result.candidates||[]).map(item=>({...item,move:legal.find(move=>uciForMove(move)===item.move)})).filter(item=>item.move);
+    const candidates=(result&&result.candidates||[])
+      .map(item=>({...item,move:legal.find(move=>uciForMove(move)===item.move)}))
+      .filter(item=>item.move)
+      .sort((a,b)=>b.score-a.score);
     if(candidates.length){
-      const bestScore=candidates[0].score;
-      const tolerance=profile.choiceWindow??0;
-      const pool=candidates.filter(item=>bestScore-item.score<=tolerance);
-      const weights=pool.map((item,index)=>1/(1+index*index));
-      let roll=Math.random()*weights.reduce((a,b)=>a+b,0),chosen=pool[0];
-      for(let i=0;i<pool.length;i++){roll-=weights[i];if(roll<=0){chosen=pool[i];break;}}
-      return chosen.move;
+      // Prefer engine-approved moves that continue a recognised opening line.
+      // This creates real repertoire variety without choosing illegal book moves.
+      const bookMoves=openingBookCandidates(legal);
+      const bookPool=candidates.filter(item=>bookMoves.some(move=>uciForMove(move)===uciForMove(item.move)));
+      const selected=chooseVariedBotMove(bookPool.length?bookPool:candidates,profile);
+      if(selected)return selected;
     }
     if(result&&result.best){const found=legal.find(move=>uciForMove(move)===result.best);if(found)return found;}
   }catch(error){console.warn("Stockfish unavailable; using local fallback:",error);}
