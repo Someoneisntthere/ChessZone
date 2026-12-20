@@ -475,7 +475,7 @@
     }
     return false;
   }
-  function normalizeOpeningMove(move){return String(move||"").replace(/[+#?!]+/g,"").replace(/e\\.p\\./gi,"").trim();}
+  function normalizeOpeningMove(move){return String(move||"").replace(/[+#?!]+/g,"").replace(/e\.p\./gi,"").trim();}
   function updateOpeningName(history){
     const label=$("openingName");if(!label)return;
     const played=(history||game.history()).map(normalizeOpeningMove);
