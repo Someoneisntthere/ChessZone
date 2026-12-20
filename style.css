@@ -505,7 +505,8 @@ h1 span, .brand span span {
   width: 22%;
   height: 22%;
   border-radius: 50%;
-  background: #17111288;
+  background: #f7e7c8d9;
+  box-shadow: 0 0 0 2px #17111255;
   position: absolute;
 }
 
