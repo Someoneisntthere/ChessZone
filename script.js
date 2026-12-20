@@ -108,7 +108,7 @@
     const outgoing=!!drawOfferBy&&!!user&&drawOfferBy===user.id;
     const offerButton=$("drawOfferBtn"),notice=$("drawOfferNotice"),declineButton=$("declineDrawBtn");
     if(notice)notice.hidden=!incoming;
-    if(offerButton){offerButton.hidden=incoming||mode!=="online"||!roomId;offerButton.textContent=outgoing?"Draw offered · waiting":"Offer draw";offerButton.disabled=outgoing;}
+    if(offerButton){offerButton.hidden=incoming||mode!=="online"||!roomId||onlineDrawAgreed;offerButton.textContent=outgoing?"Draw offered · waiting":"Offer draw";offerButton.disabled=outgoing;}
     if(declineButton)declineButton.hidden=!incoming;
   }
   // Immediate preview uses the same renderer and saved preferences as Settings.
