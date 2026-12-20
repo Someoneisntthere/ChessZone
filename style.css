@@ -2742,3 +2742,8 @@ body:has(#page-play.active #gameModeCard[hidden]) .board-column{position:relativ
 .draw-decline-button{color:#fff;background:rgba(54,4,14,.45);border:1px solid rgba(255,220,225,.65);}
 @media(min-width:700px){.draw-offer-notice{grid-template-columns:64px minmax(0,1fr);padding:22px}.draw-offer-emblem{width:64px;height:64px}.draw-offer-actions{grid-column:1/-1;grid-template-columns:1fr 1fr}.draw-offer-actions button{min-width:0;}}
 @media(max-width:760px){.draw-offer-notice{top:50%;width:min(390px,calc(100% - 18px));padding:15px;gap:10px}.draw-offer-actions button{min-height:42px;padding:9px 8px;}}
+
+/* Match the sidebar's clean outlined icon treatment for the draw handshake. */
+.draw-offer-emblem{font-size:0;}
+.draw-offer-emblem svg{display:block;width:34px;height:34px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+@media(min-width:700px){.draw-offer-emblem svg{width:39px;height:39px;}}
