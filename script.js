@@ -475,7 +475,26 @@
     }
     return false;
   }
-  function renderMoves(){const hist=game.history();$("moveCount").textContent=hist.length;$("moveHistory").innerHTML="";if(!hist.length){$("moveHistory").innerHTML='<p class="muted small-text">Your moves will appear here.</p>';return;}for(let i=0;i<hist.length;i+=2){const row=document.createElement("div");row.className="move-row";row.innerHTML=`<span class="move-num">${i/2+1}.</span><span>${hist[i]||""}</span><span>${hist[i+1]||""}</span>`;$("moveHistory").append(row);}}
+  function normalizeOpeningMove(move){return String(move||"").replace(/[+#?!]+/g,"").replace(/e\\.p\\./gi,"").trim();}
+  function updateOpeningName(history){
+    const label=$("openingName");if(!label)return;
+    const played=(history||game.history()).map(normalizeOpeningMove);
+    if(!played.length){label.textContent="Starting Position";label.title="No moves played yet";return;}
+    const book=Array.isArray(window.CZ_OPENINGS)?window.CZ_OPENINGS:[];
+    let best=null,bestLength=0;
+    for(const entry of book){
+      const line=entry.moves;
+      if(!Array.isArray(line)||line.length<bestLength||line.length>played.length)continue;
+      let matches=true;
+      for(let i=0;i<line.length;i++){if(normalizeOpeningMove(line[i])!==played[i]){matches=false;break;}}
+      if(matches&&(line.length>bestLength||(line.length===bestLength&&(!best||entry.name.length>best.name.length)))){
+        best=entry;bestLength=line.length;
+      }
+    }
+    label.textContent=best?best.name:"Unclassified opening";
+    label.title=best?"ECO "+best.eco+" · "+bestLength+" half-moves matched":"No matching opening in the local opening book";
+  }
+  function renderMoves(){const hist=game.history();$("moveCount").textContent=hist.length;updateOpeningName(hist);$("moveHistory").innerHTML="";if(!hist.length){$("moveHistory").innerHTML='<p class="muted small-text">Your moves will appear here.</p>';return;}for(let i=0;i<hist.length;i+=2){const row=document.createElement("div");row.className="move-row";row.innerHTML=`<span class="move-num">${i/2+1}.</span><span>${hist[i]||""}</span><span>${hist[i+1]||""}</span>`;$("moveHistory").append(row);}}
   console.log("TURN CHECK:", {mode, onlineColor, gameTurn: game.turn()});
   console.log("ONLINE CHECK:", mode, onlineColor, game.turn());
   
