@@ -713,6 +713,7 @@ function requestPlayerMove(from,to){
   completePlayerMove(from,to,"q");
 }
 
+function onlinePlyFromFen(fen){const fields=String(fen||"").split(/\\s+/),turn=fields[1],fullmove=Number(fields[5]);if((turn!=="w"&&turn!=="b")||!Number.isInteger(fullmove)||fullmove<1)return 0;return turn==="b"?2*(fullmove-1)+1:2*(fullmove-1);}
 function onlineExpectedTurn(){return (lastAppliedPly+1)%2===1?"w":"b";}
 async function syncOnlineBoardForInput(square,dragTo=null){
   if(onlineInputSyncBusy||mode!=="online"||!roomId||!supabase||!onlineColor)return;
@@ -726,7 +727,7 @@ async function syncOnlineBoardForInput(square,dragTo=null){
     if(!saved||saved.status!=="playing"||!saved.fen)throw new Error("The online game is no longer active.");
     const moveLog=await supabase.from("cz_game_moves").select("ply").eq("game_id",roomId).order("ply",{ascending:false}).limit(1);
     if(moveLog.error)throw moveLog.error;
-    lastAppliedPly=Number(moveLog.data?.[0]?.ply)||0;
+    lastAppliedPly=Math.max(Number(moveLog.data?.[0]?.ply)||0,onlinePlyFromFen(saved.fen));
     if(saved.fen!==game.fen()){
       if(!await restoreOnlineMoveHistory(saved,roomId))throw new Error("Could not synchronize the latest board position.");
       lastOnlineFen=saved.fen;selected=null;legalTargets=[];boardArrows=[];
