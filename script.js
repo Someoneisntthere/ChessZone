@@ -1288,25 +1288,37 @@ function clickMain(sq) {
 function startOnlineClockIfNeeded(){if(onlineClockStarted||mode!=="online"||!onlineInitialFen||game.fen()===onlineInitialFen)return;onlineClockStarted=true;startClock(600);}
 
 async function restoreOnlineMoveHistory(saved, id) {
-  // Loading only FEN recreates the position but discards the move list.
-  // Prefer the saved PGN; if it is missing/stale, rebuild from the relay log.
+  // FEN alone restores a board but loses its move list. Rebuild from the
+  // original FEN stored in the PGN header, then replay every persisted ply.
+  const relay=await supabase.from("cz_game_moves").select("uci,ply").eq("game_id",id).order("ply",{ascending:true});
+  if(relay.error)console.warn("Online move-history relay unavailable:",relay.error.message);
+  const rows=Array.isArray(relay.data)?relay.data:[];
+  if(rows.length){
+    let startFen=null;
+    const pgn=String(saved.pgn||"");
+    const fenHeader=pgn.match(/^\[FEN\s+"([^"]+)"\]/m);
+    if(fenHeader)startFen=fenHeader[1];
+    let rebuilt;
+    try{rebuilt=startFen?new Chess(startFen):new Chess();}
+    catch(error){console.warn("Could not load the original game position:",error.message);return false;}
+    for(let i=0;i<rows.length;i++){
+      const row=rows[i],uci=String(row.uci||"");
+      if(Number(row.ply)!==i+1||!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)){
+        console.warn("Invalid or out-of-order online relay at ply",row.ply);return false;
+      }
+      const move=rebuilt.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"});
+      if(!move){console.warn("Illegal move in online relay at ply",row.ply);return false;}
+    }
+    if(rebuilt.fen()!==saved.fen){console.warn("Replayed move log does not match the saved board FEN.");return false;}
+    game=rebuilt;return true;
+  }
   if(saved.pgn&&String(saved.pgn).trim()){
     const fromPgn=new Chess();
-    try{
-      if(fromPgn.load_pgn(saved.pgn)&&fromPgn.fen()===saved.fen){game=fromPgn;return true;}
-    }catch(error){console.warn("Saved PGN could not be replayed:",error.message);}
+    try{fromPgn.load_pgn(saved.pgn);if(fromPgn.fen()===saved.fen){game=fromPgn;return true;}}
+    catch(error){console.warn("Saved PGN could not be replayed:",error.message);}
   }
-  const relay=await supabase.from("cz_game_moves").select("uci,ply").eq("game_id",id).order("ply",{ascending:true});
-  if(!relay.error&&Array.isArray(relay.data)&&relay.data.length){
-    const rebuilt=new Chess();
-    for(const row of relay.data){
-      const uci=String(row.uci||"");
-      const move=rebuilt.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"});
-      if(!move){console.warn("Invalid move in online relay at ply",row.ply);break;}
-    }
-    if(rebuilt.fen()===saved.fen){game=rebuilt;return true;}
-  }else if(relay.error){console.warn("Online move-history relay unavailable:",relay.error.message);}
-  try{game=parseCustomPosition(saved.fen);return true;}catch(error){console.warn("Could not restore online position:",error.message);return false;}
+  try{game=parseCustomPosition(saved.fen);return true;}
+  catch(error){console.warn("Could not restore online position:",error.message);return false;}
 }
 
 async function enterOnlineGame(id, code, color) {
@@ -1443,7 +1455,9 @@ async function enterOnlineGame(id, code, color) {
       lastAppliedPly=Math.max(Number(moveLog.data?.[0]?.ply)||0,onlinePlyFromFen(saved.fen));
       const offer=await supabase.from("cz_game_draw_offers").select("offered_by").eq("game_id",id).maybeSingle();
       if(!offer.error){drawOfferBy=offer.data?.offered_by||null;$("drawOfferBtn").textContent=drawOfferBy?(drawOfferBy===user.id?"Draw offered — waiting":"Accept draw"):"Offer draw";}
-      if(saved.fen!==game.fen()){
+      const loggedPly=Number(moveLog.data?.[0]?.ply)||0;
+      const historyNeedsRestore=saved.fen!==game.fen()||game.history().length<loggedPly;
+      if(historyNeedsRestore){
         if(!await restoreOnlineMoveHistory(saved,id))throw new Error("Server returned an invalid chess position or move history.");
         lastOnlineFen=saved.fen;selected=null;legalTargets=[];boardArrows=[];
         startOnlineClockIfNeeded();refreshBoard();
