@@ -1399,6 +1399,7 @@ async function enterOnlineGame(id, code, color, invitedTimeControlSeconds=null) 
   legalTargets = [];
   roomId = id;
   mode = "online";
+  updateDrawOfferUI();
 
   // Try to load the room row, but do not leave the board permanently locked
   // if the optional SELECT is slow or blocked by row-level security. Both entry
@@ -1602,9 +1603,9 @@ async function sendOnlineMove() {
   $("declineDrawBtn")?.addEventListener("click",async()=>{
     if(mode!=="online"||!roomId||!user||!drawOfferBy||drawOfferBy===user.id)return;
     const button=$("declineDrawBtn");button.disabled=true;
-    try{const response=await supabase.rpc("cz_decline_draw",{game_id:roomId});if(response.error)throw response.error;drawOfferBy=null;$("drawOfferBtn").textContent="Offer draw";button.hidden=true;$("onlineMessage").textContent="You declined the draw offer. The game continues.";}
+    try{const response=await supabase.rpc("cz_decline_draw",{game_id:roomId});if(response.error)throw response.error;drawOfferBy=null;updateDrawOfferUI();$("onlineMessage").textContent="You declined the draw offer. The game continues.";}
     catch(error){msg("Could not decline the draw: "+(error.message||"Try again."));}
-    finally{button.disabled=false;}
+    finally{button.disabled=false;updateDrawOfferUI();}
   });
   $("acceptDrawBtn")?.addEventListener("click",()=>{$("drawOfferBtn").click();});
   $("drawOfferBtn").onclick=async()=>{
@@ -1614,10 +1615,10 @@ async function sendOnlineMove() {
       const response=await supabase.rpc("cz_offer_draw",{game_id:roomId});
       if(response.error)throw response.error;
       const result=Array.isArray(response.data)?response.data[0]:response.data;
-      if(result?.status==="draw"){onlineDrawAgreed=true;drawOfferBy=null;if($("declineDrawBtn"))$("declineDrawBtn").hidden=true;stopClock();refreshBoard();$("onlineMessage").textContent="Both players agreed to a draw. The result has been recorded.";}
-       else{drawOfferBy=user.id;button.textContent="Draw offered — waiting";if($("declineDrawBtn"))$("declineDrawBtn").hidden=true;$("onlineMessage").textContent="Draw offered. Your opponent must accept or decline."; }
+      if(result?.status==="draw"){onlineDrawAgreed=true;drawOfferBy=null;updateDrawOfferUI();stopClock();refreshBoard();$("onlineMessage").textContent="Both players agreed to a draw. The result has been recorded.";}
+       else{drawOfferBy=user.id;updateDrawOfferUI();$("onlineMessage").textContent="Draw offered. Your opponent must accept or decline."; }
     }catch(error){msg("Could not send or accept the draw: "+(error.message||"Try again."));}
-    finally{button.disabled=false;}
+    finally{button.disabled=false;updateDrawOfferUI();}
   };
   $("leaveGame").onclick=async()=>{
     if(mode==="online"&&roomId&&user&&!resignation&&!game.game_over()){
