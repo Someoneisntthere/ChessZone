@@ -1521,7 +1521,7 @@ async function enterOnlineGame(id, code, color, invitedTimeControlSeconds=null) 
       if(moveLog.error)throw moveLog.error;
       lastAppliedPly=Math.max(Number(moveLog.data?.[0]?.ply)||0,onlinePlyFromFen(saved.fen));
       const offer=await supabase.from("cz_game_draw_offers").select("offered_by").eq("game_id",id).maybeSingle();
-      if(!offer.error){drawOfferBy=offer.data?.offered_by||null;$("drawOfferBtn").textContent=drawOfferBy?(drawOfferBy===user.id?"Draw offered — waiting":"Accept draw"):"Offer draw";}
+      if(!offer.error){drawOfferBy=offer.data?.offered_by||null;$("drawOfferBtn").textContent=drawOfferBy?(drawOfferBy===user.id?"Draw offered — waiting":"Accept draw"):"Offer draw";if($("declineDrawBtn"))$("declineDrawBtn").hidden=!drawOfferBy||drawOfferBy===user.id;}
       const loggedPly=Number(moveLog.data?.[0]?.ply)||0;
       const historyNeedsRestore=!onlineFenEquivalent(saved.fen,game.fen())||game.history().length<loggedPly;
       if(historyNeedsRestore){
@@ -1591,6 +1591,13 @@ async function sendOnlineMove() {
   }finally{movePending=false;}
 }
 
+  $("declineDrawBtn")?.addEventListener("click",async()=>{
+    if(mode!=="online"||!roomId||!user||!drawOfferBy||drawOfferBy===user.id)return;
+    const button=$("declineDrawBtn");button.disabled=true;
+    try{const response=await supabase.rpc("cz_decline_draw",{game_id:roomId});if(response.error)throw response.error;drawOfferBy=null;$("drawOfferBtn").textContent="Offer draw";button.hidden=true;$("onlineMessage").textContent="You declined the draw offer. The game continues.";}
+    catch(error){msg("Could not decline the draw: "+(error.message||"Try again."));}
+    finally{button.disabled=false;}
+  });
   $("drawOfferBtn").onclick=async()=>{
     if(mode!=="online"||!roomId||!user||!onlineColor||!onlineReady||onlineDrawAgreed||game.game_over()||resignation){msg("Draw offers are available during an active online game.");return;}
     const button=$("drawOfferBtn");button.disabled=true;
@@ -1598,8 +1605,7 @@ async function sendOnlineMove() {
       const response=await supabase.rpc("cz_offer_draw",{game_id:roomId});
       if(response.error)throw response.error;
       const result=Array.isArray(response.data)?response.data[0]:response.data;
-      if(result?.status==="draw"){onlineDrawAgreed=true;stopClock();refreshBoard();$("onlineMessage").textContent="Both players agreed to a draw.";}
-      else{drawOfferBy=user.id;button.textContent="Draw offered — waiting";$("onlineMessage").textContent="Draw offered. Your opponent must accept.";}
+      if(result?.status==="draw"){onlineDrawAgreed=true;drawOfferBy=null;if($("declineDrawBtn"))$("declineDrawBtn").hidden=true;stopClock();refreshBoard();$("onlineMessage").textContent="Both players agreed to a draw. The result has been recorded.";}\n       else{drawOfferBy=user.id;button.textContent="Draw offered — waiting";if($("declineDrawBtn"))$("declineDrawBtn").hidden=true;$("onlineMessage").textContent="Draw offered. Your opponent must accept or decline."; }
     }catch(error){msg("Could not send or accept the draw: "+(error.message||"Try again."));}
     finally{button.disabled=false;}
   };
