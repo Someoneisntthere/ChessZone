@@ -9,6 +9,8 @@ set search_path to 'public'
 as $function$
 declare
   g public.cz_games%rowtype;
+  logged_ply integer;
+  fen_ply integer;
   next_ply integer;
   expected_mover text;
 begin
@@ -23,9 +25,17 @@ begin
   if g.status <> 'playing' then raise exception 'Game is finished.'; end if;
   if g.fen <> expected_fen then raise exception 'Position changed. Sync the board and retry.'; end if;
 
-  select coalesce(max(ply), 0) + 1 into next_ply
+  select coalesce(max(ply), 0) into logged_ply
   from public.cz_game_moves
   where cz_game_moves.game_id = cz_relay_move.game_id;
+
+  -- FEN provides a safe fallback for games created before the move relay log.
+  fen_ply := case
+    when split_part(g.fen, ' ', 2) = 'b'
+      then 2 * (split_part(g.fen, ' ', 6)::integer - 1) + 1
+    else 2 * (split_part(g.fen, ' ', 6)::integer - 1)
+  end;
+  next_ply := greatest(logged_ply, fen_ply) + 1;
 
   -- White owns odd-numbered plies; Black owns even-numbered plies.
   expected_mover := case when mod(next_ply, 2) = 1 then 'w' else 'b' end;
@@ -41,6 +51,9 @@ begin
   end if;
   if next_turn <> (case when expected_mover = 'w' then 'b' else 'w' end) then
     raise exception 'The next turn must alternate after move %.', next_ply;
+  end if;
+  if split_part(new_fen, ' ', 2) <> next_turn then
+    raise exception 'The submitted board position has the wrong next turn.';
   end if;
 
   insert into public.cz_game_moves(game_id, ply, player_id, uci, san, fen, pgn)
