@@ -1605,7 +1605,8 @@ async function sendOnlineMove() {
       const response=await supabase.rpc("cz_offer_draw",{game_id:roomId});
       if(response.error)throw response.error;
       const result=Array.isArray(response.data)?response.data[0]:response.data;
-      if(result?.status==="draw"){onlineDrawAgreed=true;drawOfferBy=null;if($("declineDrawBtn"))$("declineDrawBtn").hidden=true;stopClock();refreshBoard();$("onlineMessage").textContent="Both players agreed to a draw. The result has been recorded.";}\n       else{drawOfferBy=user.id;button.textContent="Draw offered — waiting";if($("declineDrawBtn"))$("declineDrawBtn").hidden=true;$("onlineMessage").textContent="Draw offered. Your opponent must accept or decline."; }
+      if(result?.status==="draw"){onlineDrawAgreed=true;drawOfferBy=null;if($("declineDrawBtn"))$("declineDrawBtn").hidden=true;stopClock();refreshBoard();$("onlineMessage").textContent="Both players agreed to a draw. The result has been recorded.";}
+       else{drawOfferBy=user.id;button.textContent="Draw offered — waiting";if($("declineDrawBtn"))$("declineDrawBtn").hidden=true;$("onlineMessage").textContent="Draw offered. Your opponent must accept or decline."; }
     }catch(error){msg("Could not send or accept the draw: "+(error.message||"Try again."));}
     finally{button.disabled=false;}
   };
