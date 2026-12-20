@@ -96,7 +96,7 @@
   $("customTurn")?.addEventListener("change",updateCustomPositionStatus);
   updateCustomPositionStatus();
 
-  let game = new Chess(), mode = "computer", selected = null, legalTargets = [], flipped = false, roomId = null, gameChannel = null, inviteChannel = null, pendingInvite = null, onlineColor = null;
+  let game = new Chess(), mode = "computer", selected = null, legalTargets = [], flipped = false, playerColor = "w", computerColor = "b", roomId = null, gameChannel = null, inviteChannel = null, pendingInvite = null, onlineColor = null;
   let lessonIndex = 0, lessonGame = null, currentLesson = 0, dragStart = null, dragPointerStart = null, dragHasMoved = false, rightDragStart = null, suppressBoardClickUntil = 0, boardArrows = [];
   let wins = Number(localStorage.getItem("cz_wins") || 0), xp = Number(localStorage.getItem("cz_xp") || 0);
   let clockMs={w:0,b:0}, clockLast=0, clockTimer=null, clockEnabled=false, clockExpired=false, ratedResultApplied=false;
@@ -111,7 +111,7 @@
   function startClock(seconds){stopClock();clockEnabled=seconds>0;clockExpired=false;clockMs={w:seconds*1000,b:seconds*1000};clockLast=Date.now();paintClocks();if(!clockEnabled)return;clockTimer=setInterval(()=>{if(clockExpired||game.game_over())return;const now=Date.now(),elapsed=now-clockLast;clockLast=now;const side=game.turn();clockMs[side]=Math.max(0,clockMs[side]-elapsed);paintClocks();if(clockMs[side]<=0){clockExpired=true;stopClock();refreshBoard();const winner=side==="w"?"Black":"White";msg(winner+" wins on time.");}},250);}
   function selectedTimeSeconds(){return Number($("timeControl")?.value||0);}
   function setDefaultTime(seconds){if($("timeControl"))$("timeControl").value=String(seconds);return seconds;}
-  function updateEloAfterComputerGame(){if(mode!=="computer"||ratedResultApplied||(!game.game_over()&&!clockExpired))return;ratedResultApplied=true;const bot=botProfiles[$("botLevel").value]?.rating||500;const score=game.in_checkmate()?(game.turn()==="b"?1:0):clockExpired?(game.turn()==="b"?1:0):0.5;const expected=1/(1+Math.pow(10,(bot-playerElo)/400));const change=(playerElo-bot>=400&&score>0)?0:Math.round(32*(score-expected));playerElo=Math.max(100,Math.round(playerElo+change));localStorage.setItem("cz_elo",String(playerElo));$("eloRating").textContent=playerElo;$("sideUsername").textContent=playerElo+" • "+username;$("topUsername").textContent=playerElo+" • "+username;if(supabase&&user)supabase.from("cz_profiles").update({elo:playerElo}).eq("id",user.id).then(({error})=>{if(error)console.warn("Could not sync rating:",error.message);else loadFriends();});const note=change>=0?"+"+change:String(change);$("gameResultText").textContent+=" Rating "+note+" (bot rating "+bot+").";}
+  function updateEloAfterComputerGame(){if(mode!=="computer"||ratedResultApplied||(!game.game_over()&&!clockExpired))return;ratedResultApplied=true;const bot=botProfiles[$("botLevel").value]?.rating||500;const winnerColor=game.turn()==="w"?"b":"w",score=game.in_checkmate()||clockExpired?(winnerColor===playerColor?1:0):0.5;const expected=1/(1+Math.pow(10,(bot-playerElo)/400));const change=(playerElo-bot>=400&&score>0)?0:Math.round(32*(score-expected));playerElo=Math.max(100,Math.round(playerElo+change));localStorage.setItem("cz_elo",String(playerElo));$("eloRating").textContent=playerElo;$("sideUsername").textContent=playerElo+" • "+username;$("topUsername").textContent=playerElo+" • "+username;if(supabase&&user)supabase.from("cz_profiles").update({elo:playerElo}).eq("id",user.id).then(({error})=>{if(error)console.warn("Could not sync rating:",error.message);else loadFriends();});const note=change>=0?"+"+change:String(change);$("gameResultText").textContent+=" Rating "+note+" (bot rating "+bot+").";}
   function msg(text){const el=$("globalMessage");el.textContent=text;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),3000);}
   function setConnection(text,ok=false){$("connectionLabel").textContent=text;$("connectionLabel").style.color=ok?"#65d99b":"#aaa";}
   function isSafeUsername(value){
@@ -480,7 +480,7 @@
   console.log("ONLINE CHECK:", mode, onlineColor, game.turn());
   
 
-function dragMain(from,to){if(!gameStarted){msg("Press Start game to begin.");return;}if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||!onlineColor||movePending))return;if(mode==="online"&&onlineColor!==game.turn()){syncOnlineBoardForInput(from,to);return;}requestPlayerMove(from,to);}
+function dragMain(from,to){if(!gameStarted){msg("Press Start game to begin.");return;}if(game.game_over()||clockExpired)return;if(mode==="computer"&&game.turn()!==playerColor)return;if(mode==="online"&&(!roomId||!onlineColor||movePending))return;if(mode==="online"&&onlineColor!==game.turn()){syncOnlineBoardForInput(from,to);return;}requestPlayerMove(from,to);}
 function searchBotPosition(position, depth, alpha, beta, maximizingBlack){
   if(depth<=0||position.game_over())return evalForBlack(position);
   const moves=position.moves({verbose:true});
@@ -641,16 +641,16 @@ function maybeShowBrilliantMove(beforeFen,move){
   }).catch(error=>console.debug("Brilliant move check skipped:",error));
 }
 function scheduleComputerReply(){
-  if(mode!=="computer"||game.turn()!=="b"||game.game_over()||clockExpired||computerReplyPending)return;
+  if(mode!=="computer"||game.turn()!==computerColor||game.game_over()||clockExpired||computerReplyPending)return;
   computerReplyPending=true;
   const positionFen=game.fen();
   const profile=botProfiles[$("botLevel").value]||botProfiles.Beginner;
   $("gameStatus").textContent=profile.name+" is thinking…";
   setTimeout(async()=>{
     try{
-      if(mode!=="computer"||game.turn()!=="b"||game.game_over()||clockExpired||game.fen()!==positionFen)return;
+      if(mode!=="computer"||game.turn()!==computerColor||game.game_over()||clockExpired||game.fen()!==positionFen)return;
       const choice=await chooseComputerMove();
-      if(mode!=="computer"||game.turn()!=="b"||game.game_over()||clockExpired||game.fen()!==positionFen)return;
+      if(mode!=="computer"||game.turn()!==computerColor||game.game_over()||clockExpired||game.fen()!==positionFen)return;
       const legal=game.moves({verbose:true});
       const selectedMove=choice&&legal.find(m=>m.from===choice.from&&m.to===choice.to&&(m.promotion||"")===(choice.promotion||""));
       const moveToPlay=selectedMove||legal[0];
@@ -663,7 +663,7 @@ function scheduleComputerReply(){
     }catch(error){
       console.error("Computer engine error; using legal fallback:",error);
       const legal=game.moves({verbose:true});
-      if(mode==="computer"&&game.turn()==="b"&&legal.length){const fallback=legal[Math.floor(Math.random()*legal.length)];game.move({from:fallback.from,to:fallback.to,promotion:fallback.promotion||"q"});refreshBoard();}
+      if(mode==="computer"&&game.turn()===computerColor&&legal.length){const fallback=legal[Math.floor(Math.random()*legal.length)];game.move({from:fallback.from,to:fallback.to,promotion:fallback.promotion||"q"});refreshBoard();}
     }finally{computerReplyPending=false;}
   },90);
 }
@@ -701,8 +701,8 @@ function completePlayerMove(from,to,promotion){
   selected=null;legalTargets=[];
   if(!move){refreshBoard();return;}
   boardArrows=[];scheduleBackgroundReviewEvaluation(game.fen());
-  if(mode==="computer"&&move.color==="w")maybeShowBrilliantMove(beforeFen,move);
-  if(mode==="computer"&&game.turn()==="b")scheduleComputerReply();
+  if(mode==="computer"&&move.color===playerColor)maybeShowBrilliantMove(beforeFen,move);
+  if(mode==="computer"&&game.turn()===computerColor)scheduleComputerReply();
   refreshBoard();if(mode==="online")sendOnlineMove();
 }
 function requestPlayerMove(from,to){
@@ -751,6 +751,7 @@ function clickMain(sq) {
   if(Date.now()<suppressBoardClickUntil)return;
   if(!gameStarted){msg("Press Start game to begin.");return;}
   if (game.game_over()||clockExpired) return;
+  if(mode==="computer"&&game.turn()!==playerColor)return;
   if (mode === "online") {
     if (!roomId) { msg("You are not connected to an online game."); return; }
     if (!roomId || !onlineColor) { msg("The online room is not loaded yet. Please wait for the room to open."); return; }
@@ -779,7 +780,7 @@ function clickMain(sq) {
 
  let gameStarted=false;
  function prepareGameLobby(){gameStarted=false;$("ccGameInfo").hidden=true;stopClock();resetOnlineConnection();mode="computer";onlineColor=null;roomId=null;game.reset();selected=null;legalTargets=[];boardArrows=[];$("gameModeCard").hidden=false;$("gameToolsPanel").hidden=true;$("changeModeBtn").hidden=true;$("resignBtn").hidden=true;$("drawOfferBtn").hidden=true;$("leaveGame").hidden=true;paintBotProfile();refreshBoard();}
- function startComputerGame(hideModePanel=false,showTools=true){ensureStockfishWorker().catch(()=>{});lastGameSavedForMatch=false;onlineDrawAgreed=false;drawOfferBy=null;gameStarted=true;$("ccGameInfo").hidden=false;$("gameToolsPanel").hidden=!showTools;$("resignBtn").hidden=false;resetOnlineConnection();resignation=null;resultDismissed=false;computerReplyPending=false;beginnerReplyPending=false;ratedResultApplied=false;startClock(selectedTimeSeconds());$("gameModeCard").hidden=!!hideModePanel;$("changeModeBtn").hidden=!hideModePanel;boardArrows=[];mode="computer";game.reset();flipped=false;onlineColor=null;try{paintBotProfile();}catch(error){console.error("Bot portrait could not load:",error);$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";} $("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
+ function startComputerGame(hideModePanel=false,showTools=true){ensureStockfishWorker().catch(()=>{});lastGameSavedForMatch=false;onlineDrawAgreed=false;drawOfferBy=null;gameStarted=true;$("ccGameInfo").hidden=false;$("gameToolsPanel").hidden=!showTools;$("resignBtn").hidden=false;resetOnlineConnection();resignation=null;resultDismissed=false;computerReplyPending=false;beginnerReplyPending=false;ratedResultApplied=false;startClock(selectedTimeSeconds());$("gameModeCard").hidden=!!hideModePanel;$("changeModeBtn").hidden=!hideModePanel;boardArrows=[];mode="computer";playerColor=$("botColor")?.value==="b"?"b":"w";computerColor=playerColor==="w"?"b":"w";game.reset();flipped=playerColor==="b";selected=null;legalTargets=[];onlineColor=null;try{paintBotProfile();}catch(error){console.error("Bot portrait could not load:",error);$("opponentName").textContent="ChessZone Bot";$("opponentInfo").textContent="Computer opponent";} $("myBoardInfo").textContent=playerColor==="w"?"White pieces":"Black pieces";$("leaveGame").hidden=true;refreshBoard();if(computerColor==="w")scheduleComputerReply();}
   function startLocalGame(hideModePanel=false){lastGameSavedForMatch=false;onlineDrawAgreed=false;drawOfferBy=null;gameStarted=true;$("ccGameInfo").hidden=false;$("gameToolsPanel").hidden=false;$("resignBtn").hidden=false;resetOnlineConnection();resignation=null;resultDismissed=false;ratedResultApplied=true;startClock(selectedTimeSeconds());$("gameModeCard").hidden=!!hideModePanel;$("changeModeBtn").hidden=!hideModePanel;boardArrows=[];mode="local";game.reset();flipped=false;onlineColor=null;paintAvatar("opponentBoardAvatar",null,"♚");$("opponentName").textContent="Local player";$("opponentInfo").textContent="Black pieces";$("myBoardInfo").textContent="White pieces";$("leaveGame").hidden=true;refreshBoard();}
   const botProfiles = {
     Beginner:{name:"Rookie",rating:150,tagline:"Learning the rules",tone:"#4b718c",skill:0,thinkMs:90,randomChance:.18,choiceWindow:180,avatar:0},
@@ -854,7 +855,7 @@ function clickMain(sq) {
     else startComputerGame($("gameModeCard").hidden);
   }
   document.addEventListener("click",function(resultButtonEvent){const button=resultButtonEvent.target.closest("#resultNewGameButton,#resultCloseButton,#resultReviewButton");if(!button)return;resultButtonEvent.preventDefault();resultButtonEvent.stopPropagation();if(button.id==="resultNewGameButton"){if(czGamePrefs.confirmNewGame&&!window.confirm("Start a new game?"))return;startNewGameFromResult();return;}if(button.id==="resultCloseButton"){resultDismissed=true;$("gameResultOverlay").hidden=true;return;}if(button.id==="resultReviewButton"){if(typeof window.czOpenFinishedReview==="function")window.czOpenFinishedReview();else alert("Game Review is still loading. Please refresh the page.");}});$("changeModeBtn").onclick=()=>{stopClock();$("gameResultOverlay").hidden=true;$("gameToolsPanel").hidden=true;$("gameModeCard").hidden=false;$("changeModeBtn").hidden=true;};function startGameWithConfirmation(start){if(czGamePrefs.confirmNewGame&&gameStarted&&!game.game_over()&&!clockExpired&&!resignation&&game.history().length&&!window.confirm("Start a new game? Your current game will end."))return;start(true);}
-  $("startComputer").onclick=()=>startGameWithConfirmation(startComputerGame);$("startLocal").onclick=()=>startGameWithConfirmation(startLocalGame);$("flipBtn").onclick=()=>{flipped=!flipped;refreshBoard();};$("resignBtn").onclick=()=>{if(mode==="online"){resignOnlineGame();return;}if(!gameStarted||game.game_over()||clockExpired||resignation)return;if(czGamePrefs.confirmResign&&!window.confirm("Resign this game?"))return;const resigned=mode==="computer"?"You":(game.turn()==="w"?"White":"Black");const winner=mode==="computer"?"Computer":(game.turn()==="w"?"Black":"White");resignation={resigned,winner};stopClock();refreshBoard();};
+  $("startComputer").onclick=()=>startGameWithConfirmation(startComputerGame);$("startLocal").onclick=()=>startGameWithConfirmation(startLocalGame);$("botColor")?.addEventListener("change",()=>{playerColor=$("botColor").value==="b"?"b":"w";computerColor=playerColor==="w"?"b":"w";flipped=playerColor==="b";$("myBoardInfo").textContent=playerColor==="w"?"White pieces":"Black pieces";refreshBoard();});$("flipBtn").onclick=()=>{flipped=!flipped;refreshBoard();};$("resignBtn").onclick=()=>{if(mode==="online"){resignOnlineGame();return;}if(!gameStarted||game.game_over()||clockExpired||resignation)return;if(czGamePrefs.confirmResign&&!window.confirm("Resign this game?"))return;const resigned=mode==="computer"?"You":(game.turn()==="w"?"White":"Black");const winner=mode==="computer"?"Computer":(game.turn()==="w"?"Black":"White");resignation={resigned,winner};stopClock();refreshBoard();};
   document.querySelectorAll(".mode-tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mode-tab").forEach(x=>x.classList.toggle("selected",x===b));mode=b.dataset.mode;$("resignBtn").hidden=mode==="online"&&!roomId;$("drawOfferBtn").hidden=mode!=="online"||!roomId;["computer","local","online"].forEach(x=>$((x==="computer"?"computerControls":x==="local"?"localControls":"onlineControls")).hidden=x!==mode);if(mode==="computer"||mode==="local")setDefaultTime(0);if(mode==="online"){setDefaultTime(600);$("opponentName").textContent="Online opponent";$("opponentInfo").textContent="Waiting for invitation or room";}});
   let friendRows=[];
   async function loadFriendHistory(friend,host){
