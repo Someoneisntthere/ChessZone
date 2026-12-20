@@ -480,7 +480,7 @@
   console.log("ONLINE CHECK:", mode, onlineColor, game.turn());
   
 
-function dragMain(from,to){if(!gameStarted){msg("Press Start game to begin.");return;}if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||!onlineColor||movePending||onlineColor!==game.turn()))return;requestPlayerMove(from,to);}
+function dragMain(from,to){if(!gameStarted){msg("Press Start game to begin.");return;}if(game.game_over()||clockExpired)return;if(mode==="online"&&(!roomId||!onlineColor||movePending))return;if(mode==="online"&&onlineColor!==game.turn()){syncOnlineBoardForInput(from,to);return;}requestPlayerMove(from,to);}
 function searchBotPosition(position, depth, alpha, beta, maximizingBlack){
   if(depth<=0||position.game_over())return evalForBlack(position);
   const moves=position.moves({verbose:true});
@@ -713,6 +713,36 @@ function requestPlayerMove(from,to){
   completePlayerMove(from,to,"q");
 }
 
+let onlineInputSyncBusy=false;
+async function syncOnlineBoardForInput(square,dragTo=null){
+  if(onlineInputSyncBusy||mode!=="online"||!roomId||!supabase||!onlineColor)return;
+  onlineInputSyncBusy=true;
+  $("onlineMessage").textContent="Checking the latest move from the game server…";
+  try{
+    const result=await supabase.from("cz_games")
+      .select("fen,pgn,current_turn,status").eq("id",roomId).maybeSingle();
+    if(result.error)throw result.error;
+    const saved=result.data;
+    if(!saved||saved.status!=="playing"||!saved.fen)throw new Error("The online game is no longer active.");
+    if(saved.fen!==game.fen()){
+      if(!await restoreOnlineMoveHistory(saved,roomId))throw new Error("Could not synchronize the latest board position.");
+      lastOnlineFen=saved.fen;selected=null;legalTargets=[];boardArrows=[];
+      refreshBoard();
+    }
+    if(saved.current_turn===onlineColor&&game.turn()===onlineColor){
+      $("onlineMessage").textContent="Your turn. Board synchronized.";
+      if(dragTo)dragMain(square,dragTo);else clickMain(square);
+    }else{
+      $("onlineMessage").textContent="Waiting for your opponent to move.";
+      msg("The server confirms it is still your opponent's turn.");
+    }
+  }catch(error){
+    console.warn("Online turn input sync:",error.message);
+    $("onlineMessage").textContent="Could not refresh the game turn. Please try again.";
+    msg("Could not synchronize the latest move. Try again.");
+  }finally{onlineInputSyncBusy=false;}
+}
+
 function clickMain(sq) {
   if(Date.now()<suppressBoardClickUntil)return;
   if(!gameStarted){msg("Press Start game to begin.");return;}
@@ -721,7 +751,7 @@ function clickMain(sq) {
     if (!roomId) { msg("You are not connected to an online game."); return; }
     if (!roomId || !onlineColor) { msg("The online room is not loaded yet. Please wait for the room to open."); return; }
     if (movePending) { msg("Sending your move. Please wait."); return; }
-    if (onlineColor !== game.turn()) { msg("Waiting for your opponent to move."); return; }
+    if (onlineColor !== game.turn()) { syncOnlineBoardForInput(sq); return; }
   }
 
   const piece = game.get(sq);
