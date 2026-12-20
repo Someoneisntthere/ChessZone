@@ -5,6 +5,21 @@
   const SUPABASE_KEY = "sb_publishable_ANnW5ZEzuPm0TQQS0fR_zQ_Nwp1wa8f";
   const $ = id => document.getElementById(id);
   let supabase = null, user = null, username = localStorage.getItem("cz_username") || "", movePending = false, invitePollTimer = null;
+  // Keep each ChessZone tab's Supabase login in tab-scoped storage. This lets
+  // two accounts stay signed in in separate tabs of the same browser.
+  const AUTH_STORAGE_KEY = "sb-lltjxmtmnhggbcjgjomt-auth-token";
+  function createChessZoneClient(){
+    // One-time migration of an existing browser-wide session into this tab.
+    // Keep the legacy value until explicit logout so another new tab can also
+    // start from the current account and then sign into a different account.
+    if(!sessionStorage.getItem(AUTH_STORAGE_KEY)){
+      const legacySession=localStorage.getItem(AUTH_STORAGE_KEY);
+      if(legacySession)sessionStorage.setItem(AUTH_STORAGE_KEY,legacySession);
+    }
+    return window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+      auth:{storage:window.sessionStorage,storageKey:AUTH_STORAGE_KEY,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+    });
+  }
   let czGamePrefs={showLegalMoves:true,highlightLastMove:true,highlightCheck:true,confirmResign:true,confirmNewGame:true,autoQueen:true,showCoordinates:true};
   let czPrivacyPrefs={profile_public:true,allow_friend_requests:true,allow_game_invites:true,show_online_status:true,save_games:true};
   try{czGamePrefs={...czGamePrefs,...JSON.parse(localStorage.getItem("cz_game_preferences")||"{}")};}catch(_){}
@@ -118,7 +133,7 @@
     if(gameChannel&&supabase)supabase.removeChannel(gameChannel);
     gameChannel=null;roomId=null;onlineColor=null;movePending=false;
   }
-  function initSupabase(){if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){setConnection("Offline mode");return;}if(!supabase)supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);supabase.auth.getSession().then(async({data,error})=>{if(error)throw error;if(!data.session){setConnection("Sign in required");return;}user=data.session.user;if(user.is_anonymous){setConnection("Finish creating your account");return;}const banCheck=await supabase.rpc("cz_my_ban_status");if(!banCheck.error&&banCheck.data?.banned){await supabase.auth.signOut();user=null;$("app").hidden=true;$("welcome").hidden=false;$("usernameEntryMessage").textContent="This ChessZone account is banned. Reason: "+(banCheck.data.reason||"No reason provided.");setConnection("Account banned");return;}await syncProfile();await refreshStaffRole();setConnection("Connected",true);loadFriends();try{subscribeInvites();}catch(inviteError){console.warn("Invitation listener setup:",inviteError);}}).catch(e=>{console.warn(e);setConnection("Offline mode");});}
+  function initSupabase(){if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){setConnection("Offline mode");return;}if(!supabase)supabase=createChessZoneClient();supabase.auth.getSession().then(async({data,error})=>{if(error)throw error;if(!data.session){setConnection("Sign in required");return;}user=data.session.user;if(user.is_anonymous){setConnection("Finish creating your account");return;}const banCheck=await supabase.rpc("cz_my_ban_status");if(!banCheck.error&&banCheck.data?.banned){await supabase.auth.signOut();user=null;$("app").hidden=true;$("welcome").hidden=false;$("usernameEntryMessage").textContent="This ChessZone account is banned. Reason: "+(banCheck.data.reason||"No reason provided.");setConnection("Account banned");return;}await syncProfile();await refreshStaffRole();setConnection("Connected",true);loadFriends();try{subscribeInvites();}catch(inviteError){console.warn("Invitation listener setup:",inviteError);}}).catch(e=>{console.warn(e);setConnection("Offline mode");});}
   async function syncProfile(avatarOverride=null){
     if(!supabase||!user||!username)return false;
     // Preserve the cloud avatar during ordinary profile syncs. Upserting a
