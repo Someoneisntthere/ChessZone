@@ -5,6 +5,8 @@
   const SUPABASE_KEY = "sb_publishable_ANnW5ZEzuPm0TQQS0fR_zQ_Nwp1wa8f";
   const $ = id => document.getElementById(id);
   let supabase = null, user = null, username = localStorage.getItem("cz_username") || "", movePending = false, invitePollTimer = null;
+  // Must exist before auth/profile callbacks can request badge data.
+  const badgeRequestsInFlight=new Map();
   // Keep each ChessZone tab's Supabase login in tab-scoped storage. This lets
   // two accounts stay signed in in separate tabs of the same browser.
   const AUTH_STORAGE_KEY = "sb-lltjxmtmnhggbcjgjomt-auth-token";
@@ -2284,7 +2286,6 @@ async function sendOnlineMove() {
       copy.append(title,description,progress);card.append(icon,copy);host.append(card);
     });
   }
-  const badgeRequestsInFlight=new Map();
   async function loadPlayerBadgeData(targetUserId,host){
     try{
       if(!supabase||!targetUserId){
