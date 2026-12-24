@@ -7,6 +7,28 @@
   let supabase = null, user = null, username = localStorage.getItem("cz_username") || "", movePending = false, invitePollTimer = null;
   // Must exist before auth/profile callbacks can request badge data.
   const badgeRequestsInFlight=new Map();
+  let currentCountryCode="",currentFlairCode="none";
+  const flairIcons={pawn:"♟",knight:"♞",queen:"♛",crown:"👑",star:"⭐",fire:"🔥",lightning:"⚡",trophy:"🏆",globe:"🌍",rocket:"🚀",heart:"❤️",coffee:"☕",dragon:"🐉"};
+  const flairLabels={pawn:"Pawn",knight:"Knight",queen:"Queen",crown:"Crown",star:"Star",fire:"Fire",lightning:"Lightning",trophy:"Trophy",globe:"Globe",rocket:"Rocket",heart:"Heart",coffee:"Coffee",dragon:"Dragon"};
+  const countryCodes="AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GD GE GF GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW".split(" ");
+  const countryNames=new Intl.DisplayNames([navigator.language||"en"],{type:"region"});
+  function countryFlagEmoji(code){const value=String(code||"").toUpperCase();if(!/^[A-Z]{2}$/.test(value))return "";return String.fromCodePoint(...[...value].map(ch=>127397+ch.charCodeAt(0)));}
+  function decoratePlayerName(element,countryCode=currentCountryCode,flairCode=currentFlairCode){
+    if(!element)return;
+    element.querySelectorAll(".cz-player-identity-mark").forEach(node=>node.remove());
+    const flair=flairIcons[flairCode];
+    if(flair){const mark=document.createElement("span");mark.className="cz-player-identity-mark cz-player-flair";mark.textContent=flair;mark.title=flairLabels[flairCode]||"Flair";mark.setAttribute("aria-label",mark.title);element.append(mark);}
+    const flag=countryFlagEmoji(countryCode);
+    if(flag){const mark=document.createElement("span");mark.className="cz-player-identity-mark cz-player-country";mark.textContent=flag;const label=countryNames.of(String(countryCode).toUpperCase())||countryCode;mark.title=label;mark.setAttribute("aria-label",label);element.append(mark);}
+  }
+  function populateProfileIdentityControls(){
+    const country=$("profileCountryInput"),flair=$("profileFlairInput");
+    if(country){countryCodes.map(code=>({code,name:countryNames.of(code)||code})).sort((a,b)=>a.name.localeCompare(b.name)).forEach(item=>{const option=document.createElement("option");option.value=item.code;option.textContent=countryFlagEmoji(item.code)+" "+item.name;country.append(option);});}
+    if(flair)Object.entries(flairLabels).forEach(([code,label])=>{const option=document.createElement("option");option.value=code;option.textContent=flairIcons[code]+" "+label;flair.append(option);});
+    const update=()=>{const preview=$("profileIdentityPreview");if(!preview)return;preview.innerHTML="";const sample=document.createElement("strong");sample.textContent=username||"Your username";decoratePlayerName(sample,country?.value||"",flair?.value||"none");preview.append(sample);};
+    country?.addEventListener("change",update);flair?.addEventListener("change",update);update();
+  }
+  function applyCurrentPlayerIdentity(){["sideUsername","topUsername","myBoardName","profileUsername"].forEach(id=>decoratePlayerName($(id)));}
   const badgeIcons={first_victory:"♟",wins_10:"♜",wins_50:"♞",wins_100:"♛",winning_streak_5:"🔥",unstoppable_10:"⚡",draw_master_10:"½",online_player:"🌐",veteran_100:"🏆",checkmate_artist_25:"♚"};
   // Keep each ChessZone tab's Supabase login in tab-scoped storage. This lets
   // two accounts stay signed in in separate tabs of the same browser.
@@ -150,13 +172,14 @@
     // Preserve the cloud avatar during ordinary profile syncs. Upserting a
     // profile payload without avatar_data can otherwise replace the saved
     // photo with NULL on login or other routine syncs.
-    let existing=await supabase.from("cz_profiles").select("username,elo,avatar_data,bio,location,created_at,profile_public,allow_friend_requests,allow_game_invites,show_online_status,save_games").eq("id",user.id).maybeSingle();
+    let existing=await supabase.from("cz_profiles").select("username,elo,avatar_data,country_code,flair_code,bio,location,created_at,profile_public,allow_friend_requests,allow_game_invites,show_online_status,save_games").eq("id",user.id).maybeSingle();
     if(existing.error&&/avatar_data|column/i.test(existing.error.message)){
       existing=await supabase.from("cz_profiles").select("username,elo").eq("id",user.id).maybeSingle();
     }
     // The database profile is authoritative. Never let a username cached in
     // this browser overwrite a different account's profile during session restore.
     if(!existing.error&&isSafeUsername(existing.data?.username)){
+      currentCountryCode=existing.data.country_code||"";currentFlairCode=existing.data.flair_code||"none";
       applyUsername(existing.data.username);
     }
     if(!existing.error&&Number.isFinite(Number(existing.data?.elo))&&existing.data?.elo!==null){
@@ -199,9 +222,11 @@
   }
   function applyStaffBadges(){
     const role=typeof currentStaffRole==="undefined"?null:currentStaffRole;
+    applyCurrentPlayerIdentity();
     appendRankBadge($("sideUsername"),role);appendRankBadge($("topUsername"),role);
     appendRankBadge($("myBoardName"),role);appendRankBadge($("profileUsername"),role);
   }
+  populateProfileIdentityControls();
   function applyUsername(name){username=name;localStorage.setItem("cz_username",name);$("sideUsername").textContent=playerElo+" • "+name;$("topUsername").textContent=playerElo+" • "+name;$("myBoardName").textContent=name;$("profileUsername").textContent=name;$("changeUsername").value=name;updateAvatarDisplay();applyStaffBadges();}
   function showApp(){
     // Open the app shell first; profile/network/game initialization must not
@@ -264,7 +289,7 @@
           throw new Error("This ChessZone account is banned. Reason: "+(banCheck.data.reason||"No reason provided."));
         }
       }
-      let profileResult=await supabase.from("cz_profiles").select("username,elo,avatar_data").eq("id",user.id).maybeSingle();
+      let profileResult=await supabase.from("cz_profiles").select("username,elo,avatar_data,country_code,flair_code").eq("id",user.id).maybeSingle();
       if(profileResult.error&&/avatar_data|column/i.test(profileResult.error.message))profileResult=await supabase.from("cz_profiles").select("username,elo").eq("id",user.id).maybeSingle();
       const {data:profile,error:profileError}=profileResult;
       if(profileError)throw new Error("Signed in, but the profile could not be loaded: "+profileError.message);
@@ -279,6 +304,7 @@
         if(error)throw new Error("Account created, but profile setup failed: "+error.message);
       }else{
         username=profile.username||n;
+        currentCountryCode=profile.country_code||"";currentFlairCode=profile.flair_code||"none";
         playerElo=Number.isFinite(Number(profile.elo))&&profile.elo!==null?Number(profile.elo):500;
         localStorage.setItem("cz_elo",String(playerElo));
         if(profile.avatar_data)localStorage.setItem("cz_avatar_data",profile.avatar_data);
@@ -935,7 +961,7 @@ function clickMain(sq) {
     host.innerHTML="";
     const note=document.createElement("p");note.className="tiny muted";note.textContent="Loading profile and recent games…";host.append(note);
     if(!supabase){note.textContent="ChessZone is offline. Reconnect to view this player's cloud history.";return;}
-    let profileResult=await supabase.from("cz_profiles").select("username,elo,avatar_data,bio,location,created_at").eq("id",friend.id).maybeSingle();
+    let profileResult=await supabase.from("cz_profiles").select("username,elo,avatar_data,country_code,flair_code,bio,location,created_at").eq("id",friend.id).maybeSingle();
     if(profileResult.error&&/avatar_data|column/i.test(profileResult.error.message))profileResult=await supabase.from("cz_profiles").select("username,elo").eq("id",friend.id).maybeSingle();
     if(profileResult.error){note.textContent="Could not load this player's profile: "+profileResult.error.message;return;}
     const profile=profileResult.data||friend;
@@ -944,7 +970,7 @@ function clickMain(sq) {
     const photo=document.createElement("div");photo.className="avatar friend-stats-avatar";
     if(profile.avatar_data){const img=document.createElement("img");img.src=profile.avatar_data;img.alt=(profile.username||friend.username)+" profile photo";img.onerror=()=>{photo.textContent=(profile.username||friend.username||"F")[0].toUpperCase();};photo.append(img);}else photo.textContent=(profile.username||friend.username||"F")[0].toUpperCase();
     const details=document.createElement("div");details.className="friend-stats-identity";
-    const title=document.createElement("strong");title.textContent=profile.username||friend.username;
+    const title=document.createElement("strong");title.textContent=profile.username||friend.username;decoratePlayerName(title,profile.country_code,profile.flair_code);
     const elo=document.createElement("span");elo.textContent=(Number(profile.elo)||friend.elo||500)+" ELO";
     details.append(title,elo);head.append(photo,details);host.append(head);
     if(profile.bio||profile.location){const about=document.createElement("p");about.className="friend-profile-about";about.textContent=[profile.bio,profile.location].filter(Boolean).join(" · ");host.append(about);}
@@ -968,7 +994,7 @@ function clickMain(sq) {
       const fallback=(friend.username||"F")[0].toUpperCase();
       const showFallback=()=>{avatar.classList.remove("has-photo");avatar.textContent=fallback;};
       if(friend.avatar_data){const img=document.createElement("img");img.src=friend.avatar_data;img.alt=friend.username+" profile picture";img.onerror=showFallback;avatar.classList.add("has-photo");avatar.append(img);}else showFallback();
-      const info=document.createElement("div");info.className="friend-page-info";const name=document.createElement("button");name.type="button";name.className="friend-name-toggle";name.textContent=friend.username;name.setAttribute("aria-expanded","false");const sub=document.createElement("small");sub.textContent="Tap name for actions";info.append(name,sub);const rating=document.createElement("span");rating.className="friend-elo";rating.textContent=friend.elo+" ELO";row.append(avatar,info,rating);
+      const info=document.createElement("div");info.className="friend-page-info";const name=document.createElement("button");name.type="button";name.className="friend-name-toggle";name.textContent=friend.username;decoratePlayerName(name,friend.country_code,friend.flair_code);name.setAttribute("aria-expanded","false");const sub=document.createElement("small");sub.textContent="Tap name for actions";info.append(name,sub);const rating=document.createElement("span");rating.className="friend-elo";rating.textContent=friend.elo+" ELO";row.append(avatar,info,rating);
       const expansion=document.createElement("div");expansion.className="friend-expanded-actions";expansion.hidden=true;
       const actions=document.createElement("div");actions.className="friend-action-buttons";
       const challenge=document.createElement("button");challenge.type="button";challenge.className="primary";challenge.textContent="Challenge";
@@ -985,7 +1011,7 @@ function clickMain(sq) {
     const select=$("friendSelect"),chosen=select.value;
     select.innerHTML="";
     const first=document.createElement("option");first.value="";first.textContent=friendRows.length?"Choose a friend":"No friends yet";select.append(first);
-    friendRows.forEach(friend=>{const option=document.createElement("option");option.value=friend.id;option.textContent=(friend.elo??500)+" • "+friend.username;select.append(option);});
+    friendRows.forEach(friend=>{const option=document.createElement("option");option.value=friend.id;option.textContent=(friend.elo??500)+" • "+(countryFlagEmoji(friend.country_code)?countryFlagEmoji(friend.country_code)+" ":"")+(flairIcons[friend.flair_code]||"")+(friend.flair_code&&friend.flair_code!=="none"?" ":"")+friend.username;select.append(option);});
     if(friendRows.some(f=>f.id===chosen))select.value=chosen;
     $("removeFriendButton").disabled=!select.value;
   }
@@ -995,10 +1021,10 @@ function clickMain(sq) {
     if(error){const message=/relation .* does not exist|not find the table/i.test(error.message)?"Friends table is missing. Run supabase-friends-setup.sql in Supabase first.":"Friends list unavailable: "+error.message;$("friendsMessage").textContent=message;if($("friendsPageMessage"))$("friendsPageMessage").textContent=message;return;}
     const ids=(data||[]).map(row=>row.user_low===user.id?row.user_high:row.user_low);
     if(!ids.length){friendRows=[];renderFriends();renderFriendsPage();$("friendsMessage").textContent="No friends yet. Add someone by username.";return;}
-    let profileQuery=await supabase.from("cz_profiles").select("id,username,elo,avatar_data").in("id",ids);
+    let profileQuery=await supabase.from("cz_profiles").select("id,username,elo,avatar_data,country_code,flair_code").in("id",ids);
     if(profileQuery.error&&/avatar_data|column/i.test(profileQuery.error.message))profileQuery=await supabase.from("cz_profiles").select("id,username,elo").in("id",ids);
     if(profileQuery.error){const message="Could not load friend names: "+profileQuery.error.message;$("friendsMessage").textContent=message;if($("friendsPageMessage"))$("friendsPageMessage").textContent=message;return;}
-    friendRows=(profileQuery.data||[]).map(p=>({id:p.id,username:p.username||"Unknown player",avatar_data:p.avatar_data||null,elo:Number(p.elo)||500})).sort((a,b)=>a.username.localeCompare(b.username));
+    friendRows=(profileQuery.data||[]).map(p=>({id:p.id,username:p.username||"Unknown player",avatar_data:p.avatar_data||null,country_code:p.country_code||"",flair_code:p.flair_code||"none",elo:Number(p.elo)||500})).sort((a,b)=>a.username.localeCompare(b.username));
     renderFriends();renderFriendsPage();$("friendsMessage").textContent=friendRows.length+" friend"+(friendRows.length===1?"":"s")+" saved to your account.";if($("friendsPageMessage"))$("friendsPageMessage").textContent=friendRows.length?friendRows.length+" friend"+(friendRows.length===1?"":"s")+" loaded.":"No friends yet. Add someone by username.";
   }
   async function removeSelectedFriend(){
@@ -1271,13 +1297,13 @@ function clickMain(sq) {
       .on("postgres_changes",{event:"INSERT",schema:"public",table:"cz_invites",filter:"to_id=eq."+user.id},async payload=>{
         const inv=payload.new;if(inv.status!=="pending")return;if(czPrivacyPrefs.allow_game_invites===false){supabase.from("cz_invites").update({status:"declined"}).eq("id",inv.id).then(()=>{});return;}
         let profile=null;
-        let profileResult=await supabase.from("cz_profiles").select("username,avatar_data").eq("id",inv.from_id).maybeSingle();
+        let profileResult=await supabase.from("cz_profiles").select("username,avatar_data,country_code,flair_code").eq("id",inv.from_id).maybeSingle();
         if(profileResult.error&&/avatar_data|column/i.test(profileResult.error.message)){
           profileResult=await supabase.from("cz_profiles").select("username").eq("id",inv.from_id).maybeSingle();
         }
         profile=profileResult.data||null;
         pendingInvite=inv;
-        $("incomingName").textContent=profile?.username||"A friend";
+        $("incomingName").textContent=profile?.username||"A friend";decoratePlayerName($("incomingName"),profile?.country_code,profile?.flair_code);
         paintAvatar("incomingAvatar",profile?.avatar_data||null,(profile?.username||"A")[0].toUpperCase());
         $("incomingColor").textContent="You will play "+(inv.to_color==="w"?"White":"Black");$("inviteToast").hidden=false;
       })
@@ -1495,13 +1521,13 @@ async function enterOnlineGame(id, code, color, invitedTimeControlSeconds=null) 
   // Load the opponent's display name in the background. Never block game entry
   // on an optional profile/avatar request.
   if (opponentId) {
-    supabase.from("cz_profiles").select("username,avatar_data").eq("id", opponentId).maybeSingle()
+    supabase.from("cz_profiles").select("username,avatar_data,country_code,flair_code").eq("id", opponentId).maybeSingle()
       .then(async opponentProfileResult => {
         if(opponentProfileResult.error)opponentProfileResult=await supabase.from("cz_profiles").select("username").eq("id", opponentId).maybeSingle();
         if(roomId!==id||mode!=="online")return;
         const opponentProfile=opponentProfileResult.data;
         if(opponentProfile?.username){
-          $("opponentName").textContent=opponentProfile.username;
+          $("opponentName").textContent=opponentProfile.username;decoratePlayerName($("opponentName"),opponentProfile.country_code,opponentProfile.flair_code);
           $("matchIntroTitle").textContent=username+" vs "+opponentProfile.username;
           const opponentBadges=await loadPlayerBadgeData(opponentId,null);
           if(roomId===id&&mode==="online"&&opponentBadges[0])appendRankBadge($("opponentName"),opponentBadges[0].staff_role);
@@ -2361,10 +2387,13 @@ async function sendOnlineMove() {
     const joinedFallback=user.created_at||null;
     $("profileJoined").textContent=joinedFallback?new Date(joinedFallback).toLocaleDateString(undefined,{month:"short",year:"numeric"}):"—";
     try{
-      const {data:profile,error}=await supabase.from("cz_profiles").select("bio,location,created_at,elo").eq("id",user.id).maybeSingle();
+      const {data:profile,error}=await supabase.from("cz_profiles").select("bio,location,created_at,elo,country_code,flair_code").eq("id",user.id).maybeSingle();
       if(error)throw error;
       $("profileBioInput").value=profile?.bio||"";
       $("profileLocationInput").value=profile?.location||"";
+      currentCountryCode=profile?.country_code||"";currentFlairCode=profile?.flair_code||"none";
+      $("profileCountryInput").value=currentCountryCode;$("profileFlairInput").value=currentFlairCode;
+      applyStaffBadges();$("profileCountryInput").dispatchEvent(new Event("change"));
       const rating=Number(profile?.elo)||Number(playerElo)||500;
       $("profileRating").textContent=String(rating);
       const joined=profile?.created_at||joinedFallback;
@@ -2396,14 +2425,15 @@ async function sendOnlineMove() {
     await badgePromise;
   }
   $("saveProfileDetails")?.addEventListener("click",async()=>{
-    const bio=$("profileBioInput").value.trim(),location=$("profileLocationInput").value.trim(),button=$("saveProfileDetails"),note=$("profileDetailsMessage");
+    const bio=$("profileBioInput").value.trim(),location=$("profileLocationInput").value.trim(),country_code=$("profileCountryInput").value,flair_code=$("profileFlairInput").value,button=$("saveProfileDetails"),note=$("profileDetailsMessage");
     if(bio.length>240||location.length>60){note.textContent="About me must be 240 characters or fewer and location 60 characters or fewer.";return;}
     if(!supabase||!user){note.textContent="Sign in to save profile details to your account.";return;}
     button.disabled=true;button.textContent="Saving…";note.dataset.saved="false";note.textContent="Saving your profile…";
     try{
-      const {data,error}=await supabase.from("cz_profiles").update({bio,location,updated_at:new Date().toISOString()}).eq("id",user.id).select("id").maybeSingle();
+      const {data,error}=await supabase.from("cz_profiles").update({bio,location,country_code,flair_code,updated_at:new Date().toISOString()}).eq("id",user.id).select("id").maybeSingle();
       if(error)throw error;
       if(!data)throw new Error("Your profile could not be found. Please sign out and back in.");
+      currentCountryCode=country_code;currentFlairCode=flair_code;applyStaffBadges();$("profileCountryInput").dispatchEvent(new Event("change"));
       note.textContent="Profile details saved.";note.dataset.saved="true";
     }catch(error){note.textContent="Could not save profile: "+(error.message||"Please try again.");}
     finally{button.disabled=false;button.textContent="Save profile";}
@@ -2421,7 +2451,7 @@ async function sendOnlineMove() {
       const sessionUser=data.session?.user;
       if(sessionUser&&!sessionUser.is_anonymous){
         user=sessionUser;
-        let profileResult=await supabase.from("cz_profiles").select("username,elo,avatar_data").eq("id",user.id).maybeSingle();
+        let profileResult=await supabase.from("cz_profiles").select("username,elo,avatar_data,country_code,flair_code").eq("id",user.id).maybeSingle();
         if(profileResult.error&&/avatar_data|column/i.test(profileResult.error.message))profileResult=await supabase.from("cz_profiles").select("username,elo").eq("id",user.id).maybeSingle();
         const {data:profile,error:profileError}=profileResult;
         if(profileError)throw profileError;
