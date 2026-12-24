@@ -887,3 +887,13 @@ body[data-site-mode="chesscom"] .draw-decline-button{
   background:#183d29!important;
   border:1px solid #62866a!important;
 }
+
+/* Chess.com appearance: matching green-and-gold achievements and rank labels. */
+body[data-site-mode="chesscom"] .cz-badge-card{background:linear-gradient(145deg,#193c29,#10271b);border-color:#42694d}
+body[data-site-mode="chesscom"] .cz-badge-card.is-earned{border-color:#d9c04a;box-shadow:inset 0 0 0 1px #e4d14e22}
+body[data-site-mode="chesscom"] .cz-badge-icon{background:#23452f;border-color:#567a4e;color:#f1dd66}
+body[data-site-mode="chesscom"] .cz-badge-card.is-earned .cz-badge-icon{background:linear-gradient(145deg,#766022,#39421e);border-color:#f0d65a;color:#fff0a0}
+body[data-site-mode="chesscom"] .cz-badge-progress{color:#f2df68}
+body[data-site-mode="chesscom"] .cz-rank-admin{color:#fff4bb;background:linear-gradient(135deg,#265d36,#173c28);border-color:#f0d65a}
+body[data-site-mode="chesscom"] .cz-rank-mod{color:#e7f5e9;background:linear-gradient(135deg,#245b3a,#173b29);border-color:#80bd78}
+body[data-site-mode="chesscom"] .cz-badges-note{color:#c3d6c6}
