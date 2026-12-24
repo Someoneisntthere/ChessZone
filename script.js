@@ -119,7 +119,7 @@
   function startClock(seconds){stopClock();clockEnabled=seconds>0;clockExpired=false;clockMs={w:seconds*1000,b:seconds*1000};clockLast=Date.now();paintClocks();if(!clockEnabled)return;clockTimer=setInterval(()=>{if(clockExpired||game.game_over())return;const now=Date.now(),elapsed=now-clockLast;clockLast=now;const side=game.turn();clockMs[side]=Math.max(0,clockMs[side]-elapsed);paintClocks();if(clockMs[side]<=0){clockExpired=true;stopClock();refreshBoard();const winner=mode==="computer"?(side!==playerColor?"You":($("opponentName").textContent||"Computer")):side==="w"?"Black":"White";msg(winner+" wins on time.");}},250);}
   function selectedTimeSeconds(){return Number($("timeControl")?.value||0);}
   function setDefaultTime(seconds){if($("timeControl"))$("timeControl").value=String(seconds);document.querySelectorAll(".cc-time-tile").forEach(tile=>tile.classList.toggle("selected",Number(tile.dataset.seconds)===Number(seconds)));const tile=[...document.querySelectorAll(".cc-time-tile")].find(x=>Number(x.dataset.seconds)===Number(seconds));const info=$("ccTimeLabel");if(info&&tile){const label=tile.querySelector("strong")?.textContent||"Custom";info.textContent=seconds?label.replace(" + "," min + ")+" sec":"Custom time";}return seconds;}
-  function updateEloAfterComputerGame(){if(mode!=="computer"||ratedResultApplied||(!game.game_over()&&!clockExpired))return;ratedResultApplied=true;const bot=botProfiles[$("botLevel").value]?.rating||500;const winnerColor=game.turn()==="w"?"b":"w",score=game.in_checkmate()||clockExpired?(winnerColor===playerColor?1:0):0.5;const expected=1/(1+Math.pow(10,(bot-playerElo)/400));const change=(playerElo-bot>=400&&score>0)?0:Math.round(32*(score-expected));playerElo=Math.max(100,Math.round(playerElo+change));localStorage.setItem("cz_elo",String(playerElo));$("eloRating").textContent=playerElo;$("sideUsername").textContent=playerElo+" • "+username;$("topUsername").textContent=playerElo+" • "+username;if(supabase&&user)supabase.from("cz_profiles").update({elo:playerElo}).eq("id",user.id).then(({error})=>{if(error)console.warn("Could not sync rating:",error.message);else loadFriends();});const note=change>=0?"+"+change:String(change);$("gameResultText").textContent+=" Rating "+note+" (bot rating "+bot+").";}
+  function updateEloAfterComputerGame(){if(mode!=="computer"||ratedResultApplied||(!game.game_over()&&!clockExpired))return;ratedResultApplied=true;const bot=botProfiles[$("botLevel").value]?.rating||500;const winnerColor=game.turn()==="w"?"b":"w",score=game.in_checkmate()||clockExpired?(winnerColor===playerColor?1:0):0.5;const expected=1/(1+Math.pow(10,(bot-playerElo)/400));const change=(playerElo-bot>=400&&score>0)?0:Math.round(32*(score-expected));playerElo=Math.max(100,Math.round(playerElo+change));localStorage.setItem("cz_elo",String(playerElo));$("eloRating").textContent=playerElo;$("sideUsername").textContent=playerElo+" • "+username;$("topUsername").textContent=playerElo+" • "+username;applyStaffBadges();if(supabase&&user)supabase.from("cz_profiles").update({elo:playerElo}).eq("id",user.id).then(({error})=>{if(error)console.warn("Could not sync rating:",error.message);else loadFriends();});const note=change>=0?"+"+change:String(change);$("gameResultText").textContent+=" Rating "+note+" (bot rating "+bot+").";}
   function msg(text){const el=$("globalMessage");el.textContent=text;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),3000);}
   function setConnection(text,ok=false){$("connectionLabel").textContent=text;$("connectionLabel").style.color=ok?"#65d99b":"#aaa";}
   function isSafeUsername(value){
@@ -187,7 +187,19 @@
     const saved=avatarOverride||localStorage.getItem("cz_avatar_data");
     ["avatar","topAvatar","profileAvatar","myBoardAvatar"].forEach(id=>paintAvatar(id,saved,(username||"P")[0].toUpperCase()));
   }
-  function applyUsername(name){username=name;localStorage.setItem("cz_username",name);$("sideUsername").textContent=playerElo+" • "+name;$("topUsername").textContent=playerElo+" • "+name;$("myBoardName").textContent=name;$("profileUsername").textContent=name;$("changeUsername").value=name;updateAvatarDisplay();}
+  function rankLabel(role){return role==="admin"||role==="admin_management"?"ADMIN":role==="operator"?"MOD":"";}
+  function appendRankBadge(element,role){
+    if(!element)return;
+    element.querySelectorAll(".cz-rank-badge").forEach(node=>node.remove());
+    const label=rankLabel(role);if(!label)return;
+    const badge=document.createElement("span");badge.className="cz-rank-badge "+(label==="ADMIN"?"cz-rank-admin":"cz-rank-mod");badge.textContent=label;element.append(badge);
+  }
+  function applyStaffBadges(){
+    const role=typeof currentStaffRole==="undefined"?null:currentStaffRole;
+    appendRankBadge($("sideUsername"),role);appendRankBadge($("topUsername"),role);
+    appendRankBadge($("myBoardName"),role);appendRankBadge($("profileUsername"),role);
+  }
+  function applyUsername(name){username=name;localStorage.setItem("cz_username",name);$("sideUsername").textContent=playerElo+" • "+name;$("topUsername").textContent=playerElo+" • "+name;$("myBoardName").textContent=name;$("profileUsername").textContent=name;$("changeUsername").value=name;updateAvatarDisplay();applyStaffBadges();}
   function showApp(){
     // Open the app shell first; profile/network/game initialization must not
     // be able to leave the user blocked at the welcome form.
@@ -933,6 +945,9 @@ function clickMain(sq) {
     const elo=document.createElement("span");elo.textContent=(Number(profile.elo)||friend.elo||500)+" ELO";
     details.append(title,elo);head.append(photo,details);host.append(head);
     if(profile.bio||profile.location){const about=document.createElement("p");about.className="friend-profile-about";about.textContent=[profile.bio,profile.location].filter(Boolean).join(" · ");host.append(about);}
+    const badgeHost=document.createElement("div");badgeHost.className="cz-badge-grid cz-friend-badge-grid";host.append(badgeHost);
+    const friendBadges=await loadPlayerBadgeData(friend.id,badgeHost);
+    if(friendBadges?.[0])appendRankBadge(title,friendBadges[0].staff_role);
     const heading=document.createElement("h4");heading.className="friend-stats-history-title";heading.textContent="Last Games";host.append(heading);
     const {data,error}=await supabase.from("cz_game_history").select("local_game_id,opponent,game_kind,result,you_score,opponent_score,played_at").eq("user_id",friend.id).order("played_at",{ascending:false}).limit(10);
     if(error){const empty=document.createElement("p");empty.className="tiny muted";empty.textContent=/relation .* does not exist|not find the table/i.test(error.message)?"Game history database setup is not complete yet.":"History could not be loaded: "+error.message;host.append(empty);return;}
@@ -1024,7 +1039,7 @@ function clickMain(sq) {
     if(!supabase||!user){currentStaffRole=null;showAdminNavigation();return;}
     const {data,error}=await supabase.rpc("cz_my_staff_role");
     currentStaffRole=error?null:data||null;
-    showAdminNavigation();
+    showAdminNavigation();applyStaffBadges();
   }
   function showAdminNavigation(){
     const allowed=staffRoles.includes(currentStaffRole);
@@ -2253,6 +2268,26 @@ async function sendOnlineMove() {
   ["dragleave","drop"].forEach(name=>profilePhotoDrop.addEventListener(name,event=>{event.preventDefault();profilePhotoDrop.classList.remove("drag-over");}));
   profilePhotoDrop.addEventListener("drop",event=>{event.preventDefault();handleProfilePhoto(event.dataTransfer&&event.dataTransfer.files&&event.dataTransfer.files[0]);});
 
+  const badgeIcons={first_victory:"♟",wins_10:"♜",wins_50:"♞",wins_100:"♛",winning_streak_5:"🔥",unstoppable_10:"⚡",draw_master_10:"½",online_player:"🌐",veteran_100:"🏆",checkmate_artist_25:"♚"};
+  function renderPlayerBadges(host,rows){
+    if(!host)return;host.innerHTML="";
+    if(!Array.isArray(rows)||!rows.length){const empty=document.createElement("p");empty.className="muted small-text";empty.textContent="No badge information is available for this profile.";host.append(empty);return;}
+    rows.forEach(item=>{
+      const card=document.createElement("article");card.className="cz-badge-card"+(item.earned?" is-earned":" is-locked")+" tier-"+item.badge_tier;
+      const icon=document.createElement("span");icon.className="cz-badge-icon";icon.textContent=badgeIcons[item.badge_code]||"♟";
+      const copy=document.createElement("div");copy.className="cz-badge-copy";
+      const title=document.createElement("strong");title.textContent=item.badge_name;
+      const description=document.createElement("small");description.textContent=item.badge_description;
+      const progress=document.createElement("span");progress.className="cz-badge-progress";progress.textContent=item.earned?"UNLOCKED":(Number(item.progress||0)+" / "+Number(item.goal||0));
+      copy.append(title,description,progress);card.append(icon,copy);host.append(card);
+    });
+  }
+  async function loadPlayerBadgeData(targetUserId,host){
+    if(!supabase||!targetUserId){renderPlayerBadges(host,[]);return [];}
+    const {data,error}=await supabase.rpc("cz_player_badges",{target_user_id:targetUserId});
+    if(error){console.warn("Player badges unavailable:",error.message);renderPlayerBadges(host,[]);return [];}
+    const rows=Array.isArray(data)?data:[];renderPlayerBadges(host,rows);return rows;
+  }
   async function refreshProfileOverview(){
     if(!supabase||!user)return;
     const detailsNote=$("profileDetailsMessage");
@@ -2279,6 +2314,7 @@ async function sendOnlineMove() {
       $("profileDraws").textContent=String(drawsCount);
       $("profileWinRate").textContent=(decisive?Math.round(winsCount/decisive*100):0)+"%";
       $("profileBestStreak").textContent=String(best);
+      await loadPlayerBadgeData(user.id,$("profileBadgeGrid"));
       if(detailsNote&&detailsNote.dataset.saved!=="true")detailsNote.textContent="Your bio and location appear on your player profile.";
     }catch(error){
       console.warn("Profile overview:",error.message||error);
