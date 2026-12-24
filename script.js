@@ -442,7 +442,7 @@
       const history=loadLastGames();history.unshift(record);
       try{localStorage.setItem("cz_last_games",JSON.stringify(history.slice(0,30)));}catch(error){console.warn("Could not save match history:",error);}
       renderLastGames();
-      if(supabase&&user)syncLastGamesCloud();
+      if(supabase&&user)syncLastGamesCloud().then(()=>loadPlayerBadgeData(user.id,null));
     }else{
       renderLastGames();
     }
@@ -2288,7 +2288,21 @@ async function sendOnlineMove() {
     if(!supabase||!targetUserId){renderPlayerBadges(host,[]);return [];}
     const {data,error}=await supabase.rpc("cz_player_badges",{target_user_id:targetUserId});
     if(error){console.warn("Player badges unavailable:",error.message);renderPlayerBadges(host,[]);return [];}
-    const rows=Array.isArray(data)?data:[];renderPlayerBadges(host,rows);return rows;
+    const rows=Array.isArray(data)?data:[];
+    if(user&&targetUserId===user.id){
+      const earned=rows.filter(item=>item.earned).map(item=>item.badge_code).sort();
+      const seenKey="cz_seen_badges_"+targetUserId;
+      try{
+        const saved=localStorage.getItem(seenKey);
+        if(saved!==null){
+          const previous=new Set(JSON.parse(saved)||[]);
+          const newlyEarned=rows.filter(item=>item.earned&&!previous.has(item.badge_code)).map(item=>item.badge_name);
+          if(newlyEarned.length)msg("Badge unlocked: "+newlyEarned.slice(0,2).join(", ")+(newlyEarned.length>2?" +"+(newlyEarned.length-2)+" more":""));
+        }
+        localStorage.setItem(seenKey,JSON.stringify(earned));
+      }catch(storageError){console.warn("Could not save badge notification state:",storageError);}
+    }
+    renderPlayerBadges(host,rows);return rows;
   }
   async function refreshProfileOverview(){
     if(!supabase||!user)return;
