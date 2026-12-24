@@ -2734,7 +2734,9 @@ body:has(#page-play.active #gameModeCard[hidden]) .board-column{position:relativ
   box-shadow:0 18px 55px rgba(0,0,0,.62),0 0 0 100vmax rgba(12,5,8,.28),inset 0 1px 0 rgba(255,255,255,.16);
   backdrop-filter:blur(8px);
 }
-.draw-offer-emblem{background:rgba(255,255,255,.12);border:1px solid rgba(255,210,216,.5);color:#fff;}
+.draw-offer-emblem{width:64px;height:64px;background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.07));border:1px solid rgba(255,225,230,.72);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 5px 16px rgba(50,0,8,.22);}
+.draw-offer-emblem svg{display:block;width:52px;height:52px;overflow:visible;filter:drop-shadow(0 1px 1px rgba(40,0,6,.22));}
+@media(min-width:700px){.draw-offer-emblem{width:68px;height:68px}.draw-offer-emblem svg{width:56px;height:56px;}}
 .draw-offer-copy strong{font-size:clamp(17px,2.4vw,21px);color:#fff;}
 .draw-offer-copy span{font-size:14px;color:#ffe1e5;}
 .draw-offer-actions{grid-column:1/-1;grid-template-columns:1fr 1fr;margin-top:5px;}
