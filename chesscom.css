@@ -847,3 +847,43 @@ html body[data-site-mode="chesscom"] .profile-card textarea:focus{
 html body[data-site-mode="chesscom"] .friend-profile-about{
   color:#c8ddc8!important;
 }
+
+
+/* Chess.com mode: draw controls use the green-and-gold palette, not the
+   ChessZone crimson primary-button treatment. */
+body[data-site-mode="chesscom"] #drawOfferBtn,
+body[data-site-mode="chesscom"] #drawOfferBtn.primary,
+body[data-site-mode="chesscom"] #drawOfferBtn.primary:hover{
+  color:#142719!important;
+  background:linear-gradient(135deg,#f6df68 0%,#d9b93c 100%)!important;
+  border:1px solid #ffe98a!important;
+  box-shadow:0 3px 12px rgba(205,174,55,.24),inset 0 1px 0 rgba(255,255,255,.28)!important;
+}
+body[data-site-mode="chesscom"] .draw-offer-notice{
+  background:linear-gradient(125deg,#174a30 0%,#102d20 58%,#183b27 100%)!important;
+  border:1px solid #d5b943!important;
+  box-shadow:0 10px 28px rgba(0,0,0,.3),0 0 0 1px rgba(225,196,76,.16),inset 0 0 24px rgba(95,180,112,.12)!important;
+}
+body[data-site-mode="chesscom"] .draw-offer-emblem{
+  color:#ffe77a!important;
+  background:rgba(78,155,91,.25)!important;
+  border:1px solid #d9bf50!important;
+  box-shadow:0 0 0 5px rgba(215,190,75,.1)!important;
+}
+body[data-site-mode="chesscom"] .draw-offer-copy strong{
+  color:#fff4b7!important;
+}
+body[data-site-mode="chesscom"] .draw-offer-copy span{
+  color:#d5e9d8!important;
+}
+body[data-site-mode="chesscom"] .draw-accept-button{
+  color:#142719!important;
+  background:linear-gradient(135deg,#f7e47c,#d8bb43)!important;
+  border:1px solid #fff0a0!important;
+  box-shadow:0 5px 16px rgba(212,184,64,.2)!important;
+}
+body[data-site-mode="chesscom"] .draw-decline-button{
+  color:#eaf4e9!important;
+  background:#183d29!important;
+  border:1px solid #62866a!important;
+}
