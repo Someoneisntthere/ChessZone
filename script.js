@@ -2286,7 +2286,13 @@ async function sendOnlineMove() {
   }
   async function loadPlayerBadgeData(targetUserId,host){
     if(!supabase||!targetUserId){renderPlayerBadges(host,[]);return [];}
-    const {data,error}=await supabase.rpc("cz_player_badges",{target_user_id:targetUserId});
+    let data,error;
+    try{({data,error}=await supabase.rpc("cz_player_badges",{target_user_id:targetUserId}));}
+    catch(requestError){
+      console.warn("Player badges request failed:",requestError.message||requestError);
+      if(host){host.innerHTML="";const note=document.createElement("p");note.className="muted small-text";note.textContent="Badges could not load. Please try opening your profile again.";host.append(note);}
+      return [];
+    }
     if(error){console.warn("Player badges unavailable:",error.message);renderPlayerBadges(host,[]);return [];}
     const rows=Array.isArray(data)?data:[];
     if(user&&targetUserId===user.id){
