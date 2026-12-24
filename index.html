@@ -6,7 +6,7 @@
   <title>ChessZone — Play Chess</title>
   <link id="chessZoneFavicon" rel="icon" type="image/svg+xml" href="assets/favicon-chesszone.svg?v=permanentred20261205">
   <script>try{if(localStorage.getItem("cz_animations")==="off")document.documentElement.dataset.animations="off"}catch(e){}</script>
-  <link rel="stylesheet" href="style.css?v=crimsonboardcascadefix20261224">
+  <link rel="stylesheet" href="style.css?v=playerprofileupdate20261224">
   <link id="chesscomStylesheet" rel="stylesheet" href="chesscom.css?v=liveboardreuse20261208" disabled>
   <script>window.czLoadChess=function(done){var urls=["https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js","https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.min.js","https://unpkg.com/chess.js@0.10.3/chess.min.js"];function load(i){if(i===urls.length){done(Error("Chess engine failed to load"));return;}var s=document.createElement("script");s.src=urls[i];s.onload=function(){window.Chess?done():load(i+1)};s.onerror=function(){load(i+1)};document.head.appendChild(s)}load(0)};</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -301,10 +301,32 @@
         </div>
       </section>
       <section id="page-profile" class="page">
-        <div class="section-intro"><p class="eyebrow">YOUR CHESSZONE</p><h2>Your profile</h2><p class="muted">Your username and progress.</p></div>
+        <div class="section-intro"><p class="eyebrow">YOUR CHESSZONE</p><h2>Your profile</h2><p class="muted">Your player identity, chess record and recent matches.</p></div>
+        <div class="profile-stats-grid" aria-label="Chess statistics">
+          <div class="profile-stat-card"><span>Rating</span><strong id="profileRating">500</strong><small>ChessZone rating</small></div>
+          <div class="profile-stat-card"><span>Games played</span><strong id="profileGames">0</strong><small>Saved matches</small></div>
+          <div class="profile-stat-card"><span>Wins</span><strong id="profileWins">0</strong><small>Career wins</small></div>
+          <div class="profile-stat-card"><span>Win rate</span><strong id="profileWinRate">0%</strong><small>Of decisive games</small></div>
+          <div class="profile-stat-card"><span>Draws</span><strong id="profileDraws">0</strong><small>Career draws</small></div>
+          <div class="profile-stat-card"><span>Losses</span><strong id="profileLosses">0</strong><small>Career losses</small></div>
+          <div class="profile-stat-card"><span>Best win streak</span><strong id="profileBestStreak">0</strong><small>Consecutive wins</small></div>
+          <div class="profile-stat-card"><span>Member since</span><strong class="profile-joined-value" id="profileJoined">—</strong><small>ChessZone account</small></div>
+        </div>
         <div class="profile-grid">
-          <div class="panel-card profile-card"><div class="profile-photo-editor"><div class="avatar large-avatar" id="profileAvatar">P</div><div class="profile-photo-copy"><h3 id="profileUsername">Player</h3><p class="muted">ChessZone player</p><button class="primary profile-photo-button" type="button" id="chooseProfilePhoto" onclick="document.getElementById('profilePhotoInput').click()">Upload a photo</button><span class="tiny muted">JPG, PNG or WEBP · up to 5 MB</span></div></div><input id="profilePhotoInput" class="profile-photo-input" type="file" accept="image/png,image/jpeg,image/webp" onchange="window.czPreviewProfilePhoto(this)"><label class="profile-photo-drop" id="profilePhotoDrop" for="profilePhotoInput"><span class="profile-photo-drop-icon">↑</span><strong>Drop your picture here</strong><span>or click to browse your files</span></label><p class="tiny muted" id="photoMessage" role="status" aria-live="polite">Your photo appears on your profile and beside your name in games.</p><label for="changeUsername">Change username</label><input id="changeUsername" maxlength="18"><button class="primary" id="saveUsername">Save username</button><button class="secondary" id="logoutButton" type="button">Log out</button><p class="tiny muted" id="profileMessage"></p>
-</div>
+          <div class="panel-card profile-card">
+            <div class="profile-photo-editor"><div class="avatar large-avatar" id="profileAvatar">P</div><div class="profile-photo-copy"><h3 id="profileUsername">Player</h3><p class="muted">ChessZone player</p><button class="primary profile-photo-button" type="button" id="chooseProfilePhoto" onclick="document.getElementById('profilePhotoInput').click()">Upload a photo</button><span class="tiny muted">JPG, PNG or WEBP · up to 5 MB</span></div></div>
+            <input id="profilePhotoInput" class="profile-photo-input" type="file" accept="image/png,image/jpeg,image/webp" onchange="window.czPreviewProfilePhoto(this)">
+            <label class="profile-photo-drop" id="profilePhotoDrop" for="profilePhotoInput"><span class="profile-photo-drop-icon">↑</span><strong>Drop your picture here</strong><span>or click to browse your files</span></label>
+            <p class="tiny muted" id="photoMessage" role="status" aria-live="polite">Your photo appears on your profile and beside your name in games.</p>
+            <div class="profile-edit-divider"></div>
+            <h3 class="profile-edit-title">Personal details</h3>
+            <label for="changeUsername">Username</label><input id="changeUsername" maxlength="18" autocomplete="nickname">
+            <label for="profileBioInput">About me</label><textarea id="profileBioInput" maxlength="240" rows="4" placeholder="Tell other players a little about yourself (240 characters max)."></textarea>
+            <label for="profileLocationInput">Location <span class="muted">(optional)</span></label><input id="profileLocationInput" maxlength="60" placeholder="City or country">
+            <button class="primary wide" id="saveProfileDetails" type="button">Save profile</button>
+            <p class="tiny muted" id="profileDetailsMessage" role="status" aria-live="polite">Your bio and location appear on your player profile.</p>
+            <button class="secondary" id="logoutButton" type="button">Log out</button><p class="tiny muted" id="profileMessage"></p>
+          </div>
           <div class="panel-card last-games-card"><div class="last-games-heading"><div><p class="eyebrow">MATCH HISTORY</p><h3>Last games</h3></div><span class="last-games-count" id="lastGamesCount">0</span></div><div class="last-games-list" id="lastGamesList" aria-live="polite"><p class="muted small-text last-games-empty">Your bot and online games will appear here after you finish a match.</p></div></div>
         </div>
       </section>
@@ -357,6 +379,6 @@
       finally{URL.revokeObjectURL(previewUrl);input.value="";if(button){button.disabled=false;button.textContent="Upload a photo";}}
     };
   </script>
-  <script>window.czLoadChess(function(err){if(err){console.error(err);var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Chess engine failed to load. Check your connection and refresh.";return;}var book=document.createElement("script");book.src="openings.js?v=lichessbook20261220";book.onload=function(){var s=document.createElement("script");s.src="script.js?v=drawpanel20261220";s.onload=function(){var r=document.createElement("script");r.src="game-review.js?v=animationssetting20261212";document.body.appendChild(r)};s.onerror=function(){var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Game controls failed to load. Refresh the page."};document.body.appendChild(s)};book.onerror=function(){console.error("Opening database failed to load");var s=document.createElement("script");s.src="script.js?v=drawpanel20261220";document.body.appendChild(s)};document.body.appendChild(book)});</script>
+  <script>window.czLoadChess(function(err){if(err){console.error(err);var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Chess engine failed to load. Check your connection and refresh.";return;}var book=document.createElement("script");book.src="openings.js?v=lichessbook20261220";book.onload=function(){var s=document.createElement("script");s.src="script.js?v=playerprofileupdate20261224";s.onload=function(){var r=document.createElement("script");r.src="game-review.js?v=animationssetting20261212";document.body.appendChild(r)};s.onerror=function(){var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Game controls failed to load. Refresh the page."};document.body.appendChild(s)};book.onerror=function(){console.error("Opening database failed to load");var s=document.createElement("script");s.src="script.js?v=drawpanel20261220";document.body.appendChild(s)};document.body.appendChild(book)});</script>
 </body>
 </html>
