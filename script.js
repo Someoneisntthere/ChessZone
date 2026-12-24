@@ -293,6 +293,7 @@
       if(profileResult.error&&/avatar_data|column/i.test(profileResult.error.message))profileResult=await supabase.from("cz_profiles").select("username,elo").eq("id",user.id).maybeSingle();
       const {data:profile,error:profileError}=profileResult;
       if(profileError)throw new Error("Signed in, but the profile could not be loaded: "+profileError.message);
+      currentCountryCode=profile?.country_code||"";currentFlairCode=profile?.flair_code||"none";
       if(authMode==="login"&&!profile)throw new Error("This account has no ChessZone profile yet. Contact support before creating another account.");
       if(authMode==="register"){
         playerElo=profile&&Number.isFinite(Number(profile.elo))&&profile.elo!==null?Number(profile.elo):500;
@@ -2417,7 +2418,7 @@ async function sendOnlineMove() {
       $("profileDraws").textContent=String(drawsCount);
       $("profileWinRate").textContent=(winsCount+lossesCount?Math.round(winsCount/(winsCount+lossesCount)*100):0)+"%";
       $("profileBestStreak").textContent=String(best);
-      if(detailsNote&&detailsNote.dataset.saved!=="true")detailsNote.textContent="Your bio and location appear on your player profile.";
+      if(detailsNote&&detailsNote.dataset.saved!=="true")detailsNote.textContent="Your bio, location, country flag and flair appear on your player profile.";
     }catch(error){
       console.warn("Profile match statistics:",error.message||error);
       if(detailsNote)detailsNote.textContent="Match statistics could not be loaded: "+(error.message||"Database unavailable.");
