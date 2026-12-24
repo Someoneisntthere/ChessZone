@@ -2789,3 +2789,15 @@ body:has(#page-play.active #gameModeCard[hidden]) .board-column{position:relativ
   background:#090909!important;
   box-shadow:inset 0 0 0 1px #24000a!important;
 }
+
+/* GLOBAL BOARD COLOUR SWAP: apply regardless of the saved board theme. */
+.chessboard .square.light,
+.board-preview .square.light {
+  background:#650018!important;
+  box-shadow:inset 0 0 0 1px #3a000d!important;
+}
+.chessboard .square.dark,
+.board-preview .square.dark {
+  background:#090909!important;
+  box-shadow:inset 0 0 0 1px #24000a!important;
+}
