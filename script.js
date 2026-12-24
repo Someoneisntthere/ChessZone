@@ -2284,31 +2284,51 @@ async function sendOnlineMove() {
       copy.append(title,description,progress);card.append(icon,copy);host.append(card);
     });
   }
+  const badgeRequestsInFlight=new Map();
   async function loadPlayerBadgeData(targetUserId,host){
     if(!supabase||!targetUserId){renderPlayerBadges(host,[]);return [];}
-    let data,error;
-    try{({data,error}=await supabase.rpc("cz_player_badges",{target_user_id:targetUserId}));}
-    catch(requestError){
-      console.warn("Player badges request failed:",requestError.message||requestError);
-      if(host){host.innerHTML="";const note=document.createElement("p");note.className="muted small-text";note.textContent="Badges could not load. Please try opening your profile again.";host.append(note);}
+    const requestKey=String(targetUserId);
+    let request=badgeRequestsInFlight.get(requestKey);
+    if(!request){
+      request=(async()=>{
+        let lastError=null;
+        for(let attempt=0;attempt<2;attempt++){
+          try{
+            const result=await supabase.rpc("cz_player_badges",{target_user_id:targetUserId});
+            if(result.error)throw result.error;
+            return Array.isArray(result.data)?result.data:[];
+          }catch(error){
+            lastError=error;
+            console.warn("Player badges request attempt "+(attempt+1)+" failed:",error.message||error);
+            if(attempt===0)await new Promise(resolve=>setTimeout(resolve,350));
+          }
+        }
+        throw lastError||new Error("Badge service did not return data.");
+      })();
+      badgeRequestsInFlight.set(requestKey,request);
+      request.finally(()=>{if(badgeRequestsInFlight.get(requestKey)===request)badgeRequestsInFlight.delete(requestKey);}).catch(()=>{});
+    }
+    try{
+      const rows=await request;
+      if(user&&targetUserId===user.id){
+        const earned=rows.filter(item=>item.earned).map(item=>item.badge_code).sort();
+        const seenKey="cz_seen_badges_"+targetUserId;
+        try{
+          const saved=localStorage.getItem(seenKey);
+          if(saved!==null){
+            const previous=new Set(JSON.parse(saved)||[]);
+            const newlyEarned=rows.filter(item=>item.earned&&!previous.has(item.badge_code)).map(item=>item.badge_name);
+            if(newlyEarned.length)msg("Badge unlocked: "+newlyEarned.slice(0,2).join(", ")+(newlyEarned.length>2?" +"+(newlyEarned.length-2)+" more":""));
+          }
+          localStorage.setItem(seenKey,JSON.stringify(earned));
+        }catch(storageError){console.warn("Could not save badge notification state:",storageError);}
+      }
+      renderPlayerBadges(host,rows);return rows;
+    }catch(error){
+      console.warn("Player badges unavailable:",error.message||error);
+      if(host){host.innerHTML="";const note=document.createElement("p");note.className="muted small-text";note.textContent="Badges could not load: "+(error.message||"connection error") ;host.append(note);}
       return [];
     }
-    if(error){console.warn("Player badges unavailable:",error.message);renderPlayerBadges(host,[]);return [];}
-    const rows=Array.isArray(data)?data:[];
-    if(user&&targetUserId===user.id){
-      const earned=rows.filter(item=>item.earned).map(item=>item.badge_code).sort();
-      const seenKey="cz_seen_badges_"+targetUserId;
-      try{
-        const saved=localStorage.getItem(seenKey);
-        if(saved!==null){
-          const previous=new Set(JSON.parse(saved)||[]);
-          const newlyEarned=rows.filter(item=>item.earned&&!previous.has(item.badge_code)).map(item=>item.badge_name);
-          if(newlyEarned.length)msg("Badge unlocked: "+newlyEarned.slice(0,2).join(", ")+(newlyEarned.length>2?" +"+(newlyEarned.length-2)+" more":""));
-        }
-        localStorage.setItem(seenKey,JSON.stringify(earned));
-      }catch(storageError){console.warn("Could not save badge notification state:",storageError);}
-    }
-    renderPlayerBadges(host,rows);return rows;
   }
   async function refreshProfileOverview(){
     if(!supabase||!user)return;
