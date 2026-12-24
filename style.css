@@ -2801,3 +2801,18 @@ body:has(#page-play.active #gameModeCard[hidden]) .board-column{position:relativ
   background:#090909!important;
   box-shadow:inset 0 0 0 1px #24000a!important;
 }
+
+/* FINAL CRIMSON BOARD OVERRIDE.
+   The site-mode rules above use a more specific selector plus !important,
+   so this deliberately matches and overrides that exact selector.
+   a8 (light) must be red; a1 (dark) must be black. */
+body:not([data-site-mode="chesscom"]) .chessboard[data-theme="crimson"] .square.light,
+body:not([data-site-mode="chesscom"]) .board-preview.settings-board-preview[data-theme="crimson"]>.square.light {
+  background:#650018!important;
+  box-shadow:inset 0 0 0 1px #3a000d!important;
+}
+body:not([data-site-mode="chesscom"]) .chessboard[data-theme="crimson"] .square.dark,
+body:not([data-site-mode="chesscom"]) .board-preview.settings-board-preview[data-theme="crimson"]>.square.dark {
+  background:#090909!important;
+  box-shadow:inset 0 0 0 1px #24000a!important;
+}
