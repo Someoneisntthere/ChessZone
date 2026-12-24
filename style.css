@@ -2749,3 +2749,19 @@ body:has(#page-play.active #gameModeCard[hidden]) .board-column{position:relativ
 .draw-offer-emblem{font-size:0;}
 .draw-offer-emblem svg{display:block;width:34px;height:34px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
 @media(min-width:700px){.draw-offer-emblem svg{width:39px;height:39px;}}
+
+
+/* Corrected Crimson board: swap the square colours so light squares are red
+   and dark squares are black. Keep the live board and Settings preview matched. */
+.chessboard[data-theme="crimson"] .square.light,
+.board-preview[data-theme="crimson"] .preview-square.light,
+.board-preview.settings-board-preview[data-theme="crimson"]>.square.light {
+  background:#590014!important;
+  box-shadow:inset 0 0 0 1px #3a000d;
+}
+.chessboard[data-theme="crimson"] .square.dark,
+.board-preview[data-theme="crimson"] .preview-square.dark,
+.board-preview.settings-board-preview[data-theme="crimson"]>.square.dark {
+  background:#080808!important;
+  box-shadow:inset 0 0 0 1px #24000a;
+}
