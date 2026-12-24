@@ -817,3 +817,33 @@ body[data-site-mode="chesscom"] .gr-move{background:#292b28;color:#eee;border-co
 body[data-site-mode="chesscom"] .gr-move.active{background:#344a3c;border-color:#83b84b}
 body[data-site-mode="chesscom"] .gr-graph{background:#292b28}
 body[data-site-mode="chesscom"] .gr-header button{color:#eee}
+
+
+/* Player profile overhaul — Chess.com Mode palette. */
+html body[data-site-mode="chesscom"] .profile-stat-card{
+  background:linear-gradient(145deg,#1d3828,#10251a)!important;
+  border-color:#56865a!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.25)!important;
+}
+html body[data-site-mode="chesscom"] .profile-stat-card strong{
+  color:#f2d34f!important;
+}
+html body[data-site-mode="chesscom"] .profile-stat-card span,
+html body[data-site-mode="chesscom"] .profile-stat-card small{
+  color:#c3d8c5!important;
+}
+html body[data-site-mode="chesscom"] .profile-edit-divider{
+  background:linear-gradient(90deg,#56865a,transparent)!important;
+}
+html body[data-site-mode="chesscom"] .profile-card textarea{
+  background:#0b2115!important;
+  color:#f0f7ed!important;
+  border-color:#47784d!important;
+}
+html body[data-site-mode="chesscom"] .profile-card textarea:focus{
+  border-color:#f0d65a!important;
+  box-shadow:0 0 0 3px rgba(240,214,90,.13)!important;
+}
+html body[data-site-mode="chesscom"] .friend-profile-about{
+  color:#c8ddc8!important;
+}
