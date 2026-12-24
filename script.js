@@ -302,7 +302,7 @@
     $("app").hidden=true;$("welcome").hidden=false;$("usernameInput").value="";$("passwordInput").value="";setAuthMode("login");$("usernameInput").focus();
   });
 
-  function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",puzzles:"Puzzle journey",friends:"Friends",settings:"Settings",profile:"Your profile",admin:"Admin Panel"})[page];if(page==="settings"&&typeof renderSettingsBoardPreview==="function")renderSettingsBoardPreview();if(page==="profile")syncLastGamesCloud().then(()=>refreshProfileOverview());if(page==="admin")loadAdminPanel();}
+  function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",puzzles:"Puzzle journey",friends:"Friends",settings:"Settings",profile:"Your profile",admin:"Admin Panel"})[page];if(page==="settings"&&typeof renderSettingsBoardPreview==="function")renderSettingsBoardPreview();if(page==="profile"){refreshProfileOverview();syncLastGamesCloud().then(()=>refreshProfileOverview()).catch(error=>console.warn("Cloud match-history sync:",error.message||error));}if(page==="admin")loadAdminPanel();}
   document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
   function applySiteMode(chessComMode){
     const enabled=!!chessComMode;
@@ -2307,6 +2307,9 @@ async function sendOnlineMove() {
   async function refreshProfileOverview(){
     if(!supabase||!user)return;
     const detailsNote=$("profileDetailsMessage");
+    // Badges are independent of match-history/profile-stat requests. Load them
+    // first so a failure in another profile panel cannot leave this section blank.
+    await loadPlayerBadgeData(user.id,$("profileBadgeGrid"));
     try{
       const {data:profile,error:profileError}=await supabase.from("cz_profiles").select("bio,location,created_at,elo").eq("id",user.id).maybeSingle();
       if(profileError)throw profileError;
@@ -2330,7 +2333,6 @@ async function sendOnlineMove() {
       $("profileDraws").textContent=String(drawsCount);
       $("profileWinRate").textContent=(decisive?Math.round(winsCount/decisive*100):0)+"%";
       $("profileBestStreak").textContent=String(best);
-      await loadPlayerBadgeData(user.id,$("profileBadgeGrid"));
       if(detailsNote&&detailsNote.dataset.saved!=="true")detailsNote.textContent="Your bio and location appear on your player profile.";
     }catch(error){
       console.warn("Profile overview:",error.message||error);
