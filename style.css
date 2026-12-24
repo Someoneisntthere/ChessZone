@@ -2765,3 +2765,27 @@ body:has(#page-play.active #gameModeCard[hidden]) .board-column{position:relativ
   background:#080808!important;
   box-shadow:inset 0 0 0 1px #24000a;
 }
+
+/* FINAL BOARD COLOUR FIX: red squares are light; black squares are dark. */
+.chessboard[data-theme="crimson"] .square.light,
+.board-preview[data-theme="crimson"] .preview-square.light,
+.board-preview.settings-board-preview[data-theme="crimson"]>.square.light {
+  background:#650018!important;
+  box-shadow:inset 0 0 0 1px #3a000d!important;
+}
+.chessboard[data-theme="crimson"] .square.dark,
+.board-preview[data-theme="crimson"] .preview-square.dark,
+.board-preview.settings-board-preview[data-theme="crimson"]>.square.dark {
+  background:#090909!important;
+  box-shadow:inset 0 0 0 1px #24000a!important;
+}
+.chessboard:not([data-theme]) .square.light,
+.board-preview:not([data-theme]) .preview-square.light {
+  background:#650018!important;
+  box-shadow:inset 0 0 0 1px #3a000d!important;
+}
+.chessboard:not([data-theme]) .square.dark,
+.board-preview:not([data-theme]) .preview-square.dark {
+  background:#090909!important;
+  box-shadow:inset 0 0 0 1px #24000a!important;
+}
