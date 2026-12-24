@@ -2816,3 +2816,20 @@ body:not([data-site-mode="chesscom"]) .board-preview.settings-board-preview[data
   background:#090909!important;
   box-shadow:inset 0 0 0 1px #24000a!important;
 }
+
+
+/* Player profile refresh — shared structure in both site appearances. */
+.profile-stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 20px}
+.profile-stat-card{min-width:0;padding:16px 15px;border:1px solid #493039;border-radius:12px;background:linear-gradient(145deg,#21191d,#121113);box-shadow:0 8px 22px #0003}
+.profile-stat-card span,.profile-stat-card small{display:block;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.7px;text-transform:uppercase}
+.profile-stat-card strong{display:block;margin:7px 0 4px;color:var(--gold-light);font:700 clamp(20px,2.4vw,27px) 'Space Grotesk';overflow-wrap:anywhere}
+.profile-stat-card small{font-size:9px;font-weight:500;letter-spacing:0;text-transform:none}
+.profile-stat-card .profile-joined-value{font-size:18px}
+.profile-edit-divider{width:100%;height:1px;background:linear-gradient(90deg,#70404a,transparent);margin:7px 0}
+.profile-edit-title{margin:0;font:600 16px 'Space Grotesk'}
+.profile-card textarea{width:100%;min-height:96px;resize:vertical;background:#0c0c0e;border:1px solid #443238;border-radius:9px;color:#fff;padding:12px;font:inherit;font-size:12px;line-height:1.55}
+.profile-card textarea:focus{border-color:var(--gold);outline:none;box-shadow:0 0 0 3px rgba(201,164,92,.1)}
+.profile-card .profile-photo-editor{width:100%}
+.friend-profile-about{margin:0;color:var(--muted);font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+@media(max-width:900px){.profile-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.profile-stats-grid{gap:8px}.profile-stat-card{padding:12px}.profile-stat-card strong{font-size:21px}}
