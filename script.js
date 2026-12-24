@@ -147,7 +147,7 @@
     // Preserve the cloud avatar during ordinary profile syncs. Upserting a
     // profile payload without avatar_data can otherwise replace the saved
     // photo with NULL on login or other routine syncs.
-    let existing=await supabase.from("cz_profiles").select("username,elo,avatar_data,profile_public,allow_friend_requests,allow_game_invites,show_online_status,save_games").eq("id",user.id).maybeSingle();
+    let existing=await supabase.from("cz_profiles").select("username,elo,avatar_data,bio,location,created_at,profile_public,allow_friend_requests,allow_game_invites,show_online_status,save_games").eq("id",user.id).maybeSingle();
     if(existing.error&&/avatar_data|column/i.test(existing.error.message)){
       existing=await supabase.from("cz_profiles").select("username,elo").eq("id",user.id).maybeSingle();
     }
@@ -290,7 +290,7 @@
     $("app").hidden=true;$("welcome").hidden=false;$("usernameInput").value="";$("passwordInput").value="";setAuthMode("login");$("usernameInput").focus();
   });
 
-  function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",puzzles:"Puzzle journey",friends:"Friends",settings:"Settings",profile:"Your profile",admin:"Admin Panel"})[page];if(page==="settings"&&typeof renderSettingsBoardPreview==="function")renderSettingsBoardPreview();if(page==="profile")syncLastGamesCloud();if(page==="admin")loadAdminPanel();}
+  function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("pageTitle").textContent=({play:"Play chess",learn:"Learn chess",puzzles:"Puzzle journey",friends:"Friends",settings:"Settings",profile:"Your profile",admin:"Admin Panel"})[page];if(page==="settings"&&typeof renderSettingsBoardPreview==="function")renderSettingsBoardPreview();if(page==="profile")syncLastGamesCloud().then(()=>refreshProfileOverview());if(page==="admin")loadAdminPanel();}
   document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
   function applySiteMode(chessComMode){
     const enabled=!!chessComMode;
@@ -920,7 +920,7 @@ function clickMain(sq) {
     host.innerHTML="";
     const note=document.createElement("p");note.className="tiny muted";note.textContent="Loading profile and recent games…";host.append(note);
     if(!supabase){note.textContent="ChessZone is offline. Reconnect to view this player's cloud history.";return;}
-    let profileResult=await supabase.from("cz_profiles").select("username,elo,avatar_data").eq("id",friend.id).maybeSingle();
+    let profileResult=await supabase.from("cz_profiles").select("username,elo,avatar_data,bio,location,created_at").eq("id",friend.id).maybeSingle();
     if(profileResult.error&&/avatar_data|column/i.test(profileResult.error.message))profileResult=await supabase.from("cz_profiles").select("username,elo").eq("id",friend.id).maybeSingle();
     if(profileResult.error){note.textContent="Could not load this player's profile: "+profileResult.error.message;return;}
     const profile=profileResult.data||friend;
@@ -932,6 +932,7 @@ function clickMain(sq) {
     const title=document.createElement("strong");title.textContent=profile.username||friend.username;
     const elo=document.createElement("span");elo.textContent=(Number(profile.elo)||friend.elo||500)+" ELO";
     details.append(title,elo);head.append(photo,details);host.append(head);
+    if(profile.bio||profile.location){const about=document.createElement("p");about.className="friend-profile-about";about.textContent=[profile.bio,profile.location].filter(Boolean).join(" · ");host.append(about);}
     const heading=document.createElement("h4");heading.className="friend-stats-history-title";heading.textContent="Last Games";host.append(heading);
     const {data,error}=await supabase.from("cz_game_history").select("local_game_id,opponent,game_kind,result,you_score,opponent_score,played_at").eq("user_id",friend.id).order("played_at",{ascending:false}).limit(10);
     if(error){const empty=document.createElement("p");empty.className="tiny muted";empty.textContent=/relation .* does not exist|not find the table/i.test(error.message)?"Game history database setup is not complete yet.":"History could not be loaded: "+error.message;host.append(empty);return;}
@@ -2252,7 +2253,52 @@ async function sendOnlineMove() {
   ["dragleave","drop"].forEach(name=>profilePhotoDrop.addEventListener(name,event=>{event.preventDefault();profilePhotoDrop.classList.remove("drag-over");}));
   profilePhotoDrop.addEventListener("drop",event=>{event.preventDefault();handleProfilePhoto(event.dataTransfer&&event.dataTransfer.files&&event.dataTransfer.files[0]);});
 
-  $("saveUsername").onclick=async()=>{const n=$("changeUsername").value.trim();if(!isSafeUsername(n)){$("profileMessage").textContent="Choose 3–18 letters or numbers with underscores only. Phone numbers, impersonation names and profanity are not allowed.";return;}applyUsername(n);const synced=await syncProfile();$("profileMessage").textContent=synced?"Username saved. Only your public username and profile picture are shared with other players.":"Username saved on this device; sync is not available yet.";};
+  async function refreshProfileOverview(){
+    if(!supabase||!user)return;
+    const detailsNote=$("profileDetailsMessage");
+    try{
+      const {data:profile,error:profileError}=await supabase.from("cz_profiles").select("bio,location,created_at,elo").eq("id",user.id).maybeSingle();
+      if(profileError)throw profileError;
+      $("profileBioInput").value=profile?.bio||"";
+      $("profileLocationInput").value=profile?.location||"";
+      $("profileRating").textContent=String(Number(profile?.elo)||playerElo||500);
+      const joined=profile?.created_at||user.created_at;
+      $("profileJoined").textContent=joined?new Date(joined).toLocaleDateString(undefined,{month:"short",year:"numeric"}):"—";
+      const {data:matches,error:historyError,count}=await supabase.from("cz_game_history").select("result,played_at",{count:"exact"}).eq("user_id",user.id).order("played_at",{ascending:false}).limit(2000);
+      if(historyError)throw historyError;
+      const rows=matches||[];
+      const winsCount=rows.filter(x=>x.result==="win").length;
+      const lossesCount=rows.filter(x=>x.result==="loss").length;
+      const drawsCount=rows.filter(x=>x.result==="draw").length;
+      const decisive=winsCount+lossesCount;
+      let best=0,run=0;
+      rows.slice().reverse().forEach(x=>{if(x.result==="win"){run++;best=Math.max(best,run);}else run=0;});
+      $("profileGames").textContent=String(count??rows.length);
+      $("profileWins").textContent=String(winsCount);
+      $("profileLosses").textContent=String(lossesCount);
+      $("profileDraws").textContent=String(drawsCount);
+      $("profileWinRate").textContent=(decisive?Math.round(winsCount/decisive*100):0)+"%";
+      $("profileBestStreak").textContent=String(best);
+      if(detailsNote&&detailsNote.dataset.saved!=="true")detailsNote.textContent="Your bio and location appear on your player profile.";
+    }catch(error){
+      console.warn("Profile overview:",error.message||error);
+      if(detailsNote)detailsNote.textContent="Profile details loaded, but match statistics could not be refreshed: "+(error.message||"Database unavailable.");
+    }
+  }
+  $("saveProfileDetails")?.addEventListener("click",async()=>{
+    const bio=$("profileBioInput").value.trim(),location=$("profileLocationInput").value.trim(),button=$("saveProfileDetails"),note=$("profileDetailsMessage");
+    if(bio.length>240||location.length>60){note.textContent="About me must be 240 characters or fewer and location 60 characters or fewer.";return;}
+    if(!supabase||!user){note.textContent="Sign in to save profile details to your account.";return;}
+    button.disabled=true;button.textContent="Saving…";note.dataset.saved="false";note.textContent="Saving your profile…";
+    try{
+      const {data,error}=await supabase.from("cz_profiles").update({bio,location,updated_at:new Date().toISOString()}).eq("id",user.id).select("id").maybeSingle();
+      if(error)throw error;
+      if(!data)throw new Error("Your profile could not be found. Please sign out and back in.");
+      note.textContent="Profile details saved.";note.dataset.saved="true";
+    }catch(error){note.textContent="Could not save profile: "+(error.message||"Please try again.");}
+    finally{button.disabled=false;button.textContent="Save profile";}
+  });
+  $("saveUsername").onclick=async()=>{const n=$("changeUsername").value.trim();if(!isSafeUsername(n)){$("profileMessage").textContent="Choose 3–18 letters or numbers with underscores only. Phone numbers, impersonation names and profanity are not allowed.";return;}applyUsername(n);const synced=await syncProfile();$("profileMessage").textContent=synced?"Username saved. Your public profile has been updated.":"Username saved on this device; sync is not available yet.";if(supabase&&user)refreshProfileOverview();};
   function updateStats(){if($("statWins"))$("statWins").textContent=wins;if($("statXP"))$("statXP").textContent=xp;}updateStats();
   renderLastGames();
   // Restore only a real authenticated account; a remembered display name is not a login.
