@@ -2313,37 +2313,51 @@ async function sendOnlineMove() {
   async function refreshProfileOverview(){
     if(!supabase||!user)return;
     const detailsNote=$("profileDetailsMessage");
-    // Badges are independent of match-history/profile-stat requests. Load them
-    // first so a failure in another profile panel cannot leave this section blank.
-    await loadPlayerBadgeData(user.id,$("profileBadgeGrid"));
+    const badgeHost=$("profileBadgeGrid");
+    if(badgeHost)badgeHost.innerHTML='<p class="muted small-text">Loading your badges…</p>';
+    // Each profile section loads independently. A profile-row error must not
+    // prevent badge rendering or leave every statistic at its HTML default.
+    const badgePromise=loadPlayerBadgeData(user.id,badgeHost).catch(error=>{
+      console.warn("Profile badge load:",error.message||error);
+      if(badgeHost)badgeHost.innerHTML='<p class="muted small-text">Badges could not load. Please try again.</p>';
+    });
+    $("profileRating").textContent=String(Number(playerElo)||500);
+    const joinedFallback=user.created_at||null;
+    $("profileJoined").textContent=joinedFallback?new Date(joinedFallback).toLocaleDateString(undefined,{month:"short",year:"numeric"}):"—";
     try{
-      const {data:profile,error:profileError}=await supabase.from("cz_profiles").select("bio,location,created_at,elo").eq("id",user.id).maybeSingle();
-      if(profileError)throw profileError;
+      const {data:profile,error}=await supabase.from("cz_profiles").select("bio,location,created_at,elo").eq("id",user.id).maybeSingle();
+      if(error)throw error;
       $("profileBioInput").value=profile?.bio||"";
       $("profileLocationInput").value=profile?.location||"";
-      $("profileRating").textContent=String(Number(profile?.elo)||playerElo||500);
-      const joined=profile?.created_at||user.created_at;
+      const rating=Number(profile?.elo)||Number(playerElo)||500;
+      $("profileRating").textContent=String(rating);
+      const joined=profile?.created_at||joinedFallback;
       $("profileJoined").textContent=joined?new Date(joined).toLocaleDateString(undefined,{month:"short",year:"numeric"}):"—";
-      const {data:matches,error:historyError,count}=await supabase.from("cz_game_history").select("result,played_at",{count:"exact"}).eq("user_id",user.id).order("played_at",{ascending:false}).limit(2000);
-      if(historyError)throw historyError;
+    }catch(error){
+      console.warn("Profile identity details:",error.message||error);
+      if(detailsNote)detailsNote.textContent="Some profile details could not be refreshed: "+(error.message||"Database unavailable.");
+    }
+    try{
+      const {data:matches,error,count}=await supabase.from("cz_game_history").select("result,played_at",{count:"exact"}).eq("user_id",user.id).order("played_at",{ascending:false}).limit(2000);
+      if(error)throw error;
       const rows=matches||[];
       const winsCount=rows.filter(x=>x.result==="win").length;
       const lossesCount=rows.filter(x=>x.result==="loss").length;
       const drawsCount=rows.filter(x=>x.result==="draw").length;
-      const decisive=winsCount+lossesCount;
       let best=0,run=0;
       rows.slice().reverse().forEach(x=>{if(x.result==="win"){run++;best=Math.max(best,run);}else run=0;});
       $("profileGames").textContent=String(count??rows.length);
       $("profileWins").textContent=String(winsCount);
       $("profileLosses").textContent=String(lossesCount);
       $("profileDraws").textContent=String(drawsCount);
-      $("profileWinRate").textContent=(decisive?Math.round(winsCount/decisive*100):0)+"%";
+      $("profileWinRate").textContent=(winsCount+lossesCount?Math.round(winsCount/(winsCount+lossesCount)*100):0)+"%";
       $("profileBestStreak").textContent=String(best);
       if(detailsNote&&detailsNote.dataset.saved!=="true")detailsNote.textContent="Your bio and location appear on your player profile.";
     }catch(error){
-      console.warn("Profile overview:",error.message||error);
-      if(detailsNote)detailsNote.textContent="Profile details loaded, but match statistics could not be refreshed: "+(error.message||"Database unavailable.");
+      console.warn("Profile match statistics:",error.message||error);
+      if(detailsNote)detailsNote.textContent="Match statistics could not be loaded: "+(error.message||"Database unavailable.");
     }
+    await badgePromise;
   }
   $("saveProfileDetails")?.addEventListener("click",async()=>{
     const bio=$("profileBioInput").value.trim(),location=$("profileLocationInput").value.trim(),button=$("saveProfileDetails"),note=$("profileDetailsMessage");
