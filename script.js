@@ -7,6 +7,7 @@
   let supabase = null, user = null, username = localStorage.getItem("cz_username") || "", movePending = false, invitePollTimer = null;
   // Must exist before auth/profile callbacks can request badge data.
   const badgeRequestsInFlight=new Map();
+  const badgeIcons={first_victory:"♟",wins_10:"♜",wins_50:"♞",wins_100:"♛",winning_streak_5:"🔥",unstoppable_10:"⚡",draw_master_10:"½",online_player:"🌐",veteran_100:"🏆",checkmate_artist_25:"♚"};
   // Keep each ChessZone tab's Supabase login in tab-scoped storage. This lets
   // two accounts stay signed in in separate tabs of the same browser.
   const AUTH_STORAGE_KEY = "sb-lltjxmtmnhggbcjgjomt-auth-token";
@@ -2272,7 +2273,6 @@ async function sendOnlineMove() {
   ["dragleave","drop"].forEach(name=>profilePhotoDrop.addEventListener(name,event=>{event.preventDefault();profilePhotoDrop.classList.remove("drag-over");}));
   profilePhotoDrop.addEventListener("drop",event=>{event.preventDefault();handleProfilePhoto(event.dataTransfer&&event.dataTransfer.files&&event.dataTransfer.files[0]);});
 
-  const badgeIcons={first_victory:"♟",wins_10:"♜",wins_50:"♞",wins_100:"♛",winning_streak_5:"🔥",unstoppable_10:"⚡",draw_master_10:"½",online_player:"🌐",veteran_100:"🏆",checkmate_artist_25:"♚"};
   function renderPlayerBadges(host,rows){
     if(!host)return;host.innerHTML="";
     if(!Array.isArray(rows)||!rows.length){const empty=document.createElement("p");empty.className="muted small-text";empty.textContent="No badge information is available for this profile.";host.append(empty);return;}
