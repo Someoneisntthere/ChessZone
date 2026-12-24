@@ -1500,6 +1500,8 @@ async function enterOnlineGame(id, code, color, invitedTimeControlSeconds=null) 
         if(opponentProfile?.username){
           $("opponentName").textContent=opponentProfile.username;
           $("matchIntroTitle").textContent=username+" vs "+opponentProfile.username;
+          const opponentBadges=await loadPlayerBadgeData(opponentId,null);
+          if(roomId===id&&mode==="online"&&opponentBadges[0])appendRankBadge($("opponentName"),opponentBadges[0].staff_role);
         }
         if(opponentProfile?.avatar_data)paintAvatar("opponentBoardAvatar",opponentProfile.avatar_data,(opponentProfile.username||"O")[0].toUpperCase());
       }).catch(error=>console.warn("Opponent profile lookup:",error.message));
