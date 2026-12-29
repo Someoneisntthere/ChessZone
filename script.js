@@ -2628,8 +2628,6 @@ async function sendOnlineMove() {
   // Inline handlers call this stable public bridge, avoiding a silent no-op
   // if another script replaces or delays a listener during the match.
   window.czSwitchMatchTab=function(tab){czSetMatchTab(tab);};
-  $("czHistoryTab")?.addEventListener("click",()=>window.czSwitchMatchTab("history"));
-  $("czChatTab")?.addEventListener("click",()=>window.czSwitchMatchTab("chat"));
   $("czChatToggle")?.addEventListener("click",()=>{
     const panel=$("czLiveChat"),button=$("czChatToggle");if(!panel||!button)return;
     const expanded=panel.classList.toggle("is-expanded");
