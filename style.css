@@ -2959,3 +2959,15 @@ body:not([data-site-mode="chesscom"]) .board-preview.settings-board-preview[data
   .cz-chat-connection{padding:5px}
   .cz-chat-connection span{display:none}
 }
+
+/* Match side panel tabs: switch between move history and live conversation. */
+.cz-match-tabs{display:flex;align-items:stretch;gap:6px;width:100%;padding:5px;border:1px solid #40242d;border-radius:12px;background:#100d10}
+.cz-match-tabs[hidden]{display:none!important}
+.cz-match-tab{flex:1;min-width:0;min-height:39px;padding:8px 12px;border:1px solid transparent;border-radius:8px;background:transparent;color:#a99ba0;font:700 11px 'Space Grotesk',sans-serif;cursor:pointer;transition:background .16s,border-color .16s,color .16s}
+.cz-match-tab:hover{color:#fff;background:#29171e}
+.cz-match-tab.is-active{border-color:#783448;background:linear-gradient(145deg,#54202d,#35131d);color:#fff;box-shadow:0 3px 12px #0004}
+.cz-match-tab:focus-visible{outline:2px solid #e66b83;outline-offset:2px}
+#matchSidePanel[data-active-tab="history"] #czLiveChat{display:none!important}
+#matchSidePanel[data-active-tab="chat"] #gameToolsPanel{display:none!important}
+#matchSidePanel[data-active-tab="chat"] #czLiveChat:not([hidden]){display:block!important}
+@media(max-width:760px){.cz-match-tabs{position:sticky;top:6px;z-index:4}.cz-match-tab{min-height:42px;font-size:12px}}
