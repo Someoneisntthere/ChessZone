@@ -2551,7 +2551,7 @@ async function sendOnlineMove() {
   // not call or alter any game lifecycle function.
   setInterval(()=>{
     if(!supabase||!user)return;
-    const activeRoom=(mode==="online"&&roomId)?String(roomId):null;
+    const activeRoom=(gameStarted&&roomId&&onlineColor)?String(roomId):null;
     if(activeRoom&&activeRoom!==czChatRoomId)czChatAttach(activeRoom);
     else if(!activeRoom&&czChatRoomId)czChatDetach();
   },650);
