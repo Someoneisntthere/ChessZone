@@ -2953,3 +2953,9 @@ body:not([data-site-mode="chesscom"]) .board-preview.settings-board-preview[data
   .cz-live-chat.is-expanded .cz-chat-messages{height:125px;max-height:18vh;min-height:90px}
   body:has(#page-play.active #czLiveChat.is-expanded) .board-column{width:min(100%,82vw,calc(100dvh - 470px));max-width:min(100%,82vw,calc(100dvh - 470px))}
 }
+
+@media(max-width:760px){
+  .cz-chat-header{gap:7px}
+  .cz-chat-connection{padding:5px}
+  .cz-chat-connection span{display:none}
+}
