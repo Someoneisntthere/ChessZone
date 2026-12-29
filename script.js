@@ -2555,7 +2555,9 @@ async function sendOnlineMove() {
     if(previousChannel)await supabase.removeChannel(previousChannel);
     if(generation!==czChatGeneration)return;
     const panel=$("czLiveChat"),host=$("czChatMessages");
-    if(panel)panel.hidden=false;
+    if(panel){panel.hidden=false;panel.classList.remove("is-expanded");}
+    const toggle=$("czChatToggle");if(toggle){toggle.setAttribute("aria-expanded","false");toggle.title="Open chat";}
+    czChatUpdateComposer();
     if(host)host.innerHTML='<div class="cz-chat-empty-state"><span aria-hidden="true">…</span><strong>Opening match chat</strong><p>Connecting you with your opponent.</p></div>';
     czChatSyncPlayers();czChatSetStatus("Connecting to your private match chat…","connecting");
     const channel=supabase.channel("cz-live-chat-"+room)
@@ -2575,7 +2577,9 @@ async function sendOnlineMove() {
   async function czChatDetach(){
     ++czChatGeneration;czChatRoomId=null;
     if(czChatChannel&&supabase){const old=czChatChannel;czChatChannel=null;await supabase.removeChannel(old);}
-    const panel=$("czLiveChat");if(panel)panel.hidden=true;
+    const panel=$("czLiveChat");if(panel){panel.hidden=true;panel.classList.remove("is-expanded");}
+    const toggle=$("czChatToggle");if(toggle){toggle.setAttribute("aria-expanded","false");toggle.title="Open chat";}
+    czChatUpdateComposer();
     const host=$("czChatMessages");if(host)host.innerHTML="";
     czChatSeen.clear();czChatSetStatus("Only players in this match can see these messages.","connecting");
   }
@@ -2586,6 +2590,11 @@ async function sendOnlineMove() {
     if(czChatSend)czChatSend.disabled=!String(czChatInput?.value||"").trim()||!czChatRoomId||czChatBusy;
   }
   czChatInput?.addEventListener("input",czChatUpdateComposer);
+  $("czChatToggle")?.addEventListener("click",()=>{
+    const panel=$("czLiveChat"),button=$("czChatToggle");if(!panel||!button)return;
+    const expanded=panel.classList.toggle("is-expanded");
+    button.setAttribute("aria-expanded",String(expanded));button.title=expanded?"Hide chat":"Open chat";
+  });
   $("czChatForm")?.addEventListener("submit",async event=>{
     event.preventDefault();
     const message=czChatInput?.value.trim(),room=czChatRoomId,generation=czChatGeneration;
