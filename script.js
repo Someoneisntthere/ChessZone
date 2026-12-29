@@ -2577,8 +2577,9 @@ async function sendOnlineMove() {
     catch(error){if(generation===czChatGeneration)czChatSetStatus("Messages could not load: "+(error.message||"Check your connection."),"error");}
   }
   async function czChatDetach(){
-    ++czChatGeneration;czChatRoomId=null;
+    const generation=++czChatGeneration;czChatRoomId=null;
     if(czChatChannel&&supabase){const old=czChatChannel;czChatChannel=null;await supabase.removeChannel(old);}
+    if(generation!==czChatGeneration)return;
     const panel=$("czLiveChat");if(panel){panel.hidden=true;panel.classList.remove("is-expanded");}
     const toggle=$("czChatToggle");if(toggle){toggle.setAttribute("aria-expanded","false");toggle.title="Open chat";}
     czChatUpdateComposer();
