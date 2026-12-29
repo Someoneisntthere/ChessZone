@@ -2493,7 +2493,7 @@ async function sendOnlineMove() {
 
   // Live match chat is intentionally independent from game joining, move
   // submission, board synchronization, clocks and game-result handlers.
-  let czChatChannel=null,czChatRoomId=null,czChatBusy=false,czChatSeen=new Set(),czChatLastCheck=0;
+  let czChatChannel=null,czChatRoomId=null,czChatBusy=false,czChatSeen=new Set();
   function czChatSetStatus(message){const el=$("czChatStatus");if(el)el.textContent=message;}
   function czChatRenderRow(row){
     const host=$("czChatMessages");if(!host||!row||czChatSeen.has(String(row.id)))return;
@@ -2516,8 +2516,10 @@ async function sendOnlineMove() {
   }
   async function czChatAttach(room){
     if(!supabase||!user||!room||czChatRoomId===room)return;
-    if(czChatChannel){await supabase.removeChannel(czChatChannel);czChatChannel=null;}
-    czChatRoomId=room;czChatSeen.clear();
+    const previousChannel=czChatChannel;czChatChannel=null;czChatRoomId=room;
+    if(previousChannel)await supabase.removeChannel(previousChannel);
+    if(czChatRoomId!==room)return;
+    czChatSeen.clear();
     const panel=$("czLiveChat");if(panel)panel.hidden=false;
     czChatSetStatus("Connecting to match chat…");
     try{await czChatLoad(room);}catch(error){czChatSetStatus("Chat could not load: "+(error.message||"Please retry."));}
