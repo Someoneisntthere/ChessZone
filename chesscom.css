@@ -899,15 +899,6 @@ body[data-site-mode="chesscom"] .cz-rank-mod{color:#e7f5e9;background:linear-gra
 body[data-site-mode="chesscom"] .cz-badges-note{color:#c3d6c6}
 
 
-/* Live chat shares the Chess.com green panel language. */
-body[data-site-mode="chesscom"] .cz-live-chat{grid-column:3;grid-row:3;align-self:start;background:linear-gradient(150deg,#173b29,#10271b);border-color:#42694d;color:#eff5ef}
-body[data-site-mode="chesscom"] .cz-chat-messages{background:#0d2117;border-color:#34533c}
-body[data-site-mode="chesscom"] .cz-chat-message{background:#1d3828;border-color:#42694d}
-body[data-site-mode="chesscom"] .cz-chat-message.mine{background:#245d36;border-color:#75b76b}
-body[data-site-mode="chesscom"] .cz-chat-message strong,body[data-site-mode="chesscom"] .cz-chat-message.mine strong{color:#f0e9a5}
-body[data-site-mode="chesscom"] .cz-chat-compose input{background:#0d2117;border-color:#42694d;color:#eff5ef}
-body[data-site-mode="chesscom"] .cz-chat-live{color:#bde8a8}
-
 /* Match chat follows the Chess.com green palette and stays in the right stack. */
 body[data-site-mode="chesscom"] #page-play .cc-right-stack>.cz-live-chat{width:100%;margin:0;align-self:stretch;grid-column:auto;grid-row:auto;background:linear-gradient(150deg,#173b29,#10271b);border-color:#42694d;color:#eff5ef}
 body[data-site-mode="chesscom"] .cz-chat-heading-icon{background:linear-gradient(145deg,#245d39,#173c28);border-color:#54875e;color:#e6f4df}
@@ -933,3 +924,7 @@ body[data-site-mode="chesscom"] .cz-chat-input-wrap input{background:#0d2117;bor
 body[data-site-mode="chesscom"] .cz-chat-input-wrap input:focus{border-color:#85c875;box-shadow:0 0 0 3px #75bd681c}
 body[data-site-mode="chesscom"] .cz-chat-send{background:linear-gradient(145deg,#3b914c,#236c38);border-color:#8bcb73;color:#fff}
 @media(max-width:760px){body[data-site-mode="chesscom"] #page-play .cc-right-stack>.cz-live-chat{width:100%}}
+
+body[data-site-mode="chesscom"] .cz-chat-toggle{background:#183b28;border-color:#54875e;color:#e3f2e0}
+body[data-site-mode="chesscom"] .cz-chat-toggle:hover{background:#245d39}
+@media(max-width:760px){body[data-site-mode="chesscom"] .cz-chat-header{gap:7px}body[data-site-mode="chesscom"] .cz-chat-connection{padding:5px}body[data-site-mode="chesscom"] .cz-chat-connection span{display:none}}
