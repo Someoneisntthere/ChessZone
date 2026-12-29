@@ -897,3 +897,13 @@ body[data-site-mode="chesscom"] .cz-badge-progress{color:#f2df68}
 body[data-site-mode="chesscom"] .cz-rank-admin{color:#fff4bb;background:linear-gradient(135deg,#265d36,#173c28);border-color:#f0d65a}
 body[data-site-mode="chesscom"] .cz-rank-mod{color:#e7f5e9;background:linear-gradient(135deg,#245b3a,#173b29);border-color:#80bd78}
 body[data-site-mode="chesscom"] .cz-badges-note{color:#c3d6c6}
+
+
+/* Live chat shares the Chess.com green panel language. */
+body[data-site-mode="chesscom"] .cz-live-chat{grid-column:3;grid-row:3;align-self:start;background:linear-gradient(150deg,#173b29,#10271b);border-color:#42694d;color:#eff5ef}
+body[data-site-mode="chesscom"] .cz-chat-messages{background:#0d2117;border-color:#34533c}
+body[data-site-mode="chesscom"] .cz-chat-message{background:#1d3828;border-color:#42694d}
+body[data-site-mode="chesscom"] .cz-chat-message.mine{background:#245d36;border-color:#75b76b}
+body[data-site-mode="chesscom"] .cz-chat-message strong,body[data-site-mode="chesscom"] .cz-chat-message.mine strong{color:#f0e9a5}
+body[data-site-mode="chesscom"] .cz-chat-compose input{background:#0d2117;border-color:#42694d;color:#eff5ef}
+body[data-site-mode="chesscom"] .cz-chat-live{color:#bde8a8}
