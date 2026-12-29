@@ -135,14 +135,33 @@
               <button class="text-button" id="leaveGame" hidden>Leave online game</button>
             </div>
 
-              <section class="panel-card cz-live-chat" id="czLiveChat" aria-label="Live game chat" hidden>
-                <div class="cz-chat-heading"><div><p class="eyebrow">ONLINE MATCH</p><h3>Game chat</h3></div><span class="cz-chat-live"><i></i> LIVE</span></div>
-                <div class="cz-chat-messages" id="czChatMessages" role="log" aria-live="polite" aria-relevant="additions text"><p class="muted small-text cz-chat-empty">Chat messages will appear here.</p></div>
-                <form class="cz-chat-compose" id="czChatForm">
-                  <input id="czChatInput" type="text" maxlength="500" autocomplete="off" placeholder="Message your opponent…" aria-label="Chat message" required>
-                  <button class="primary" id="czChatSend" type="submit" aria-label="Send message">Send</button>
-                </form>
-                <p class="tiny muted cz-chat-status" id="czChatStatus" role="status" aria-live="polite">Only players in this match can see the chat.</p>
+              <section class="panel-card cz-live-chat" id="czLiveChat" aria-label="Live match chat" hidden>
+                <header class="cz-chat-header">
+                  <div class="cz-chat-heading">
+                    <span class="cz-chat-heading-icon" aria-hidden="true">✉</span>
+                    <div class="cz-chat-heading-copy">
+                      <p class="eyebrow">LIVE MATCH</p>
+                      <h3>Match chat</h3>
+                      <span class="cz-chat-description">A private chat between both players</span>
+                    </div>
+                  </div>
+                  <span class="cz-chat-connection" id="czChatConnection" data-state="connecting"><i></i><span id="czChatConnectionLabel">CONNECTING</span></span>
+                </header>
+                <div class="cz-chat-matchbar">
+                  <div class="cz-chat-person"><span class="cz-chat-avatar" id="czChatSelfAvatar">♔</span><span class="cz-chat-person-copy"><small>YOU</small><strong id="czChatSelfName">Player</strong></span></div>
+                  <span class="cz-chat-versus">VS</span>
+                  <div class="cz-chat-person opponent"><span class="cz-chat-avatar" id="czChatOpponentAvatar">♚</span><span class="cz-chat-person-copy"><small>OPPONENT</small><strong id="czChatOpponentName">Opponent</strong></span></div>
+                </div>
+                <div class="cz-chat-body">
+                  <div class="cz-chat-messages" id="czChatMessages" role="log" aria-live="polite" aria-relevant="additions text">
+                    <div class="cz-chat-empty-state"><span aria-hidden="true">✦</span><strong>Make the first move.</strong><p>Say hello to your opponent while you play.</p></div>
+                  </div>
+                  <form class="cz-chat-compose" id="czChatForm">
+                    <div class="cz-chat-input-wrap"><input id="czChatInput" type="text" maxlength="500" autocomplete="off" placeholder="Write a message…" aria-label="Chat message" required><span id="czChatCount">0 / 500</span></div>
+                    <button class="cz-chat-send" id="czChatSend" type="submit" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3-7-8-1Zm8 1 8-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                  </form>
+                  <p class="cz-chat-status" id="czChatStatus" role="status" aria-live="polite">Only players in this match can see these messages.</p>
+                </div>
               </section>
           </div></aside>
         </div>
