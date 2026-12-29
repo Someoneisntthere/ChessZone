@@ -302,15 +302,12 @@
       </section>
       <section id="page-profile" class="page">
         <div class="section-intro"><p class="eyebrow">YOUR CHESSZONE</p><h2>Your profile</h2><p class="muted">Your player identity, chess record and recent matches.</p></div>
-        <div class="profile-stats-grid" aria-label="Chess statistics">
-          <div class="profile-stat-card"><span>Rating</span><strong id="profileRating">500</strong><small>ChessZone rating</small></div>
-          <div class="profile-stat-card"><span>Games played</span><strong id="profileGames">0</strong><small>Saved matches</small></div>
-          <div class="profile-stat-card"><span>Wins</span><strong id="profileWins">0</strong><small>Career wins</small></div>
-          <div class="profile-stat-card"><span>Win rate</span><strong id="profileWinRate">0%</strong><small>Of decisive games</small></div>
-          <div class="profile-stat-card"><span>Draws</span><strong id="profileDraws">0</strong><small>Career draws</small></div>
-          <div class="profile-stat-card"><span>Losses</span><strong id="profileLosses">0</strong><small>Career losses</small></div>
-          <div class="profile-stat-card"><span>Best win streak</span><strong id="profileBestStreak">0</strong><small>Consecutive wins</small></div>
-          <div class="profile-stat-card"><span>Member since</span><strong class="profile-joined-value" id="profileJoined">—</strong><small>ChessZone account</small></div>
+        <div class="profile-stats-grid profile-stats-simple" aria-label="Chess statistics">
+          <div class="profile-stat-card"><span>Rating</span><strong id="profileRating">500</strong></div>
+          <div class="profile-stat-card"><span>Games</span><strong id="profileGames">0</strong></div>
+          <div class="profile-stat-card"><span>Wins</span><strong id="profileWins">0</strong></div>
+          <div class="profile-stat-card"><span>Win rate</span><strong id="profileWinRate">0%</strong></div>
+        </div>
         </div>
         <section class="panel-card cz-badges-panel" aria-labelledby="profileBadgesTitle">
           <div class="cz-badges-heading"><div><p class="eyebrow">ACHIEVEMENTS & STATUS</p><h3 id="profileBadgesTitle">Badges</h3></div><span class="cz-badges-note">Earned through your games</span></div>
@@ -323,15 +320,23 @@
             <label class="profile-photo-drop" id="profilePhotoDrop" for="profilePhotoInput"><span class="profile-photo-drop-icon">↑</span><strong>Drop your picture here</strong><span>or click to browse your files</span></label>
             <p class="tiny muted" id="photoMessage" role="status" aria-live="polite">Your photo appears on your profile and beside your name in games.</p>
             <div class="profile-edit-divider"></div>
-            <h3 class="profile-edit-title">Personal details</h3>
-            <label for="changeUsername">Username</label><input id="changeUsername" maxlength="18" autocomplete="nickname">
-            <label for="profileBioInput">About me</label><textarea id="profileBioInput" maxlength="240" rows="4" placeholder="Tell other players a little about yourself (240 characters max)."></textarea>
-            <label for="profileLocationInput">Location <span class="muted">(optional)</span></label><input id="profileLocationInput" maxlength="60" placeholder="City or country">
-            <label for="profileCountrySearch">Find your country</label><input id="profileCountrySearch" type="search" autocomplete="off" placeholder="Search countries by name or code"><label for="profileCountryInput">Country flag</label><select id="profileCountryInput"><option value="">No flag</option></select>
-            <label for="profileFlairInput">Username flair</label><select id="profileFlairInput"><option value="none">No flair</option></select>
+            <h3 class="profile-edit-title">Edit profile</h3>
+            <label for="changeUsername">Username</label>
+            <input id="changeUsername" maxlength="18" autocomplete="nickname" placeholder="Your username">
+            <label for="profileCountryInput">Country</label>
+            <select id="profileCountryInput"><option value="">No flag</option></select>
+            <label for="profileFlairInput">Flair</label>
+            <select id="profileFlairInput"><option value="none">No flair</option></select>
             <div class="cz-profile-identity-preview" id="profileIdentityPreview" aria-live="polite"><strong>Your username</strong></div>
-            <button class="primary wide" id="saveProfileDetails" type="button">Save profile</button>
-            <p class="tiny muted" id="profileDetailsMessage" role="status" aria-live="polite">Your bio, location, country flag and flair appear on your player profile.</p>
+            <button class="primary wide" id="saveProfileDetails" type="button">Save changes</button>
+            <p class="tiny muted" id="profileDetailsMessage" role="status" aria-live="polite">Choose a username, country and flair, then save.</p>
+            <details class="profile-extra-details">
+              <summary>More profile details (optional)</summary>
+              <label for="profileBioInput">About me</label>
+              <textarea id="profileBioInput" maxlength="240" rows="3" placeholder="A little about yourself"></textarea>
+              <label for="profileLocationInput">Location</label>
+              <input id="profileLocationInput" maxlength="60" placeholder="City or region">
+            </details>
             <button class="secondary" id="logoutButton" type="button">Log out</button><p class="tiny muted" id="profileMessage"></p>
           </div>
           <div class="panel-card last-games-card"><div class="last-games-heading"><div><p class="eyebrow">MATCH HISTORY</p><h3>Last games</h3></div><span class="last-games-count" id="lastGamesCount">0</span></div><div class="last-games-list" id="lastGamesList" aria-live="polite"><p class="muted small-text last-games-empty">Your bot and online games will appear here after you finish a match.</p></div></div>
