@@ -1527,6 +1527,13 @@ async function enterOnlineGame(id, code, color, invitedTimeControlSeconds=null) 
     return;
   }
 
+  // Explicitly expose the match navigation as soon as the online player is
+  // verified. The UI must not wait for a polling watcher to reveal its tabs.
+  const matchTabs=$("czMatchTabs"),chatTab=$("czChatTab");
+  if(matchTabs)matchTabs.hidden=false;
+  if(chatTab)chatTab.hidden=false;
+  czSetMatchTab("history");
+
   game.reset();
   if (data.fen && !(function(){try{game=new Chess(data.fen);return true;}catch(_){try{game=parseCustomPosition(data.fen);return true;}catch(error){console.warn("Saved position load failed:",error.message);return false;}}})()) {
     msg("The saved chess position could not be loaded.");
@@ -2557,7 +2564,9 @@ async function sendOnlineMove() {
     if(previousChannel)await supabase.removeChannel(previousChannel);
     if(generation!==czChatGeneration)return;
     const panel=$("czLiveChat"),host=$("czChatMessages");
-    if(panel){panel.hidden=false;panel.classList.remove("is-expanded");}
+    // Panel visibility is controlled only by the selected tab, not by the
+    // realtime subscription lifecycle.
+    if(panel)panel.classList.remove("is-expanded");
     const toggle=$("czChatToggle");if(toggle){toggle.setAttribute("aria-expanded","false");toggle.title="Open chat";}
     czChatUpdateComposer();
     if(host)host.innerHTML='<div class="cz-chat-empty-state"><span aria-hidden="true">…</span><strong>Opening match chat</strong><p>Connecting you with your opponent.</p></div>';
