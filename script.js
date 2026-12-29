@@ -2491,69 +2491,122 @@ async function sendOnlineMove() {
     $("usernameInput").focus();
   }
 
-  // Live match chat is intentionally independent from game joining, move
-  // submission, board synchronization, clocks and game-result handlers.
-  let czChatChannel=null,czChatRoomId=null,czChatBusy=false,czChatSeen=new Set();
-  function czChatSetStatus(message){const el=$("czChatStatus");if(el)el.textContent=message;}
-  function czChatRenderRow(row){
-    const host=$("czChatMessages");if(!host||!row||czChatSeen.has(String(row.id)))return;
-    czChatSeen.add(String(row.id));
-    if(host.querySelector(".cz-chat-empty"))host.innerHTML="";
-    const mine=row.sender_id===user?.id;
-    const bubble=document.createElement("article");bubble.className="cz-chat-message"+(mine?" mine":"");
-    const who=document.createElement("strong");who.textContent=mine?"You":"Opponent";
-    const body=document.createElement("p");body.textContent=String(row.message||"");
-    const time=document.createElement("time");const date=new Date(row.created_at);time.dateTime=row.created_at;time.textContent=Number.isNaN(date.getTime())?"":date.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
-    bubble.append(who,body,time);host.append(bubble);host.scrollTop=host.scrollHeight;
+  // Match chat is an isolated feature. It reads the active room state but
+  // never calls game joining, move submission, board sync, clocks or results.
+  let czChatChannel=null,czChatRoomId=null,czChatBusy=false,czChatSeen=new Set(),czChatGeneration=0;
+  function czChatSetStatus(message,state="connecting"){
+    const note=$("czChatStatus"),connection=$("czChatConnection"),label=$("czChatConnectionLabel");
+    if(note)note.textContent=message;
+    if(connection)connection.dataset.state=state;
+    if(label)label.textContent=state==="connected"?"CONNECTED":state==="error"?"OFFLINE":"CONNECTING";
   }
-  async function czChatLoad(room){
+  function czChatCopyAvatar(sourceId,targetId,fallback){
+    const target=$(targetId),source=$(sourceId);if(!target)return;
+    target.innerHTML="";
+    const image=source?.querySelector("img");
+    if(image){const copy=image.cloneNode(true);copy.alt="";target.append(copy);}
+    else target.textContent=source?.textContent?.trim()||fallback;
+  }
+  function czChatSyncPlayers(){
+    const selfName=$("czChatSelfName"),opponentName=$("czChatOpponentName");
+    if(selfName)selfName.textContent=username||"You";
+    if(opponentName)opponentName.textContent=$("opponentName")?.textContent?.trim()||"Opponent";
+    czChatCopyAvatar("myBoardAvatar","czChatSelfAvatar","♔");
+    czChatCopyAvatar("opponentBoardAvatar","czChatOpponentAvatar","♚");
+  }
+  function czChatRenderRow(row,forceScroll=false){
+    const host=$("czChatMessages");if(!host||!row||czChatSeen.has(String(row.id)))return;
+    const wasNearBottom=host.scrollHeight-host.scrollTop-host.clientHeight<75;
+    czChatSeen.add(String(row.id));
+    host.querySelector(".cz-chat-empty-state")?.remove();
+    const mine=String(row.sender_id)===String(user?.id);
+    const bubble=document.createElement("article");
+    bubble.className="cz-chat-message"+(mine?" mine":"");
+    bubble.dataset.messageId=String(row.id);
+    bubble.dataset.createdAt=String(row.created_at||"");
+    const meta=document.createElement("div");meta.className="cz-chat-message-meta";
+    const who=document.createElement("strong");who.textContent=mine?(username||"You"):($("opponentName")?.textContent?.trim()||"Opponent");
+    const time=document.createElement("time");const date=new Date(row.created_at);
+    time.dateTime=row.created_at||"";
+    time.textContent=Number.isNaN(date.getTime())?"":date.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+    const body=document.createElement("p");body.textContent=String(row.message||"");
+    meta.append(who,time);bubble.append(meta,body);host.append(bubble);
+    const messages=[...host.querySelectorAll(".cz-chat-message")];
+    messages.sort((a,b)=>{const delta=new Date(a.dataset.createdAt).getTime()-new Date(b.dataset.createdAt).getTime();return delta||String(a.dataset.messageId).localeCompare(String(b.dataset.messageId),undefined,{numeric:true});});
+    messages.forEach(node=>host.append(node));
+    if(forceScroll||wasNearBottom||mine)host.scrollTop=host.scrollHeight;
+  }
+  async function czChatLoad(room,generation){
     const {data,error}=await supabase.from("cz_game_chat").select("id,game_id,sender_id,message,created_at").eq("game_id",room).order("created_at",{ascending:true}).limit(150);
     if(error)throw error;
+    if(generation!==czChatGeneration||czChatRoomId!==room)return;
     const host=$("czChatMessages");if(!host)return;
-    host.innerHTML="";czChatSeen.clear();
-    if(!data?.length){const empty=document.createElement("p");empty.className="muted small-text cz-chat-empty";empty.textContent="No messages yet. Say hello!";host.append(empty);}
-    (data||[]).forEach(czChatRenderRow);
+    if(!data?.length&&!host.querySelector(".cz-chat-message")){
+      host.innerHTML='<div class="cz-chat-empty-state"><span aria-hidden="true">✦</span><strong>Make the first move.</strong><p>Say hello to your opponent while you play.</p></div>';
+      return;
+    }
+    (data||[]).forEach(row=>czChatRenderRow(row));
+    host.scrollTop=host.scrollHeight;
   }
   async function czChatAttach(room){
-    if(!supabase||!user||!room||czChatRoomId===room)return;
-    const previousChannel=czChatChannel;czChatChannel=null;czChatRoomId=room;
+    if(!supabase||!user||!room||czChatRoomId===String(room))return;
+    const generation=++czChatGeneration,previousChannel=czChatChannel;
+    czChatChannel=null;czChatRoomId=String(room);czChatSeen.clear();
     if(previousChannel)await supabase.removeChannel(previousChannel);
-    if(czChatRoomId!==room)return;
-    czChatSeen.clear();
-    const panel=$("czLiveChat");if(panel)panel.hidden=false;
-    czChatSetStatus("Connecting to match chat…");
-    try{await czChatLoad(room);}catch(error){czChatSetStatus("Chat could not load: "+(error.message||"Please retry."));}
-    if(czChatRoomId!==room)return;
-    czChatChannel=supabase.channel("cz-live-chat-"+room)
-      .on("postgres_changes",{event:"INSERT",schema:"public",table:"cz_game_chat",filter:"game_id=eq."+room},payload=>czChatRenderRow(payload.new))
-      .subscribe(status=>{if(czChatRoomId===room)czChatSetStatus(status==="SUBSCRIBED"?"Only players in this match can see the chat.":status==="CHANNEL_ERROR"?"Chat connection interrupted. Reconnecting…":"Connecting to match chat…");});
+    if(generation!==czChatGeneration)return;
+    const panel=$("czLiveChat"),host=$("czChatMessages");
+    if(panel)panel.hidden=false;
+    if(host)host.innerHTML='<div class="cz-chat-empty-state"><span aria-hidden="true">…</span><strong>Opening match chat</strong><p>Connecting you with your opponent.</p></div>';
+    czChatSyncPlayers();czChatSetStatus("Connecting to your private match chat…","connecting");
+    const channel=supabase.channel("cz-live-chat-"+room)
+      .on("postgres_changes",{event:"INSERT",schema:"public",table:"cz_game_chat",filter:"game_id=eq."+room},payload=>{
+        if(generation===czChatGeneration&&czChatRoomId===String(room))czChatRenderRow(payload.new);
+      })
+      .subscribe(status=>{
+        if(generation!==czChatGeneration||czChatRoomId!==String(room))return;
+        if(status==="SUBSCRIBED")czChatSetStatus("Connected · only these two players can read this chat.","connected");
+        else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")czChatSetStatus("Connection interrupted. Trying to reconnect…","error");
+        else czChatSetStatus("Connecting to your opponent…","connecting");
+      });
+    czChatChannel=channel;
+    try{await czChatLoad(String(room),generation);}
+    catch(error){if(generation===czChatGeneration)czChatSetStatus("Messages could not load: "+(error.message||"Check your connection."),"error");}
   }
   async function czChatDetach(){
-    czChatRoomId=null;
+    ++czChatGeneration;czChatRoomId=null;
     if(czChatChannel&&supabase){const old=czChatChannel;czChatChannel=null;await supabase.removeChannel(old);}
     const panel=$("czLiveChat");if(panel)panel.hidden=true;
-    const host=$("czChatMessages");if(host)host.innerHTML='<p class="muted small-text cz-chat-empty">Chat messages will appear here.</p>';
-    czChatSeen.clear();
+    const host=$("czChatMessages");if(host)host.innerHTML="";
+    czChatSeen.clear();czChatSetStatus("Only players in this match can see these messages.","connecting");
   }
+  const czChatInput=$("czChatInput"),czChatSend=$("czChatSend"),czChatCount=$("czChatCount");
+  function czChatUpdateComposer(){
+    const length=czChatInput?.value.length||0;
+    if(czChatCount)czChatCount.textContent=length+" / 500";
+    if(czChatSend)czChatSend.disabled=!String(czChatInput?.value||"").trim()||!czChatRoomId||czChatBusy;
+  }
+  czChatInput?.addEventListener("input",czChatUpdateComposer);
   $("czChatForm")?.addEventListener("submit",async event=>{
     event.preventDefault();
-    const input=$("czChatInput"),button=$("czChatSend"),message=input?.value.trim();
-    if(!message||!czChatRoomId||!user||czChatBusy)return;
-    czChatBusy=true;button.disabled=true;
+    const message=czChatInput?.value.trim(),room=czChatRoomId,generation=czChatGeneration;
+    if(!message||!room||!user||czChatBusy)return;
+    czChatBusy=true;czChatUpdateComposer();
     try{
-      const {error}=await supabase.from("cz_game_chat").insert({game_id:czChatRoomId,sender_id:user.id,message});
+      const {data,error}=await supabase.from("cz_game_chat").insert({game_id:room,sender_id:user.id,message}).select("id,game_id,sender_id,message,created_at").single();
       if(error)throw error;
-      input.value="";czChatSetStatus("Message sent.");
-    }catch(error){czChatSetStatus("Message not sent: "+(error.message||"Please try again."));}
-    finally{czChatBusy=false;button.disabled=false;input.focus();}
+      if(generation===czChatGeneration&&czChatRoomId===room){if(data)czChatRenderRow(data,true);czChatInput.value="";czChatUpdateComposer();czChatSetStatus("Message sent. Keep playing!","connected");}
+    }catch(error){if(generation===czChatGeneration)czChatSetStatus("Message not sent: "+(error.message||"Please try again."),"error");}
+    finally{czChatBusy=false;czChatUpdateComposer();if(czChatRoomId===room)czChatInput?.focus();}
   });
-  // Observe only the already-established online room state. This watcher does
-  // not call or alter any game lifecycle function.
+  // This read-only watcher observes the already-established online room.
+  // It does not modify any game lifecycle or move-synchronization code.
   setInterval(()=>{
     if(!supabase||!user)return;
     const activeRoom=(gameStarted&&roomId&&onlineColor)?String(roomId):null;
     if(activeRoom&&activeRoom!==czChatRoomId)czChatAttach(activeRoom);
     else if(!activeRoom&&czChatRoomId)czChatDetach();
-  },650);
+    if(activeRoom)czChatSyncPlayers();
+  },900);
+  czChatUpdateComposer();
   restoreSavedLogin().catch(error=>{console.error("ChessZone startup error:",error);$("usernameInput").focus();});
 })();
