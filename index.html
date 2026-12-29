@@ -159,7 +159,7 @@
                   </div>
                   <form class="cz-chat-compose" id="czChatForm">
                     <div class="cz-chat-input-wrap"><input id="czChatInput" type="text" maxlength="500" autocomplete="off" placeholder="Write a message…" aria-label="Chat message" required><span id="czChatCount">0 / 500</span></div>
-                    <button class="cz-chat-send" id="czChatSend" type="submit" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3-7-8-1Zm8 1 8-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    <button class="cz-chat-send" id="czChatSend" type="button" onclick="window.czSendChatMessage(event)" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3-7-8-1Zm8 1 8-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                   </form>
                   <p class="cz-chat-status" id="czChatStatus" role="status" aria-live="polite">Only players in this match can see these messages.</p>
                 </div>
@@ -420,6 +420,6 @@
       finally{URL.revokeObjectURL(previewUrl);input.value="";if(button){button.disabled=false;button.textContent="Upload a photo";}}
     };
   </script>
-  <script>window.czLoadChess(function(err){if(err){console.error(err);var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Chess engine failed to load. Check your connection and refresh.";return;}var book=document.createElement("script");book.src="openings.js?v=lichessbook20261220";book.onload=function(){var s=document.createElement("script");s.src="script.js?v=chatoptimistic20261229";s.onload=function(){var r=document.createElement("script");r.src="game-review.js?v=animationssetting20261212";document.body.appendChild(r)};s.onerror=function(){var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Game controls failed to load. Refresh the page."};document.body.appendChild(s)};book.onerror=function(){console.error("Opening database failed to load");var s=document.createElement("script");s.src="script.js?v=chatoptimistic20261229";document.body.appendChild(s)};document.body.appendChild(book)});</script>
+  <script>window.czLoadChess(function(err){if(err){console.error(err);var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Chess engine failed to load. Check your connection and refresh.";return;}var book=document.createElement("script");book.src="openings.js?v=lichessbook20261220";book.onload=function(){var s=document.createElement("script");s.src="script.js?v=chatbutton20261229";s.onload=function(){var r=document.createElement("script");r.src="game-review.js?v=animationssetting20261212";document.body.appendChild(r)};s.onerror=function(){var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Game controls failed to load. Refresh the page."};document.body.appendChild(s)};book.onerror=function(){console.error("Opening database failed to load");var s=document.createElement("script");s.src="script.js?v=chatbutton20261229";document.body.appendChild(s)};document.body.appendChild(book)});</script>
 </body>
 </html>
