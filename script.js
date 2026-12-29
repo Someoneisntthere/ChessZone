@@ -22,8 +22,16 @@
     if(flag){const mark=document.createElement("span");mark.className="cz-player-identity-mark cz-player-country";mark.textContent=flag;const label=countryNames.of(String(countryCode).toUpperCase())||countryCode;mark.title=label;mark.setAttribute("aria-label",label);element.append(mark);}
   }
   function populateProfileIdentityControls(){
-    const country=$("profileCountryInput"),flair=$("profileFlairInput");
-    if(country){countryCodes.map(code=>({code,name:countryNames.of(code)||code})).sort((a,b)=>a.name.localeCompare(b.name)).forEach(item=>{const option=document.createElement("option");option.value=item.code;option.textContent=countryFlagEmoji(item.code)+" "+item.name;country.append(option);});}
+    const country=$("profileCountryInput"),flair=$("profileFlairInput"),search=$("profileCountrySearch");
+    if(country){countryCodes.map(code=>({code,name:countryNames.of(code)||code})).sort((a,b)=>a.name.localeCompare(b.name)).forEach(item=>{const option=document.createElement("option");option.value=item.code;option.textContent=countryFlagEmoji(item.code)+" "+item.name;option.dataset.search=(item.name+" "+item.code).toLocaleLowerCase();country.append(option);});}
+    if(search&&country)search.addEventListener("input",()=>{
+      const query=search.value.trim().toLocaleLowerCase();
+      Array.from(country.options).forEach(option=>{
+        if(!option.value){option.hidden=false;return;}
+        const label=option.dataset.search||option.textContent.toLocaleLowerCase();
+        option.hidden=!!query&&!label.includes(query);
+      });
+    });
     if(flair)Object.entries(flairLabels).forEach(([code,label])=>{const option=document.createElement("option");option.value=code;option.textContent=flairIcons[code]+" "+label;flair.append(option);});
     const nameInput=$("changeUsername");
     const update=()=>{const preview=$("profileIdentityPreview");if(!preview)return;preview.innerHTML="";const sample=document.createElement("strong");sample.textContent=nameInput?.value.trim()||username||"Your username";decoratePlayerName(sample,country?.value||"",flair?.value||"none");preview.append(sample);};
