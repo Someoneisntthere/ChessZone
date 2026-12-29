@@ -2606,7 +2606,11 @@ async function sendOnlineMove() {
     const side=$("matchSidePanel"),history=$("czHistoryTab"),chat=$("czChatTab");
     const historyPanel=$("gameToolsPanel"),chatPanel=$("czLiveChat");
     if(!side||!history||!chat||!historyPanel||!chatPanel)return;
-    const selected=tab==="chat"&&!!czChatRoomId?"chat":"history";
+    // The verified room/player assignment is authoritative. Do not block a
+    // click on Live chat while the Realtime channel is still attaching.
+    const hasActiveMatch=!!(roomId&&(onlineColor==="w"||onlineColor==="b"));
+    const selected=tab==="chat"&&hasActiveMatch?"chat":"history";
+    if(selected==="chat"&&!czChatRoomId)czChatAttach(String(roomId));
     side.dataset.activeTab=selected;
     history.classList.toggle("is-active",selected==="history");
     chat.classList.toggle("is-active",selected==="chat");
@@ -2655,8 +2659,9 @@ async function sendOnlineMove() {
     if(activeRoom){
       if(activeRoom!==czChatRoomId)czChatAttach(activeRoom);
       czChatSyncPlayers();
-      if(side&&side.dataset.activeTab!=="chat")czSetMatchTab("history");
-      else if(side&&side.dataset.activeTab==="chat"&&czChatRoomId===activeRoom)czSetMatchTab("chat");
+      // Reapply whichever tab the player chose. Do not switch them back
+      // to History just because the chat channel is still connecting.
+      if(side)czSetMatchTab(side.dataset.activeTab==="chat"?"chat":"history");
     }else{
       if(czChatRoomId)czChatDetach();
       if(side&&side.dataset.activeTab!=="history"){
