@@ -2657,7 +2657,7 @@ async function sendOnlineMove() {
     const expanded=panel.classList.toggle("is-expanded");
     button.setAttribute("aria-expanded",String(expanded));button.title=expanded?"Hide chat":"Open chat";
   });
-  $("czChatForm")?.addEventListener("submit",async event=>{
+  async function czChatSendMessage(event){
     event.preventDefault();
     const message=czChatInput?.value.trim();
     const room=czChatRoomId||(roomId&&(onlineColor==="w"||onlineColor==="b")?String(roomId):null);
@@ -2701,6 +2701,13 @@ async function sendOnlineMove() {
       czChatBusy=false;czChatUpdateComposer();
       if(czChatRoomId===room)czChatInput?.focus();
     }
+  }
+  // Bind sending directly to the button; never depend on native form navigation.
+  window.czSendChatMessage=czChatSendMessage;
+  czChatSend?.addEventListener("click",czChatSendMessage);
+  $("czChatForm")?.addEventListener("submit",czChatSendMessage);
+  czChatInput?.addEventListener("keydown",event=>{
+    if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();czChatSendMessage(event);}
   });
   // This read-only watcher observes the already-established online room.
   // It does not modify any game lifecycle or move-synchronization code.
