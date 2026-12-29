@@ -2704,7 +2704,6 @@ async function sendOnlineMove() {
   }
   // Bind sending directly to the button; never depend on native form navigation.
   window.czSendChatMessage=czChatSendMessage;
-  czChatSend?.addEventListener("click",czChatSendMessage);
   $("czChatForm")?.addEventListener("submit",czChatSendMessage);
   czChatInput?.addEventListener("keydown",event=>{
     if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();czChatSendMessage(event);}
