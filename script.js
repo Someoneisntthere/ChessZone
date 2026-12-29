@@ -1532,6 +1532,9 @@ async function enterOnlineGame(id, code, color, invitedTimeControlSeconds=null) 
   const matchTabs=$("czMatchTabs"),chatTab=$("czChatTab");
   if(matchTabs)matchTabs.hidden=false;
   if(chatTab)chatTab.hidden=false;
+  // Start chat as soon as this player is verified in the room. Do not rely
+  // solely on the background UI watcher to establish the first connection.
+  czChatAttach(String(id));
   czSetMatchTab("history");
 
   game.reset();
@@ -2564,7 +2567,9 @@ async function sendOnlineMove() {
     const generation=++czChatGeneration,previousChannel=czChatChannel;
     czChatChannel=null;czChatRoomId=normalizedRoom;czChatSeen.clear();
     if(czChatPollTimer){clearInterval(czChatPollTimer);czChatPollTimer=null;}
-    if(previousChannel){try{await supabase.removeChannel(previousChannel);}catch(removeError){console.warn("Chat channel cleanup:",removeError?.message||removeError);}}
+    // Never block chat startup while waiting for an old Realtime channel
+    // to close. Database polling is independent and starts immediately.
+    if(previousChannel)Promise.resolve(supabase.removeChannel(previousChannel)).catch(removeError=>console.warn("Chat channel cleanup:",removeError?.message||removeError));
     if(generation!==czChatGeneration)return;
     const panel=$("czLiveChat"),host=$("czChatMessages");
     if(panel)panel.classList.remove("is-expanded");
@@ -2637,7 +2642,7 @@ async function sendOnlineMove() {
     chat.setAttribute("tabindex",selected==="chat"?"0":"-1");
     if(selected==="chat"){
       chatPanel.classList.remove("is-expanded");
-      if(roomId&&(onlineColor==="w"||onlineColor==="b")&&czChatRoomId!==String(roomId))czChatAttach(String(roomId));
+      if(roomId&&(onlineColor==="w"||onlineColor==="b")&&(czChatRoomId!==String(roomId)||!czChatPollTimer))czChatAttach(String(roomId));
     }
   }
   // Inline handlers call this stable public bridge, avoiding a silent no-op
@@ -2678,7 +2683,7 @@ async function sendOnlineMove() {
     if(tabs)tabs.hidden=!activeRoom;
     if(chatTab)chatTab.hidden=!activeRoom;
     if(activeRoom){
-      if(activeRoom!==czChatRoomId)czChatAttach(activeRoom);
+      if(activeRoom!==czChatRoomId||!czChatPollTimer)czChatAttach(activeRoom);
       czChatSyncPlayers();
       // The watcher manages connection availability only. It never changes
       // the selected tab or toggles the two content panels.
