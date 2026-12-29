@@ -2940,3 +2940,16 @@ body:not([data-site-mode="chesscom"]) .board-preview.settings-board-preview[data
 @keyframes czChatIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:760px){.cz-live-chat{padding:12px}.cz-chat-messages{height:190px;max-height:28vh;min-height:120px}.cz-chat-matchbar{margin:10px 0}.cz-chat-description{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.cz-chat-message{animation:none}.cz-chat-send{transition:none}}
+
+/* Mobile match chat can tuck away so it never squeezes the chessboard. */
+.cz-chat-toggle{display:none}
+@media(max-width:760px){
+  .cz-chat-header{align-items:center}
+  .cz-chat-toggle{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid #68404a;border-radius:8px;background:#28171d;color:#f1cbd2;font-size:10px;font-weight:800}
+  .cz-chat-toggle svg{width:13px;height:13px;transition:transform .18s}
+  .cz-live-chat.is-expanded .cz-chat-toggle svg{transform:rotate(180deg)}
+  .cz-chat-body{display:none}
+  .cz-live-chat.is-expanded .cz-chat-body{display:flex}
+  .cz-live-chat.is-expanded .cz-chat-messages{height:125px;max-height:18vh;min-height:90px}
+  body:has(#page-play.active #czLiveChat.is-expanded) .board-column{width:min(100%,82vw,calc(100dvh - 470px));max-width:min(100%,82vw,calc(100dvh - 470px))}
+}
