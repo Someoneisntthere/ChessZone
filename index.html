@@ -6,8 +6,8 @@
   <title>ChessZone — Play Chess</title>
   <link id="chessZoneFavicon" rel="icon" type="image/svg+xml" href="assets/favicon-chesszone.svg?v=permanentred20261205">
   <script>try{if(localStorage.getItem("cz_animations")==="off")document.documentElement.dataset.animations="off"}catch(e){}</script>
-  <link rel="stylesheet" href="style.css?v=simpleprofile20261229">
-  <link id="chesscomStylesheet" rel="stylesheet" href="chesscom.css?v=badgesrank20261224" disabled>
+  <link rel="stylesheet" href="style.css?v=livechat20261229">
+  <link id="chesscomStylesheet" rel="stylesheet" href="chesscom.css?v=livechat20261229" disabled>
   <script>window.czLoadChess=function(done){var urls=["https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js","https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.min.js","https://unpkg.com/chess.js@0.10.3/chess.min.js"];function load(i){if(i===urls.length){done(Error("Chess engine failed to load"));return;}var s=document.createElement("script");s.src=urls[i];s.onload=function(){window.Chess?done():load(i+1)};s.onerror=function(){load(i+1)};document.head.appendChild(s)}load(0)};</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -133,7 +133,17 @@
               
                <div class="board-actions move-history-actions"><button class="secondary" id="changeModeBtn" hidden>New game</button><button class="secondary" id="flipBtn">Flip board</button><button class="secondary" id="drawOfferBtn" type="button" hidden>Offer draw</button><button class="resign-button" id="resignBtn" type="button" aria-label="Resign" title="Resign"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m1 1c5-4 8 3 13-1v11c-5 4-8-3-13 1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Resign</span></button></div>
               <button class="text-button" id="leaveGame" hidden>Leave online game</button>
-            </div></div>
+            </div>
+
+              <section class="panel-card cz-live-chat" id="czLiveChat" aria-label="Live game chat" hidden>
+                <div class="cz-chat-heading"><div><p class="eyebrow">ONLINE MATCH</p><h3>Game chat</h3></div><span class="cz-chat-live"><i></i> LIVE</span></div>
+                <div class="cz-chat-messages" id="czChatMessages" role="log" aria-live="polite" aria-relevant="additions text"><p class="muted small-text">Chat messages will appear here.</p></div>
+                <form class="cz-chat-compose" id="czChatForm">
+                  <input id="czChatInput" type="text" maxlength="500" autocomplete="off" placeholder="Message your opponent…" aria-label="Chat message" required>
+                  <button class="primary" id="czChatSend" type="submit" aria-label="Send message">Send</button>
+                </form>
+                <p class="tiny muted cz-chat-status" id="czChatStatus" role="status" aria-live="polite">Only players in this match can see the chat.</p>
+              </section>
           </aside>
         </div>
       </section>
@@ -390,6 +400,6 @@
       finally{URL.revokeObjectURL(previewUrl);input.value="";if(button){button.disabled=false;button.textContent="Upload a photo";}}
     };
   </script>
-  <script>window.czLoadChess(function(err){if(err){console.error(err);var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Chess engine failed to load. Check your connection and refresh.";return;}var book=document.createElement("script");book.src="openings.js?v=lichessbook20261220";book.onload=function(){var s=document.createElement("script");s.src="script.js?v=simpleprofile20261229";s.onload=function(){var r=document.createElement("script");r.src="game-review.js?v=animationssetting20261212";document.body.appendChild(r)};s.onerror=function(){var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Game controls failed to load. Refresh the page."};document.body.appendChild(s)};book.onerror=function(){console.error("Opening database failed to load");var s=document.createElement("script");s.src="script.js?v=simpleprofile20261229";document.body.appendChild(s)};document.body.appendChild(book)});</script>
+  <script>window.czLoadChess(function(err){if(err){console.error(err);var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Chess engine failed to load. Check your connection and refresh.";return;}var book=document.createElement("script");book.src="openings.js?v=lichessbook20261220";book.onload=function(){var s=document.createElement("script");s.src="script.js?v=livechat20261229";s.onload=function(){var r=document.createElement("script");r.src="game-review.js?v=animationssetting20261212";document.body.appendChild(r)};s.onerror=function(){var n=document.getElementById("usernameEntryMessage");if(n)n.textContent="Game controls failed to load. Refresh the page."};document.body.appendChild(s)};book.onerror=function(){console.error("Opening database failed to load");var s=document.createElement("script");s.src="script.js?v=livechat20261229";document.body.appendChild(s)};document.body.appendChild(book)});</script>
 </body>
 </html>
