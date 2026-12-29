@@ -907,3 +907,29 @@ body[data-site-mode="chesscom"] .cz-chat-message.mine{background:#245d36;border-
 body[data-site-mode="chesscom"] .cz-chat-message strong,body[data-site-mode="chesscom"] .cz-chat-message.mine strong{color:#f0e9a5}
 body[data-site-mode="chesscom"] .cz-chat-compose input{background:#0d2117;border-color:#42694d;color:#eff5ef}
 body[data-site-mode="chesscom"] .cz-chat-live{color:#bde8a8}
+
+/* Match chat follows the Chess.com green palette and stays in the right stack. */
+body[data-site-mode="chesscom"] #page-play .cc-right-stack>.cz-live-chat{width:100%;margin:0;align-self:stretch;grid-column:auto;grid-row:auto;background:linear-gradient(150deg,#173b29,#10271b);border-color:#42694d;color:#eff5ef}
+body[data-site-mode="chesscom"] .cz-chat-heading-icon{background:linear-gradient(145deg,#245d39,#173c28);border-color:#54875e;color:#e6f4df}
+body[data-site-mode="chesscom"] .cz-chat-description,body[data-site-mode="chesscom"] .cz-chat-status{color:#b4c8b8}
+body[data-site-mode="chesscom"] .cz-chat-connection{background:#10271b;border-color:#42694d;color:#c1d9c5}
+body[data-site-mode="chesscom"] .cz-chat-connection[data-state="connected"]{background:#102b1b;border-color:#4b8c56;color:#b8e9b9}
+body[data-site-mode="chesscom"] .cz-chat-matchbar{background:linear-gradient(110deg,#1b3c29,#142d20);border-color:#42694d}
+body[data-site-mode="chesscom"] .cz-chat-avatar{background:linear-gradient(145deg,#28583a,#193d29);border-color:#5a9062;color:#e8f4e4}
+body[data-site-mode="chesscom"] .cz-chat-person.opponent .cz-chat-avatar{background:linear-gradient(145deg,#263a30,#18271f);border-color:#4d7058;color:#e2eee3}
+body[data-site-mode="chesscom"] .cz-chat-person-copy small,body[data-site-mode="chesscom"] .cz-chat-versus{color:#a9c7af}
+body[data-site-mode="chesscom"] .cz-chat-person-copy strong{color:#f0f7ef}
+body[data-site-mode="chesscom"] .cz-chat-messages{background:radial-gradient(ellipse at 50% 0%,#173a27 0%,#0d2117 78%);border-color:#34533c}
+body[data-site-mode="chesscom"] .cz-chat-messages::-webkit-scrollbar-thumb{background:#477b52}
+body[data-site-mode="chesscom"] .cz-chat-empty-state>span{background:#193b28;border-color:#477b52;color:#c2e7b6}
+body[data-site-mode="chesscom"] .cz-chat-empty-state strong{color:#eef6eb}
+body[data-site-mode="chesscom"] .cz-chat-empty-state p{color:#b3c5b7}
+body[data-site-mode="chesscom"] .cz-chat-message{background:linear-gradient(145deg,#1d3828,#172d21);border-color:#42694d}
+body[data-site-mode="chesscom"] .cz-chat-message.mine{background:linear-gradient(145deg,#245d36,#1b472b);border-color:#75b76b}
+body[data-site-mode="chesscom"] .cz-chat-message-meta strong,body[data-site-mode="chesscom"] .cz-chat-message.mine .cz-chat-message-meta strong{color:#f0e9a5}
+body[data-site-mode="chesscom"] .cz-chat-message p{color:#f0f6ef}
+body[data-site-mode="chesscom"] .cz-chat-message time{color:#b6c8b8}
+body[data-site-mode="chesscom"] .cz-chat-input-wrap input{background:#0d2117;border-color:#42694d;color:#eff5ef}
+body[data-site-mode="chesscom"] .cz-chat-input-wrap input:focus{border-color:#85c875;box-shadow:0 0 0 3px #75bd681c}
+body[data-site-mode="chesscom"] .cz-chat-send{background:linear-gradient(145deg,#3b914c,#236c38);border-color:#8bcb73;color:#fff}
+@media(max-width:760px){body[data-site-mode="chesscom"] #page-play .cc-right-stack>.cz-live-chat{width:100%}}
