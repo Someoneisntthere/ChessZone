@@ -2881,3 +2881,25 @@ body:not([data-site-mode="chesscom"]) .board-preview.settings-board-preview[data
 .profile-card #changeUsername,.profile-card #profileCountryInput,.profile-card #profileFlairInput{width:100%;min-height:42px;padding:9px 12px;margin:5px 0 12px;border:1px solid var(--border,rgba(255,255,255,.15));border-radius:9px;background:var(--panel,#171717);color:var(--text,#fff);font:inherit}
 .profile-card #saveProfileDetails{margin-top:8px;min-height:44px}
 @media(max-width:600px){.profile-stats-simple{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Isolated online match chat — shared by ChessZone and Chess.com modes. */
+.cz-live-chat{min-width:0;margin-top:0;border-color:#59313a;background:linear-gradient(145deg,#191618,#101012)}
+.cz-live-chat[hidden]{display:none!important}
+.cz-chat-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cz-chat-heading h3{margin:0 0 10px}
+.cz-chat-heading .eyebrow{margin:0 0 4px}
+.cz-chat-live{display:inline-flex;align-items:center;gap:6px;color:#b9d8bd;font-size:9px;font-weight:800;letter-spacing:1px}
+.cz-chat-live i{width:7px;height:7px;border-radius:50%;background:#61d47a;box-shadow:0 0 8px #61d47a}
+.cz-chat-messages{height:230px;max-height:34vh;min-height:130px;overflow-y:auto;display:flex;flex-direction:column;gap:9px;padding:10px;border:1px solid #34282b;border-radius:9px;background:#0d0d0f;scroll-behavior:smooth}
+.cz-chat-message{max-width:88%;align-self:flex-start;padding:8px 10px;border-radius:10px 10px 10px 3px;background:#282125;border:1px solid #49343b;overflow-wrap:anywhere}
+.cz-chat-message.mine{align-self:flex-end;background:#4b1b27;border-color:#783444;border-radius:10px 10px 3px 10px}
+.cz-chat-message strong{display:block;font-size:10px;margin-bottom:3px;color:#e7b5bd}
+.cz-chat-message.mine strong{color:#ffd2d7}
+.cz-chat-message p{font-size:12px;line-height:1.4;margin:0;white-space:pre-wrap}
+.cz-chat-message time{display:block;text-align:right;font-size:9px;color:#9e9296;margin-top:4px}
+.cz-chat-compose{display:flex;gap:7px;margin-top:9px}
+.cz-chat-compose input{flex:1;min-width:0;width:0;padding:10px;border:1px solid #4a353b;border-radius:8px;background:#0d0d0f;color:#fff;font:inherit;font-size:12px}
+.cz-chat-compose button{min-width:62px;padding:0 12px}
+.cz-chat-status{margin:7px 0 0}
+@media(max-width:760px){.cz-chat-messages{height:190px;max-height:30vh}}
