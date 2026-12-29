@@ -2866,3 +2866,7 @@ body:not([data-site-mode="chesscom"]) .board-preview.settings-board-preview[data
 .cz-profile-identity-preview strong{font-size:14px}
 #profileCountryInput,#profileFlairInput{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--border,rgba(255,255,255,.15));border-radius:9px;background:var(--panel,#171717);color:var(--text,#fff);font:inherit}
 .friend-name-toggle .cz-player-identity-mark{margin-left:4px}
+
+/* Searchable country picker */
+#profileCountrySearch{width:100%;min-height:42px;padding:9px 12px;margin:0 0 8px;border:1px solid var(--border,rgba(255,255,255,.15));border-radius:9px;background:var(--panel,#171717);color:var(--text,#fff);font:inherit}
+#profileCountrySearch:focus,#profileCountryInput:focus{outline:2px solid #a00028;outline-offset:2px}
