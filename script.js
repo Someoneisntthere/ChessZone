@@ -2560,46 +2560,44 @@ async function sendOnlineMove() {
   async function czChatAttach(room){
     if(!supabase||!user||!room)return;
     const normalizedRoom=String(room);
-    if(czChatRoomId===normalizedRoom&&czChatChannel)return;
+    if(czChatRoomId===normalizedRoom&&czChatPollTimer)return;
     const generation=++czChatGeneration,previousChannel=czChatChannel;
     czChatChannel=null;czChatRoomId=normalizedRoom;czChatSeen.clear();
     if(czChatPollTimer){clearInterval(czChatPollTimer);czChatPollTimer=null;}
     if(previousChannel){try{await supabase.removeChannel(previousChannel);}catch(removeError){console.warn("Chat channel cleanup:",removeError?.message||removeError);}}
     if(generation!==czChatGeneration)return;
     const panel=$("czLiveChat"),host=$("czChatMessages");
-    // Panel visibility is controlled only by the selected tab, not by the
-    // realtime subscription lifecycle.
     if(panel)panel.classList.remove("is-expanded");
     const toggle=$("czChatToggle");if(toggle){toggle.setAttribute("aria-expanded","false");toggle.title="Open chat";}
     czChatUpdateComposer();
-    if(host)host.innerHTML='<div class="cz-chat-empty-state"><span aria-hidden="true">…</span><strong>Opening match chat</strong><p>Connecting you with your opponent.</p></div>';
-    czChatSyncPlayers();czChatSetStatus("Connecting to your private match chat…","connecting");
-    const channel=supabase.channel("cz-live-chat-"+room)
-      .on("postgres_changes",{event:"INSERT",schema:"public",table:"cz_game_chat",filter:"game_id=eq."+room},payload=>{
-        if(generation===czChatGeneration&&czChatRoomId===String(room))czChatRenderRow(payload.new);
+    if(host)host.innerHTML='<div class="cz-chat-empty-state"><span aria-hidden="true">…</span><strong>Opening match chat</strong><p>Loading messages from this game.</p></div>';
+    czChatSyncPlayers();czChatSetStatus("Opening your private match chat…","connecting");
+    // Start polling before the first read. A temporary read failure must not
+    // prevent later retries or leave the composer permanently disconnected.
+    czChatPollTimer=setInterval(()=>{
+      if(generation!==czChatGeneration||czChatRoomId!==normalizedRoom)return;
+      czChatLoad(normalizedRoom,generation).then(()=>{
+        if(generation===czChatGeneration)czChatSetStatus("Chat ready · messages refresh automatically.","connected");
+      }).catch(error=>{
+        if(generation===czChatGeneration)czChatSetStatus("Chat read failed: "+(error.message||"Retrying automatically."),"error");
+      });
+    },2000);
+    const channel=supabase.channel("cz-live-chat-"+normalizedRoom)
+      .on("postgres_changes",{event:"INSERT",schema:"public",table:"cz_game_chat",filter:"game_id=eq."+normalizedRoom},payload=>{
+        if(generation===czChatGeneration&&czChatRoomId===normalizedRoom)czChatRenderRow(payload.new);
       })
       .subscribe(status=>{
-        if(generation!==czChatGeneration||czChatRoomId!==String(room))return;
+        if(generation!==czChatGeneration||czChatRoomId!==normalizedRoom)return;
         if(status==="SUBSCRIBED")czChatSetStatus("Connected · only these two players can read this chat.","connected");
-        else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")czChatSetStatus("Chat remains available. Live updates are reconnecting; messages refresh automatically.","connected");
-        else if(status==="CLOSED")czChatSetStatus("Live updates closed. Chat remains available; messages refresh automatically.","connected");
-        else czChatSetStatus("Connecting to live updates…","connecting");
+        else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED")czChatSetStatus("Live updates are reconnecting; database refresh remains active.","connected");
       });
     czChatChannel=channel;
     try{
       await czChatLoad(normalizedRoom,generation);
-      if(generation===czChatGeneration){
-        czChatSetStatus("Chat ready · messages refresh automatically.","connected");
-        // Database polling is the reliable delivery path. Realtime is an
-        // enhancement; a stalled WebSocket must never disable chat sending.
-        czChatPollTimer=setInterval(()=>{
-          if(generation!==czChatGeneration||czChatRoomId!==normalizedRoom)return;
-          czChatLoad(normalizedRoom,generation).catch(error=>{
-            if(generation===czChatGeneration)czChatSetStatus("Chat is temporarily unavailable: "+(error.message||"Retrying…"),"error");
-          });
-        },2000);
-      }
-    }catch(error){if(generation===czChatGeneration)czChatSetStatus("Messages could not load: "+(error.message||"Check your connection."),"error");}
+      if(generation===czChatGeneration)czChatSetStatus("Chat ready · messages refresh automatically.","connected");
+    }catch(error){
+      if(generation===czChatGeneration)czChatSetStatus("Chat read failed: "+(error.message||"Retrying automatically."),"error");
+    }
   }
   async function czChatDetach(){
     const generation=++czChatGeneration;czChatRoomId=null;
@@ -2656,9 +2654,13 @@ async function sendOnlineMove() {
     if(!message||!room||!user||czChatBusy)return;
     czChatBusy=true;czChatUpdateComposer();
     try{
-      const {data,error}=await supabase.from("cz_game_chat").insert({game_id:room,sender_id:user.id,message}).select("id,game_id,sender_id,message,created_at").single();
+      const {error}=await supabase.from("cz_game_chat").insert({game_id:room,sender_id:user.id,message});
       if(error)throw error;
-      if(generation===czChatGeneration&&czChatRoomId===room){if(data)czChatRenderRow(data,true);czChatInput.value="";czChatUpdateComposer();czChatSetStatus("Message sent. Keep playing!","connected");}
+      if(generation===czChatGeneration&&czChatRoomId===room){
+        czChatInput.value="";czChatUpdateComposer();
+        czChatSetStatus("Message sent. Refreshing chat…","connected");
+        try{await czChatLoad(room,generation);}catch(loadError){czChatSetStatus("Message sent, but chat refresh failed: "+(loadError.message||"Retrying automatically."),"error");}
+      }
     }catch(error){if(generation===czChatGeneration)czChatSetStatus("Message not sent: "+(error.message||"Please try again."),"error");}
     finally{czChatBusy=false;czChatUpdateComposer();if(czChatRoomId===room)czChatInput?.focus();}
   });
