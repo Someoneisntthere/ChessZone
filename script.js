@@ -228,6 +228,34 @@
     appendRankBadge($("myBoardName"),role);appendRankBadge($("profileUsername"),role);
   }
   populateProfileIdentityControls();
+
+  // Attach profile saving early so later startup errors cannot leave the
+  // profile button inert.
+  $("saveProfileDetails")?.addEventListener("click",async()=>{
+    const displayName=$("changeUsername")?.value.trim()||"";
+    const bio=$("profileBioInput")?.value.trim()||"";
+    const location=$("profileLocationInput")?.value.trim()||"";
+    const country_code=$("profileCountryInput")?.value||"";
+    const flair_code=$("profileFlairInput")?.value||"none";
+    const button=$("saveProfileDetails"),note=$("profileDetailsMessage");
+    if(!note||!button)return;
+    if(!isSafeUsername(displayName)){note.textContent="Choose a username with 3–18 letters, numbers or underscores. It must contain at least one letter.";return;}
+    if(bio.length>240||location.length>60){note.textContent="About me must be 240 characters or fewer and location 60 characters or fewer.";return;}
+    if(!supabase||!user){note.textContent="Sign in to save profile details to your account.";return;}
+    button.disabled=true;button.textContent="Saving…";note.dataset.saved="false";note.textContent="Saving your profile…";
+    try{
+      const {data,error}=await supabase.from("cz_profiles").update({username:displayName,username_lower:displayName.toLowerCase(),bio,location,country_code,flair_code,updated_at:new Date().toISOString()}).eq("id",user.id).select("id").maybeSingle();
+      if(error){if(error.code==="23505"||/username_lower|duplicate key/i.test(error.message||""))throw new Error("That username is already taken. Please choose another one.");throw error;}
+      if(!data)throw new Error("Your profile could not be found. Please sign out and back in.");
+      currentCountryCode=country_code;currentFlairCode=flair_code;
+      applyUsername(displayName);applyCurrentPlayerIdentity();
+      $("profileCountryInput")?.dispatchEvent(new Event("change"));
+      note.textContent="Profile saved. Your username, bio, location, flag and flair are updated.";note.dataset.saved="true";
+      if(typeof loadFriends==="function")loadFriends();
+    }catch(error){note.textContent="Could not save profile: "+(error.message||"Please try again.");}
+    finally{button.disabled=false;button.textContent="Save profile";}
+  });
+
   function applyUsername(name){username=name;localStorage.setItem("cz_username",name);$("sideUsername").textContent=playerElo+" • "+name;$("topUsername").textContent=playerElo+" • "+name;$("myBoardName").textContent=name;$("profileUsername").textContent=name;$("changeUsername").value=name;updateAvatarDisplay();applyStaffBadges();}
   function showApp(){
     // Open the app shell first; profile/network/game initialization must not
@@ -2426,25 +2454,6 @@ async function sendOnlineMove() {
     }
     await badgePromise;
   }
-  $("saveProfileDetails")?.addEventListener("click",async()=>{
-    const displayName=$("changeUsername").value.trim();
-    const bio=$("profileBioInput").value.trim(),location=$("profileLocationInput").value.trim(),country_code=$("profileCountryInput").value,flair_code=$("profileFlairInput").value,button=$("saveProfileDetails"),note=$("profileDetailsMessage");
-    if(!isSafeUsername(displayName)){note.textContent="Choose a username with 3–18 letters, numbers or underscores. It must contain at least one letter.";return;}
-    if(bio.length>240||location.length>60){note.textContent="About me must be 240 characters or fewer and location 60 characters or fewer.";return;}
-    if(!supabase||!user){note.textContent="Sign in to save profile details to your account.";return;}
-    button.disabled=true;button.textContent="Saving…";note.dataset.saved="false";note.textContent="Saving your profile…";
-    try{
-      const {data,error}=await supabase.from("cz_profiles").update({username:displayName,username_lower:displayName.toLowerCase(),bio,location,country_code,flair_code,updated_at:new Date().toISOString()}).eq("id",user.id).select("id").maybeSingle();
-      if(error){if(error.code==="23505"||/username_lower|duplicate key/i.test(error.message||""))throw new Error("That username is already taken. Please choose another one.");throw error;}
-      if(!data)throw new Error("Your profile could not be found. Please sign out and back in.");
-      currentCountryCode=country_code;currentFlairCode=flair_code;
-      applyUsername(displayName);
-      $("profileCountryInput").dispatchEvent(new Event("change"));
-      note.textContent="Profile saved. Your username, bio, location, flag and flair are updated.";note.dataset.saved="true";
-      if(typeof loadFriends==="function")loadFriends();
-    }catch(error){note.textContent="Could not save profile: "+(error.message||"Please try again.");}
-    finally{button.disabled=false;button.textContent="Save profile";}
-  });
   function updateStats(){if($("statWins"))$("statWins").textContent=wins;if($("statXP"))$("statXP").textContent=xp;}updateStats();
   renderLastGames();
   // Restore only a real authenticated account; a remembered display name is not a login.
