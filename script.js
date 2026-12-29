@@ -2614,11 +2614,17 @@ async function sendOnlineMove() {
   // It does not modify any game lifecycle or move-synchronization code.
   setInterval(()=>{
     if(!supabase||!user)return;
-    const activeRoom=(gameStarted&&roomId&&onlineColor)?String(roomId):null;
-    if(activeRoom&&activeRoom!==czChatRoomId)czChatAttach(activeRoom);
-    else if(!activeRoom&&czChatRoomId)czChatDetach();
-    if(activeRoom)czChatSyncPlayers();
-  },900);
+    // The active room and verified player colour are the authoritative
+    // indicators for an online match. Do not depend on the UI's gameStarted
+    // flag, which can be reset by lobby transitions while a room is restoring.
+    const activeRoom=(mode==="online"&&roomId&&(onlineColor==="w"||onlineColor==="b"))?String(roomId):null;
+    const panel=$("czLiveChat");
+    if(activeRoom){
+      if(panel)panel.hidden=false;
+      if(activeRoom!==czChatRoomId)czChatAttach(activeRoom);
+      czChatSyncPlayers();
+    }else if(czChatRoomId)czChatDetach();
+  },500);
   czChatUpdateComposer();
   restoreSavedLogin().catch(error=>{console.error("ChessZone startup error:",error);$("usernameInput").focus();});
 })();
