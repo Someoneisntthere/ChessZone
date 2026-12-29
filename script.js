@@ -2606,11 +2606,9 @@ async function sendOnlineMove() {
     const side=$("matchSidePanel"),history=$("czHistoryTab"),chat=$("czChatTab");
     const historyPanel=$("gameToolsPanel"),chatPanel=$("czLiveChat");
     if(!side||!history||!chat||!historyPanel||!chatPanel)return;
-    // The verified room/player assignment is authoritative. Do not block a
-    // click on Live chat while the Realtime channel is still attaching.
-    const hasActiveMatch=!!(roomId&&(onlineColor==="w"||onlineColor==="b"));
-    const selected=tab==="chat"&&hasActiveMatch?"chat":"history";
-    if(selected==="chat"&&!czChatRoomId)czChatAttach(String(roomId));
+    // The click itself owns panel selection. It must not wait for chat
+    // subscription state or be vetoed by the polling watcher.
+    const selected=tab==="chat"?"chat":"history";
     side.dataset.activeTab=selected;
     history.classList.toggle("is-active",selected==="history");
     chat.classList.toggle("is-active",selected==="chat");
@@ -2622,10 +2620,16 @@ async function sendOnlineMove() {
     chatPanel.setAttribute("aria-labelledby","czChatTab");
     history.setAttribute("tabindex",selected==="history"?"0":"-1");
     chat.setAttribute("tabindex",selected==="chat"?"0":"-1");
-    if(selected==="chat")chatPanel.classList.remove("is-expanded");
+    if(selected==="chat"){
+      chatPanel.classList.remove("is-expanded");
+      if(roomId&&(onlineColor==="w"||onlineColor==="b")&&czChatRoomId!==String(roomId))czChatAttach(String(roomId));
+    }
   }
-  $("czHistoryTab")?.addEventListener("click",()=>czSetMatchTab("history"));
-  $("czChatTab")?.addEventListener("click",()=>czSetMatchTab("chat"));
+  // Inline handlers call this stable public bridge, avoiding a silent no-op
+  // if another script replaces or delays a listener during the match.
+  window.czSwitchMatchTab=function(tab){czSetMatchTab(tab);};
+  $("czHistoryTab")?.addEventListener("click",()=>window.czSwitchMatchTab("history"));
+  $("czChatTab")?.addEventListener("click",()=>window.czSwitchMatchTab("chat"));
   $("czChatToggle")?.addEventListener("click",()=>{
     const panel=$("czLiveChat"),button=$("czChatToggle");if(!panel||!button)return;
     const expanded=panel.classList.toggle("is-expanded");
@@ -2659,19 +2663,14 @@ async function sendOnlineMove() {
     if(activeRoom){
       if(activeRoom!==czChatRoomId)czChatAttach(activeRoom);
       czChatSyncPlayers();
-      // Reapply whichever tab the player chose. Do not switch them back
-      // to History just because the chat channel is still connecting.
-      if(side)czSetMatchTab(side.dataset.activeTab==="chat"?"chat":"history");
+      // The watcher manages connection availability only. It never changes
+      // the selected tab or toggles the two content panels.
     }else{
       if(czChatRoomId)czChatDetach();
-      if(side&&side.dataset.activeTab!=="history"){
-        side.dataset.activeTab="history";
-        if(historyTab){historyTab.classList.add("is-active");historyTab.setAttribute("aria-selected","true");}
-        if(chatTab){chatTab.classList.remove("is-active");chatTab.setAttribute("aria-selected","false");}
-        const historyPanel=$("gameToolsPanel"),chatPanel=$("czLiveChat");
-        if(historyPanel)historyPanel.hidden=true;
-        if(chatPanel)chatPanel.hidden=true;
-      }
+      if(side&&side.dataset.activeTab==="chat")czSetMatchTab("history");
+      const historyPanel=$("gameToolsPanel"),chatPanel=$("czLiveChat");
+      if(historyPanel)historyPanel.hidden=true;
+      if(chatPanel)chatPanel.hidden=true;
     }
   },500);
   czChatUpdateComposer();
