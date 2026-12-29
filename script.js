@@ -2595,16 +2595,21 @@ async function sendOnlineMove() {
   czChatInput?.addEventListener("input",czChatUpdateComposer);
   function czSetMatchTab(tab){
     const side=$("matchSidePanel"),history=$("czHistoryTab"),chat=$("czChatTab");
-    if(!side||!history||!chat)return;
+    const historyPanel=$("gameToolsPanel"),chatPanel=$("czLiveChat");
+    if(!side||!history||!chat||!historyPanel||!chatPanel)return;
     const selected=tab==="chat"&&!!czChatRoomId?"chat":"history";
     side.dataset.activeTab=selected;
     history.classList.toggle("is-active",selected==="history");
     chat.classList.toggle("is-active",selected==="chat");
     history.setAttribute("aria-selected",String(selected==="history"));
     chat.setAttribute("aria-selected",String(selected==="chat"));
-    $("gameToolsPanel")?.setAttribute("aria-labelledby","czHistoryTab");
-    $("czLiveChat")?.setAttribute("aria-labelledby","czChatTab");
-    if(selected==="chat"){$("czLiveChat")?.classList.remove("is-expanded");}
+    historyPanel.hidden=selected!=="history";
+    chatPanel.hidden=selected!=="chat";
+    historyPanel.setAttribute("aria-labelledby","czHistoryTab");
+    chatPanel.setAttribute("aria-labelledby","czChatTab");
+    history.setAttribute("tabindex",selected==="history"?"0":"-1");
+    chat.setAttribute("tabindex",selected==="chat"?"0":"-1");
+    if(selected==="chat")chatPanel.classList.remove("is-expanded");
   }
   $("czHistoryTab")?.addEventListener("click",()=>czSetMatchTab("history"));
   $("czChatTab")?.addEventListener("click",()=>czSetMatchTab("chat"));
@@ -2632,20 +2637,27 @@ async function sendOnlineMove() {
     // The active room and verified player colour are the authoritative
     // indicators for an online match. Do not depend on the UI's gameStarted
     // flag, which can be reset by lobby transitions while a room is restoring.
-    const activeRoom=(mode==="online"&&roomId&&(onlineColor==="w"||onlineColor==="b"))?String(roomId):null;
+    // A room id plus the assigned player colour identifies the online match.
+    // The tab bar must not depend on the history card's hidden state.
+    const activeRoom=(roomId&&(onlineColor==="w"||onlineColor==="b"))?String(roomId):null;
     const panel=$("czLiveChat"),tabs=$("czMatchTabs"),chatTab=$("czChatTab"),historyTab=$("czHistoryTab"),side=$("matchSidePanel");
-    const toolsPanel=$("gameToolsPanel");
-    if(tabs)tabs.hidden=!toolsPanel||toolsPanel.hidden;
+    if(tabs)tabs.hidden=!activeRoom;
     if(chatTab)chatTab.hidden=!activeRoom;
     if(activeRoom){
-      if(panel)panel.hidden=false;
       if(activeRoom!==czChatRoomId)czChatAttach(activeRoom);
       czChatSyncPlayers();
-    }else if(czChatRoomId)czChatDetach();
-    if(side&&side.dataset.activeTab==="chat"&&!activeRoom){
-      side.dataset.activeTab="history";
-      if(historyTab){historyTab.classList.add("is-active");historyTab.setAttribute("aria-selected","true");}
-      if(chatTab){chatTab.classList.remove("is-active");chatTab.setAttribute("aria-selected","false");}
+      if(side&&side.dataset.activeTab!=="chat")czSetMatchTab("history");
+      else if(side&&side.dataset.activeTab==="chat"&&czChatRoomId===activeRoom)czSetMatchTab("chat");
+    }else{
+      if(czChatRoomId)czChatDetach();
+      if(side&&side.dataset.activeTab!=="history"){
+        side.dataset.activeTab="history";
+        if(historyTab){historyTab.classList.add("is-active");historyTab.setAttribute("aria-selected","true");}
+        if(chatTab){chatTab.classList.remove("is-active");chatTab.setAttribute("aria-selected","false");}
+        const historyPanel=$("gameToolsPanel"),chatPanel=$("czLiveChat");
+        if(historyPanel)historyPanel.hidden=true;
+        if(chatPanel)chatPanel.hidden=true;
+      }
     }
   },500);
   czChatUpdateComposer();
