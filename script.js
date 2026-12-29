@@ -2511,6 +2511,8 @@ async function sendOnlineMove() {
     const selfName=$("czChatSelfName"),opponentName=$("czChatOpponentName");
     if(selfName)selfName.textContent=username||"You";
     if(opponentName)opponentName.textContent=$("opponentName")?.textContent?.trim()||"Opponent";
+    const liveOpponentName=opponentName?.textContent||"Opponent";
+    $("czChatMessages")?.querySelectorAll(".cz-chat-message:not(.mine) .cz-chat-message-meta strong").forEach(node=>{node.textContent=liveOpponentName;});
     czChatCopyAvatar("myBoardAvatar","czChatSelfAvatar","♔");
     czChatCopyAvatar("opponentBoardAvatar","czChatOpponentAvatar","♚");
   }
