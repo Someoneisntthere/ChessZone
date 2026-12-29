@@ -2527,7 +2527,10 @@ async function sendOnlineMove() {
     czChatCopyAvatar("opponentBoardAvatar","czChatOpponentAvatar","♚");
   }
   function czChatRenderRow(row,forceScroll=false){
-    const host=$("czChatMessages");if(!host||!row||czChatSeen.has(String(row.id)))return;
+    const host=$("czChatMessages");if(!host||!row)return;
+    const pending=[...host.querySelectorAll(".cz-chat-message.is-pending")].find(node=>node.dataset.pendingMessage===String(row.message||"")&&node.dataset.pendingSender===String(row.sender_id||""));
+    if(pending)pending.remove();
+    if(czChatSeen.has(String(row.id)))return;
     const wasNearBottom=host.scrollHeight-host.scrollTop-host.clientHeight<75;
     czChatSeen.add(String(row.id));
     host.querySelector(".cz-chat-empty-state")?.remove();
@@ -2618,8 +2621,9 @@ async function sendOnlineMove() {
   const czChatInput=$("czChatInput"),czChatSend=$("czChatSend"),czChatCount=$("czChatCount");
   function czChatUpdateComposer(){
     const length=czChatInput?.value.length||0;
+    const activeRoom=czChatRoomId||(roomId&&(onlineColor==="w"||onlineColor==="b")?String(roomId):null);
     if(czChatCount)czChatCount.textContent=length+" / 500";
-    if(czChatSend)czChatSend.disabled=!String(czChatInput?.value||"").trim()||!czChatRoomId||czChatBusy;
+    if(czChatSend)czChatSend.disabled=!String(czChatInput?.value||"").trim()||!activeRoom||czChatBusy;
   }
   czChatInput?.addEventListener("input",czChatUpdateComposer);
   function czSetMatchTab(tab){
@@ -2655,19 +2659,48 @@ async function sendOnlineMove() {
   });
   $("czChatForm")?.addEventListener("submit",async event=>{
     event.preventDefault();
-    const message=czChatInput?.value.trim(),room=czChatRoomId,generation=czChatGeneration;
+    const message=czChatInput?.value.trim();
+    const room=czChatRoomId||(roomId&&(onlineColor==="w"||onlineColor==="b")?String(roomId):null);
+    const generation=czChatGeneration;
     if(!message||!room||!user||czChatBusy)return;
+    // Show the sender's message immediately, before the network round trip.
+    // The pending bubble is removed when the database-confirmed row arrives.
+    const host=$("czChatMessages"),pendingId="pending-"+Date.now()+"-"+Math.random().toString(36).slice(2);
+    const pendingRow={id:pendingId,sender_id:user.id,message,created_at:new Date().toISOString()};
+    if(host){
+      host.querySelector(".cz-chat-empty-state")?.remove();
+      const bubble=document.createElement("article");
+      bubble.className="cz-chat-message mine is-pending";
+      bubble.dataset.messageId=pendingId;
+      bubble.dataset.createdAt=pendingRow.created_at;
+      bubble.dataset.pendingMessage=message;
+      bubble.dataset.pendingSender=String(user.id);
+      const meta=document.createElement("div");meta.className="cz-chat-message-meta";
+      const who=document.createElement("strong");who.textContent=username||"You";
+      const time=document.createElement("time");time.textContent="Sending…";
+      const body=document.createElement("p");body.textContent=message;
+      meta.append(who,time);bubble.append(meta,body);host.append(bubble);host.scrollTop=host.scrollHeight;
+    }
     czChatBusy=true;czChatUpdateComposer();
     try{
       const {error}=await supabase.from("cz_game_chat").insert({game_id:room,sender_id:user.id,message});
       if(error)throw error;
       if(generation===czChatGeneration&&czChatRoomId===room){
-        czChatInput.value="";czChatUpdateComposer();
-        czChatSetStatus("Message sent. Refreshing chat…","connected");
-        try{await czChatLoad(room,generation);}catch(loadError){czChatSetStatus("Message sent, but chat refresh failed: "+(loadError.message||"Retrying automatically."),"error");}
+        if(czChatInput)czChatInput.value="";
+        czChatUpdateComposer();
+        czChatSetStatus("Message accepted by the server.","connected");
+        try{await czChatLoad(room,generation);}
+        catch(loadError){czChatSetStatus("Message is saved. Waiting to refresh chat: "+(loadError.message||"Retrying automatically."),"error");}
       }
-    }catch(error){if(generation===czChatGeneration)czChatSetStatus("Message not sent: "+(error.message||"Please try again."),"error");}
-    finally{czChatBusy=false;czChatUpdateComposer();if(czChatRoomId===room)czChatInput?.focus();}
+    }catch(error){
+      if(generation===czChatGeneration){
+        host?.querySelector('[data-message-id="'+pendingId+'"]')?.remove();
+        czChatSetStatus("Message not sent: "+(error.message||"Please try again."),"error");
+      }
+    }finally{
+      czChatBusy=false;czChatUpdateComposer();
+      if(czChatRoomId===room)czChatInput?.focus();
+    }
   });
   // This read-only watcher observes the already-established online room.
   // It does not modify any game lifecycle or move-synchronization code.
