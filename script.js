@@ -2500,7 +2500,7 @@ async function sendOnlineMove() {
 
   // Match chat is an isolated feature. It reads the active room state but
   // never calls game joining, move submission, board sync, clocks or results.
-  let czChatChannel=null,czChatRoomId=null,czChatBusy=false,czChatSeen=new Set(),czChatGeneration=0;
+  let czChatChannel=null,czChatRoomId=null,czChatBusy=false,czChatSeen=new Set(),czChatGeneration=0,czChatPollTimer=null;
   function czChatSetStatus(message,state="connecting"){
     const note=$("czChatStatus"),connection=$("czChatConnection"),label=$("czChatConnectionLabel");
     if(note)note.textContent=message;
@@ -2558,10 +2558,13 @@ async function sendOnlineMove() {
     host.scrollTop=host.scrollHeight;
   }
   async function czChatAttach(room){
-    if(!supabase||!user||!room||czChatRoomId===String(room))return;
+    if(!supabase||!user||!room)return;
+    const normalizedRoom=String(room);
+    if(czChatRoomId===normalizedRoom&&czChatChannel)return;
     const generation=++czChatGeneration,previousChannel=czChatChannel;
-    czChatChannel=null;czChatRoomId=String(room);czChatSeen.clear();
-    if(previousChannel)await supabase.removeChannel(previousChannel);
+    czChatChannel=null;czChatRoomId=normalizedRoom;czChatSeen.clear();
+    if(czChatPollTimer){clearInterval(czChatPollTimer);czChatPollTimer=null;}
+    if(previousChannel){try{await supabase.removeChannel(previousChannel);}catch(removeError){console.warn("Chat channel cleanup:",removeError?.message||removeError);}}
     if(generation!==czChatGeneration)return;
     const panel=$("czLiveChat"),host=$("czChatMessages");
     // Panel visibility is controlled only by the selected tab, not by the
@@ -2578,15 +2581,29 @@ async function sendOnlineMove() {
       .subscribe(status=>{
         if(generation!==czChatGeneration||czChatRoomId!==String(room))return;
         if(status==="SUBSCRIBED")czChatSetStatus("Connected · only these two players can read this chat.","connected");
-        else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")czChatSetStatus("Connection interrupted. Trying to reconnect…","error");
-        else czChatSetStatus("Connecting to your opponent…","connecting");
+        else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")czChatSetStatus("Chat remains available. Live updates are reconnecting; messages refresh automatically.","connected");
+        else if(status==="CLOSED")czChatSetStatus("Live updates closed. Chat remains available; messages refresh automatically.","connected");
+        else czChatSetStatus("Connecting to live updates…","connecting");
       });
     czChatChannel=channel;
-    try{await czChatLoad(String(room),generation);}
-    catch(error){if(generation===czChatGeneration)czChatSetStatus("Messages could not load: "+(error.message||"Check your connection."),"error");}
+    try{
+      await czChatLoad(normalizedRoom,generation);
+      if(generation===czChatGeneration){
+        czChatSetStatus("Chat ready · messages refresh automatically.","connected");
+        // Database polling is the reliable delivery path. Realtime is an
+        // enhancement; a stalled WebSocket must never disable chat sending.
+        czChatPollTimer=setInterval(()=>{
+          if(generation!==czChatGeneration||czChatRoomId!==normalizedRoom)return;
+          czChatLoad(normalizedRoom,generation).catch(error=>{
+            if(generation===czChatGeneration)czChatSetStatus("Chat is temporarily unavailable: "+(error.message||"Retrying…"),"error");
+          });
+        },2000);
+      }
+    }catch(error){if(generation===czChatGeneration)czChatSetStatus("Messages could not load: "+(error.message||"Check your connection."),"error");}
   }
   async function czChatDetach(){
     const generation=++czChatGeneration;czChatRoomId=null;
+    if(czChatPollTimer){clearInterval(czChatPollTimer);czChatPollTimer=null;}
     if(czChatChannel&&supabase){const old=czChatChannel;czChatChannel=null;await supabase.removeChannel(old);}
     if(generation!==czChatGeneration)return;
     const panel=$("czLiveChat");if(panel){panel.hidden=true;panel.classList.remove("is-expanded");}
