@@ -2593,6 +2593,21 @@ async function sendOnlineMove() {
     if(czChatSend)czChatSend.disabled=!String(czChatInput?.value||"").trim()||!czChatRoomId||czChatBusy;
   }
   czChatInput?.addEventListener("input",czChatUpdateComposer);
+  function czSetMatchTab(tab){
+    const side=$("matchSidePanel"),history=$("czHistoryTab"),chat=$("czChatTab");
+    if(!side||!history||!chat)return;
+    const selected=tab==="chat"&&!!czChatRoomId?"chat":"history";
+    side.dataset.activeTab=selected;
+    history.classList.toggle("is-active",selected==="history");
+    chat.classList.toggle("is-active",selected==="chat");
+    history.setAttribute("aria-selected",String(selected==="history"));
+    chat.setAttribute("aria-selected",String(selected==="chat"));
+    $("gameToolsPanel")?.setAttribute("aria-labelledby","czHistoryTab");
+    $("czLiveChat")?.setAttribute("aria-labelledby","czChatTab");
+    if(selected==="chat"){$("czLiveChat")?.classList.remove("is-expanded");}
+  }
+  $("czHistoryTab")?.addEventListener("click",()=>czSetMatchTab("history"));
+  $("czChatTab")?.addEventListener("click",()=>czSetMatchTab("chat"));
   $("czChatToggle")?.addEventListener("click",()=>{
     const panel=$("czLiveChat"),button=$("czChatToggle");if(!panel||!button)return;
     const expanded=panel.classList.toggle("is-expanded");
@@ -2618,12 +2633,20 @@ async function sendOnlineMove() {
     // indicators for an online match. Do not depend on the UI's gameStarted
     // flag, which can be reset by lobby transitions while a room is restoring.
     const activeRoom=(mode==="online"&&roomId&&(onlineColor==="w"||onlineColor==="b"))?String(roomId):null;
-    const panel=$("czLiveChat");
+    const panel=$("czLiveChat"),tabs=$("czMatchTabs"),chatTab=$("czChatTab"),historyTab=$("czHistoryTab"),side=$("matchSidePanel");
+    const toolsPanel=$("gameToolsPanel");
+    if(tabs)tabs.hidden=!toolsPanel||toolsPanel.hidden;
+    if(chatTab)chatTab.hidden=!activeRoom;
     if(activeRoom){
       if(panel)panel.hidden=false;
       if(activeRoom!==czChatRoomId)czChatAttach(activeRoom);
       czChatSyncPlayers();
     }else if(czChatRoomId)czChatDetach();
+    if(side&&side.dataset.activeTab==="chat"&&!activeRoom){
+      side.dataset.activeTab="history";
+      if(historyTab){historyTab.classList.add("is-active");historyTab.setAttribute("aria-selected","true");}
+      if(chatTab){chatTab.classList.remove("is-active");chatTab.setAttribute("aria-selected","false");}
+    }
   },500);
   czChatUpdateComposer();
   restoreSavedLogin().catch(error=>{console.error("ChessZone startup error:",error);$("usernameInput").focus();});
