@@ -126,7 +126,7 @@
                 <p class="tiny muted" id="onlineMessage">Sign in with your saved username to challenge friends.</p>
               </div>
             </div>
-            <div class="cc-right-stack" id="matchSidePanel" data-active-tab="history"><div class="panel-card cc-game-info" id="ccGameInfo" hidden><h3>Game Information</h3><div class="cc-info-players"><div><b id="ccOpponentName">Opponent</b><span id="ccOpponentRating">— rating</span></div><strong>VS</strong><div><b id="ccSelfName">You</b><span id="ccSelfRating">Your rating</span></div></div><p><span>Time control</span><b id="ccTimeLabel">10 min + 0 sec</b></p><p><span>Mode</span><b>Chess.com Mode</b></p></div><div class="cz-match-tabs" id="czMatchTabs" role="tablist" aria-label="Match panel" hidden><button type="button" class="cz-match-tab is-active" id="czHistoryTab" role="tab" aria-selected="true" aria-controls="gameToolsPanel" onclick="document.getElementById('matchSidePanel').dataset.activeTab='history';document.getElementById('gameToolsPanel').hidden=false;document.getElementById('czLiveChat').hidden=true;if(window.czSwitchMatchTab)window.czSwitchMatchTab('history')">Game history</button><button type="button" class="cz-match-tab" id="czChatTab" role="tab" aria-selected="false" aria-controls="czLiveChat" hidden onclick="document.getElementById('matchSidePanel').dataset.activeTab='chat';document.getElementById('gameToolsPanel').hidden=true;document.getElementById('czLiveChat').hidden=false;if(window.czSwitchMatchTab)window.czSwitchMatchTab('chat')">Live chat</button></div><div class="panel-card" id="gameToolsPanel" role="tabpanel" aria-labelledby="czHistoryTab" hidden>
+            <div class="cc-right-stack" id="matchSidePanel" data-active-tab="history"><div class="panel-card cc-game-info" id="ccGameInfo" hidden><h3>Game Information</h3><div class="cc-info-players"><div><b id="ccOpponentName">Opponent</b><span id="ccOpponentRating">— rating</span></div><strong>VS</strong><div><b id="ccSelfName">You</b><span id="ccSelfRating">Your rating</span></div></div><p><span>Time control</span><b id="ccTimeLabel">10 min + 0 sec</b></p><p><span>Mode</span><b>Chess.com Mode</b></p></div><div class="panel-card" id="gameToolsPanel" role="tabpanel" hidden>
               <div class="panel-heading"><div><p class="eyebrow">MOVE HISTORY</p><h3>Moves</h3></div><span class="count-badge" id="moveCount">0</span></div>
               <div id="openingName" class="opening-name" aria-live="polite">Starting Position</div>
               <div id="moveHistory" class="move-history"><p class="muted small-text">Your moves will appear here.</p></div>
@@ -135,35 +135,7 @@
               <button class="text-button" id="leaveGame" hidden>Leave online game</button>
             </div>
 
-              <section class="panel-card cz-live-chat" id="czLiveChat" role="tabpanel" aria-labelledby="czChatTab" aria-label="Live match chat" hidden>
-                <header class="cz-chat-header">
-                  <div class="cz-chat-heading">
-                    <span class="cz-chat-heading-icon" aria-hidden="true">✉</span>
-                    <div class="cz-chat-heading-copy">
-                      <p class="eyebrow">LIVE MATCH</p>
-                      <h3>Match chat</h3>
-                      <span class="cz-chat-description">A private chat between both players</span>
-                    </div>
-                  </div>
-                  <span class="cz-chat-connection" id="czChatConnection" data-state="connecting"><i></i><span id="czChatConnectionLabel">CONNECTING</span></span>
-                  <button class="cz-chat-toggle" id="czChatToggle" type="button" aria-expanded="false" aria-controls="czChatBody" title="Open chat"><span>Chat</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-                </header>
-                <div class="cz-chat-matchbar">
-                  <div class="cz-chat-person"><span class="cz-chat-avatar" id="czChatSelfAvatar">♔</span><span class="cz-chat-person-copy"><small>YOU</small><strong id="czChatSelfName">Player</strong></span></div>
-                  <span class="cz-chat-versus">VS</span>
-                  <div class="cz-chat-person opponent"><span class="cz-chat-avatar" id="czChatOpponentAvatar">♚</span><span class="cz-chat-person-copy"><small>OPPONENT</small><strong id="czChatOpponentName">Opponent</strong></span></div>
-                </div>
-                <div class="cz-chat-body" id="czChatBody">
-                  <div class="cz-chat-messages" id="czChatMessages" role="log" aria-live="polite" aria-relevant="additions text">
-                    <div class="cz-chat-empty-state"><span aria-hidden="true">✦</span><strong>Make the first move.</strong><p>Say hello to your opponent while you play.</p></div>
-                  </div>
-                  <form class="cz-chat-compose" id="czChatForm">
-                    <div class="cz-chat-input-wrap"><input id="czChatInput" type="text" maxlength="500" autocomplete="off" placeholder="Write a message…" aria-label="Chat message" required><span id="czChatCount">0 / 500</span></div>
-                    <button class="cz-chat-send" id="czChatSend" type="button" onclick="window.czSendChatMessage(event)" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3-7-8-1Zm8 1 8-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-                  </form>
-                  <p class="cz-chat-status" id="czChatStatus" role="status" aria-live="polite">Only players in this match can see these messages.</p>
-                </div>
-              </section>
+
           </div></aside>
         </div>
       </section>
