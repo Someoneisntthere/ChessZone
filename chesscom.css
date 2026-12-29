@@ -928,3 +928,10 @@ body[data-site-mode="chesscom"] .cz-chat-send{background:linear-gradient(145deg,
 body[data-site-mode="chesscom"] .cz-chat-toggle{background:#183b28;border-color:#54875e;color:#e3f2e0}
 body[data-site-mode="chesscom"] .cz-chat-toggle:hover{background:#245d39}
 @media(max-width:760px){body[data-site-mode="chesscom"] .cz-chat-header{gap:7px}body[data-site-mode="chesscom"] .cz-chat-connection{padding:5px}body[data-site-mode="chesscom"] .cz-chat-connection span{display:none}}
+
+/* Match panel tabs use Chess.com green/yellow active styling. */
+body[data-site-mode="chesscom"] .cz-match-tabs{border-color:#385843;background:#10271b}
+body[data-site-mode="chesscom"] .cz-match-tab{color:#b4c8b8}
+body[data-site-mode="chesscom"] .cz-match-tab:hover{background:#1b3c29;color:#fff}
+body[data-site-mode="chesscom"] .cz-match-tab.is-active{border-color:#a9c95b;background:linear-gradient(145deg,#326e3d,#204b2d);color:#fff;box-shadow:0 3px 12px #0004}
+body[data-site-mode="chesscom"] .cz-match-tab:focus-visible{outline-color:#d6e77b}
