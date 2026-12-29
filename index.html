@@ -146,13 +146,14 @@
                     </div>
                   </div>
                   <span class="cz-chat-connection" id="czChatConnection" data-state="connecting"><i></i><span id="czChatConnectionLabel">CONNECTING</span></span>
+                  <button class="cz-chat-toggle" id="czChatToggle" type="button" aria-expanded="false" aria-controls="czChatBody" title="Open chat"><span>Chat</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                 </header>
                 <div class="cz-chat-matchbar">
                   <div class="cz-chat-person"><span class="cz-chat-avatar" id="czChatSelfAvatar">♔</span><span class="cz-chat-person-copy"><small>YOU</small><strong id="czChatSelfName">Player</strong></span></div>
                   <span class="cz-chat-versus">VS</span>
                   <div class="cz-chat-person opponent"><span class="cz-chat-avatar" id="czChatOpponentAvatar">♚</span><span class="cz-chat-person-copy"><small>OPPONENT</small><strong id="czChatOpponentName">Opponent</strong></span></div>
                 </div>
-                <div class="cz-chat-body">
+                <div class="cz-chat-body" id="czChatBody">
                   <div class="cz-chat-messages" id="czChatMessages" role="log" aria-live="polite" aria-relevant="additions text">
                     <div class="cz-chat-empty-state"><span aria-hidden="true">✦</span><strong>Make the first move.</strong><p>Say hello to your opponent while you play.</p></div>
                   </div>
