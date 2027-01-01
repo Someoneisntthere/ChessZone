@@ -2988,10 +2988,8 @@ body:not([data-site-mode="chesscom"]) .board-preview.settings-board-preview[data
 .cz-achievement-filters button:hover{color:var(--text);background:#302329}
 .cz-achievement-filters button.is-active{background:linear-gradient(135deg,#682034,#3b1420);color:#fff;border:1px solid #9a4a5b}
 .cz-badge-icon .cz-badge-outline{display:block;width:22px;height:22px}
-.cz-player-flair{width:18px;height:18px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
-.cz-player-flair .cz-flair-outline{display:block;width:17px;height:17px}
-.cz-player-country{gap:3px;padding:2px 5px;border:1px solid rgba(190,190,190,.35);border-radius:99px;background:rgba(255,255,255,.055);font:800 8px/1 'DM Sans',sans-serif;letter-spacing:.5px;color:var(--text)}
-.cz-player-country .cz-country-outline{display:block;width:11px;height:11px}
+.cz-player-flair{font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;font-size:1em;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.cz-player-country{font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;font-size:1em;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
 .cz-achievement-empty{grid-column:1/-1;padding:14px;text-align:center}
 @media(max-width:760px){.cz-achievement-overview{grid-template-columns:auto minmax(0,1fr);gap:10px}.cz-achievement-filters{grid-column:1/-1;justify-content:stretch}.cz-achievement-filters button{flex:1}}
 
