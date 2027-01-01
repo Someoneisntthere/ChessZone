@@ -30,7 +30,7 @@
     if(/^[A-Z]{2}$/.test(code)){
       const mark=document.createElement("span");mark.className="cz-player-identity-mark cz-player-country";
       const label=countryNames.of(code)||code;mark.title=label;mark.setAttribute("aria-label",label);
-      mark.append(createOutlineIcon("pin","cz-country-outline"));
+      mark.append(createOutlineIcon("flag","cz-country-outline"));
       const codeLabel=document.createElement("span");codeLabel.textContent=code;mark.append(codeLabel);element.append(mark);
     }
   }
@@ -1062,7 +1062,7 @@ function clickMain(sq) {
     const select=$("friendSelect"),chosen=select.value;
     select.innerHTML="";
     const first=document.createElement("option");first.value="";first.textContent=friendRows.length?"Choose a friend":"No friends yet";select.append(first);
-    friendRows.forEach(friend=>{const option=document.createElement("option");option.value=friend.id;option.textContent=(friend.elo??500)+" • "+(countryFlagEmoji(friend.country_code)?countryFlagEmoji(friend.country_code)+" ":"")+(flairIcons[friend.flair_code]||"")+(friend.flair_code&&friend.flair_code!=="none"?" ":"")+friend.username;select.append(option);});
+    friendRows.forEach(friend=>{const option=document.createElement("option");option.value=friend.id;const countryCode=String(friend.country_code||"").toUpperCase();const countryTag=/^[A-Z]{2}$/.test(countryCode)?" • "+countryCode:"";const flairTag=flairLabels[friend.flair_code]&&friend.flair_code!=="none"?" • "+flairLabels[friend.flair_code]:"";option.textContent=(friend.elo??500)+" ELO • "+friend.username+countryTag+flairTag;select.append(option);});
     if(friendRows.some(f=>f.id===chosen))select.value=chosen;
     $("removeFriendButton").disabled=!select.value;
   }
