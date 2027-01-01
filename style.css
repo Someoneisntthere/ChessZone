@@ -2711,7 +2711,7 @@ body:has(#page-play.active #gameModeCard[hidden]) .play-layout {
 .draw-accept-button{color:#10251a;background:linear-gradient(135deg,#a8efbd,#5dc982);border:1px solid #a8efbd;box-shadow:0 5px 16px rgba(67,190,112,.2);}
 .draw-decline-button{color:#f2f4f3;background:#343a38;border:1px solid #65716a;}
 #drawOfferBtn{min-height:40px;padding:10px 16px;font-weight:850;}
-#drawOfferBtn::before{content:"🤝";margin-right:7px;}
+
 #drawOfferBtn:disabled{opacity:.68;cursor:default;}
 @keyframes drawOfferEnter{from{opacity:0;transform:translateY(13px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes drawOfferGlow{0%,100%{box-shadow:0 10px 28px rgba(0,0,0,.24),inset 0 0 22px rgba(83,190,126,.07)}50%{box-shadow:0 12px 32px rgba(0,0,0,.3),0 0 0 3px rgba(103,201,143,.1),inset 0 0 24px rgba(83,190,126,.12)}}
@@ -2971,3 +2971,23 @@ body:not([data-site-mode="chesscom"]) .board-preview.settings-board-preview[data
 #matchSidePanel[data-active-tab="chat"] #gameToolsPanel{display:none!important}
 #matchSidePanel[data-active-tab="chat"] #czLiveChat:not([hidden]){display:block!important}
 @media(max-width:760px){.cz-match-tabs{position:sticky;top:6px;z-index:4}.cz-match-tab{min-height:42px;font-size:12px}}
+
+
+/* Achievement progression and outlined icon system */
+.cz-achievement-overview{display:grid;grid-template-columns:auto minmax(100px,1fr) auto;align-items:center;gap:14px;margin:0 0 16px;padding:12px;border:1px solid #443238;border-radius:11px;background:linear-gradient(145deg,#1d191b,#111113)}
+.cz-achievement-count{display:grid;gap:2px;min-width:64px}
+.cz-achievement-count strong{font:700 17px 'Space Grotesk',sans-serif;color:var(--gold-light)}
+.cz-achievement-count small{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
+.cz-achievement-progress{height:8px;overflow:hidden;border-radius:99px;background:#302329;border:1px solid #61434d}
+.cz-achievement-progress span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#9d1c38,#e4b75b);transition:width .35s ease}
+.cz-achievement-filters{display:flex;gap:4px;padding:3px;border:1px solid #443238;border-radius:8px;background:#100e10}
+.cz-achievement-filters button{border:0;border-radius:6px;padding:6px 9px;background:transparent;color:var(--muted);font:700 9px 'DM Sans',sans-serif;cursor:pointer}
+.cz-achievement-filters button:hover{color:var(--text);background:#302329}
+.cz-achievement-filters button.is-active{background:linear-gradient(135deg,#682034,#3b1420);color:#fff;border:1px solid #9a4a5b}
+.cz-badge-icon .cz-badge-outline{display:block;width:22px;height:22px}
+.cz-player-flair{width:18px;height:18px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.cz-player-flair .cz-flair-outline{display:block;width:17px;height:17px}
+.cz-player-country{gap:3px;padding:2px 5px;border:1px solid rgba(190,190,190,.35);border-radius:99px;background:rgba(255,255,255,.055);font:800 8px/1 'DM Sans',sans-serif;letter-spacing:.5px;color:var(--text)}
+.cz-player-country .cz-country-outline{display:block;width:11px;height:11px}
+.cz-achievement-empty{grid-column:1/-1;padding:14px;text-align:center}
+@media(max-width:760px){.cz-achievement-overview{grid-template-columns:auto minmax(0,1fr);gap:10px}.cz-achievement-filters{grid-column:1/-1;justify-content:stretch}.cz-achievement-filters button{flex:1}}
