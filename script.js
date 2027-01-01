@@ -8,37 +8,51 @@
   // Must exist before auth/profile callbacks can request badge data.
   const badgeRequestsInFlight=new Map();
   let currentCountryCode="",currentFlairCode="none";
+  let playerAchievementFilter="all",playerAchievementRows=[];
   const flairIcons={pawn:"♟",knight:"♞",queen:"♛",crown:"👑",star:"⭐",fire:"🔥",lightning:"⚡",trophy:"🏆",globe:"🌍",rocket:"🚀",heart:"❤️",coffee:"☕",dragon:"🐉"};
   const flairLabels={pawn:"Pawn",knight:"Knight",queen:"Queen",crown:"Crown",star:"Star",fire:"Fire",lightning:"Lightning",trophy:"Trophy",globe:"Globe",rocket:"Rocket",heart:"Heart",coffee:"Coffee",dragon:"Dragon"};
   const countryCodes="AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GD GE GF GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW".split(" ");
   const countryNames=new Intl.DisplayNames([navigator.language||"en"],{type:"region"});
-  function countryFlagEmoji(code){const value=String(code||"").toUpperCase();if(!/^[A-Z]{2}$/.test(value))return "";return String.fromCodePoint(...[...value].map(ch=>127397+ch.charCodeAt(0)));}
+  const flairIcons={pawn:"pawn",knight:"knight",queen:"crown",crown:"crown",star:"star",fire:"flame",lightning:"zap",trophy:"trophy",globe:"globe",rocket:"rocket",heart:"heart",coffee:"coffee",dragon:"dragon"};
+  const flairLabels={pawn:"Pawn",knight:"Knight",queen:"Queen",crown:"Crown",star:"Star",fire:"Fire",lightning:"Lightning",trophy:"Trophy",globe:"Globe",rocket:"Rocket",heart:"Heart",coffee:"Coffee",dragon:"Dragon"};
+  const outlineIconMarkup={"pawn":"<circle cx=\"12\" cy=\"5.5\" r=\"3\"/><path d=\"M7.5 11h9M8.5 11c0 3-2.5 4-2.5 7h12c0-3-2.5-4-2.5-7M4 21h16\"/>","knight":"<path d=\"M5 21h14M7 21v-4l-2-2 2-7 4-4 6 2 2 5-4 2-2-3-3 3 1 8\"/><path d=\"M13 7h.01\"/>","crown":"<path d=\"m3 8 4 3 5-7 5 7 4-3-2 11H5L3 8Z\"/><path d=\"M5 21h14\"/>","star":"<path d=\"m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z\"/>","flame":"<path d=\"M12 22c4.2 0 7-2.8 7-6.7 0-3.1-1.8-5.4-4.2-8.3.1 2.4-1.1 3.5-2.1 4.2C12.2 7.7 10.8 4.8 8 2 8.3 6.6 5 9.2 5 14.7 5 19 7.8 22 12 22Z\"/><path d=\"M12 22c-1.8-1-2.7-2.4-2.7-4.2 0-1.5.8-2.8 2.1-4 0 1.7 1.1 2.5 2 3.2.8 1.8.2 3.8-1.4 5Z\"/>","zap":"<path d=\"m13 2-9 12h7l-1 8 10-13h-7l1-7Z\"/>","trophy":"<path d=\"M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z\"/><path d=\"M7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4\"/>","globe":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18\"/>","rocket":"<path d=\"M5 14c-1.5-3.5 3.5-9 12-10 0 8.5-6.5 13.5-10 12\"/><path d=\"m9 15-1 5-4-4 5-1ZM14 8h.01M7 17l-3 3\"/>","heart":"<path d=\"M20.8 8.8c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.8 4.8 0 0 1 12 6.2a4.8 4.8 0 0 1 8.8 2.6Z\"/>","coffee":"<path d=\"M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8ZM17 10h2a2 2 0 1 1 0 4h-2M7 3v2M12 3v2M16 3v2\"/>","dragon":"<path d=\"M4 18c3-1 4-4 3-7 3 1 5 0 6-3 1 3 3 4 7 3-1 3-3 5-6 5l-2 5H8l1-4-5 1Z\"/><path d=\"m14 8 2-4 2 3M8 11l-3-3M14 13h.01\"/>","award":"<circle cx=\"12\" cy=\"8\" r=\"5\"/><path d=\"m8 12-2 9 6-3 6 3-2-9\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/>","medal":"<circle cx=\"12\" cy=\"14\" r=\"6\"/><path d=\"m8 9-2-6h5l1 5M16 9l2-6h-5l-1 5M10 14l1.3 1.3L14 12.5\"/>","trending":"<path d=\"m3 17 6-6 4 4 8-9M15 6h6v6\"/>","scale":"<path d=\"M12 3v17M5 7h14M8 7l-4 8h8L8 7ZM16 7l-4 8h8l-4-8ZM7 21h10\"/>","users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8\"/>","network":"<circle cx=\"12\" cy=\"5\" r=\"2.5\"/><circle cx=\"5\" cy=\"18\" r=\"2.5\"/><circle cx=\"19\" cy=\"18\" r=\"2.5\"/><path d=\"m10.8 7.2-4.5 8.5M13.2 7.2l4.5 8.5M7.5 18h9\"/>","calendar":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M16 3v4M8 3v4M3 10h18M8 14h2M14 14h2M8 17h2\"/>","flag":"<path d=\"M5 21V4m1 1c5-4 8 3 13-1v11c-5 4-8-3-13 1\"/>","book":"<path d=\"M12 7v14M3 5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v16H5a2 2 0 0 0-2 2V5ZM21 5a2 2 0 0 0-2-2h-5a2 2 0 0 0-2 2v16h7a2 2 0 0 1 2 2V5Z\"/>","shield":"<path d=\"M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z\"/><path d=\"m9 12 2 2 4-4\"/>","swords":"<path d=\"m14 5 5-3 3 3-3 5M5 19l9-9M3 5l5-3 3 3-3 5M19 19l-9-9M4 20l-1 1M20 20l1 1\"/>","cpu":"<rect x=\"6\" y=\"6\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M9 9h6v6H9zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4\"/>","crosshair":"<circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2v2M12 20v2M2 12h2M20 12h2\"/>","castle":"<path d=\"M4 21V8h4V4h3v4h2V4h3v4h4v13H4ZM2 21h20M8 12v3M16 12v3\"/>","arrowup":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 16V8m-4 4 4-4 4 4\"/>","compass":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m15.5 8.5-2 5-5 2 2-5 5-2Z\"/>","pin":"<path d=\"M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z\"/><circle cx=\"12\" cy=\"10\" r=\"2.5\"/>"};
+  function createOutlineIcon(name,className){
+    const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");
+    svg.setAttribute("stroke-width","1.8");svg.setAttribute("stroke-linecap","round");svg.setAttribute("stroke-linejoin","round");
+    svg.setAttribute("aria-hidden","true");svg.setAttribute("focusable","false");svg.classList.add(className||"cz-outline-icon");
+    svg.innerHTML=outlineIconMarkup[name]||outlineIconMarkup.award;return svg;
+  }
   function decoratePlayerName(element,countryCode=currentCountryCode,flairCode=currentFlairCode){
     if(!element)return;
     element.querySelectorAll(".cz-player-identity-mark").forEach(node=>node.remove());
     const flair=flairIcons[flairCode];
-    if(flair){const mark=document.createElement("span");mark.className="cz-player-identity-mark cz-player-flair";mark.textContent=flair;mark.title=flairLabels[flairCode]||"Flair";mark.setAttribute("aria-label",mark.title);element.append(mark);}
-    const flag=countryFlagEmoji(countryCode);
-    if(flag){const mark=document.createElement("span");mark.className="cz-player-identity-mark cz-player-country";mark.textContent=flag;const label=countryNames.of(String(countryCode).toUpperCase())||countryCode;mark.title=label;mark.setAttribute("aria-label",label);element.append(mark);}
+    if(flair){const mark=document.createElement("span");mark.className="cz-player-identity-mark cz-player-flair";mark.append(createOutlineIcon(flair,"cz-flair-outline"));mark.title=flairLabels[flairCode]||"Flair";mark.setAttribute("aria-label",mark.title);element.append(mark);}
+    const code=String(countryCode||"").toUpperCase();
+    if(/^[A-Z]{2}$/.test(code)){
+      const mark=document.createElement("span");mark.className="cz-player-identity-mark cz-player-country";
+      const label=countryNames.of(code)||code;mark.title=label;mark.setAttribute("aria-label",label);
+      mark.append(createOutlineIcon("pin","cz-country-outline"));
+      const codeLabel=document.createElement("span");codeLabel.textContent=code;mark.append(codeLabel);element.append(mark);
+    }
   }
   function populateProfileIdentityControls(){
     const country=$("profileCountryInput"),flair=$("profileFlairInput"),search=$("profileCountrySearch");
-    if(country){countryCodes.map(code=>({code,name:countryNames.of(code)||code})).sort((a,b)=>a.name.localeCompare(b.name)).forEach(item=>{const option=document.createElement("option");option.value=item.code;option.textContent=countryFlagEmoji(item.code)+" "+item.name;option.dataset.search=(item.name+" "+item.code).toLocaleLowerCase();country.append(option);});}
+    if(country)countryCodes.map(code=>({code,name:countryNames.of(code)||code})).sort((a,b)=>a.name.localeCompare(b.name)).forEach(item=>{
+      const option=document.createElement("option");option.value=item.code;option.textContent=item.name+" ("+item.code+")";
+      option.dataset.search=(item.name+" "+item.code).toLocaleLowerCase();country.append(option);
+    });
     if(search&&country)search.addEventListener("input",()=>{
       const query=search.value.trim().toLocaleLowerCase();
-      Array.from(country.options).forEach(option=>{
-        if(!option.value){option.hidden=false;return;}
-        const label=option.dataset.search||option.textContent.toLocaleLowerCase();
-        option.hidden=!!query&&!label.includes(query);
-      });
+      Array.from(country.options).forEach(option=>{if(!option.value){option.hidden=false;return;}const label=option.dataset.search||option.textContent.toLocaleLowerCase();option.hidden=!!query&&!label.includes(query);});
     });
-    if(flair)Object.entries(flairLabels).forEach(([code,label])=>{const option=document.createElement("option");option.value=code;option.textContent=flairIcons[code]+" "+label;flair.append(option);});
+    if(flair)Object.entries(flairLabels).forEach(([code,label])=>{const option=document.createElement("option");option.value=code;option.textContent=label;flair.append(option);});
     const nameInput=$("changeUsername");
     const update=()=>{const preview=$("profileIdentityPreview");if(!preview)return;preview.innerHTML="";const sample=document.createElement("strong");sample.textContent=nameInput?.value.trim()||username||"Your username";decoratePlayerName(sample,country?.value||"",flair?.value||"none");preview.append(sample);};
     country?.addEventListener("change",update);flair?.addEventListener("change",update);nameInput?.addEventListener("input",update);update();
   }
   function applyCurrentPlayerIdentity(){["sideUsername","topUsername","myBoardName","profileUsername"].forEach(id=>decoratePlayerName($(id)));}
-  const badgeIcons={first_victory:"♟",wins_10:"♜",wins_50:"♞",wins_100:"♛",winning_streak_5:"🔥",unstoppable_10:"⚡",draw_master_10:"½",online_player:"🌐",veteran_100:"🏆",checkmate_artist_25:"♚"};
+  const badgeIcons={first_victory:"award",wins_10:"target",wins_25:"medal",wins_50:"shield",wins_100:"crown",winning_streak_3:"trending",winning_streak_5:"flame",unstoppable_10:"zap",draw_master_10:"scale",online_player:"globe",online_10:"users",online_50:"network",games_1:"flag",games_25:"book",games_50:"shield",veteran_100:"calendar",games_250:"trophy",checkmate_finisher_1:"swords",checkmate_finisher_5:"target",checkmate_artist_25:"crown",bot_slayer_1:"cpu",bot_hunter_10:"crosshair",bot_crusher_50:"flame",castling_1:"castle",castling_10:"castle",promotion_specialist_1:"arrowup",opening_explorer_5:"compass",opening_collector_10:"book"};
   // Keep each ChessZone tab's Supabase login in tab-scoped storage. This lets
   // two accounts stay signed in in separate tabs of the same browser.
   const AUTH_STORAGE_KEY = "sb-lltjxmtmnhggbcjgjomt-auth-token";
@@ -236,6 +250,7 @@
     appendRankBadge($("myBoardName"),role);appendRankBadge($("profileUsername"),role);
   }
   populateProfileIdentityControls();
+  document.querySelectorAll("[data-achievement-filter]").forEach(button=>button.addEventListener("click",()=>setAchievementFilter(button.dataset.achievementFilter)));
 
   // Attach profile saving early so later startup errors cannot leave the
   // profile button inert.
@@ -2337,12 +2352,29 @@ async function sendOnlineMove() {
   ["dragleave","drop"].forEach(name=>profilePhotoDrop.addEventListener(name,event=>{event.preventDefault();profilePhotoDrop.classList.remove("drag-over");}));
   profilePhotoDrop.addEventListener("drop",event=>{event.preventDefault();handleProfilePhoto(event.dataTransfer&&event.dataTransfer.files&&event.dataTransfer.files[0]);});
 
+  function updateAchievementSummary(rows){
+    const total=Array.isArray(rows)?rows.length:0,earned=Array.isArray(rows)?rows.filter(item=>item&&item.earned).length:0;
+    const count=$("profileAchievementCount"),fill=$("profileAchievementProgressFill"),bar=$("profileAchievementProgress");
+    if(count)count.textContent=earned+" / "+total;
+    if(fill)fill.style.width=(total?Math.round(earned/total*100):0)+"%";
+    if(bar){bar.setAttribute("aria-valuemax",String(total));bar.setAttribute("aria-valuenow",String(earned));bar.setAttribute("aria-valuetext",earned+" of "+total+" achievements unlocked");}
+  }
+  function setAchievementFilter(filter){
+    if(!["all","earned","locked"].includes(filter))return;playerAchievementFilter=filter;
+    document.querySelectorAll("[data-achievement-filter]").forEach(button=>{const active=button.dataset.achievementFilter===filter;button.classList.toggle("is-active",active);button.setAttribute("aria-pressed",String(active));});
+    const host=$("profileBadgeGrid");if(host)renderPlayerBadges(host,playerAchievementRows);
+  }
   function renderPlayerBadges(host,rows){
-    if(!host)return;host.innerHTML="";
-    if(!Array.isArray(rows)||!rows.length){const empty=document.createElement("p");empty.className="muted small-text";empty.textContent="No badge information is available for this profile.";host.append(empty);return;}
-    rows.forEach(item=>{
+    if(!host)return;const ownProfile=host.id==="profileBadgeGrid",safeRows=Array.isArray(rows)?rows.slice():[];
+    if(ownProfile){playerAchievementRows=safeRows;updateAchievementSummary(safeRows);}
+    host.innerHTML="";
+    if(!safeRows.length){const empty=document.createElement("p");empty.className="muted small-text";empty.textContent="No achievement progress is available for this profile yet.";host.append(empty);return;}
+    const visibleRows=(ownProfile?safeRows.filter(item=>playerAchievementFilter==="all"||(playerAchievementFilter==="earned"?!!item.earned:!item.earned)):safeRows)
+      .sort((a,b)=>Number(!!b.earned)-Number(!!a.earned)||({bronze:1,silver:2,gold:3,platinum:4}[a.badge_tier]||5)-({bronze:1,silver:2,gold:3,platinum:4}[b.badge_tier]||5)||String(a.badge_name||"").localeCompare(String(b.badge_name||"")));
+    if(!visibleRows.length){const empty=document.createElement("p");empty.className="muted small-text cz-achievement-empty";empty.textContent=playerAchievementFilter==="earned"?"No achievements unlocked yet. Keep playing to earn your first one.":"Every achievement is unlocked. Excellent work.";host.append(empty);return;}
+    visibleRows.forEach(item=>{
       const card=document.createElement("article");card.className="cz-badge-card"+(item.earned?" is-earned":" is-locked")+" tier-"+item.badge_tier;
-      const icon=document.createElement("span");icon.className="cz-badge-icon";icon.textContent=badgeIcons[item.badge_code]||"♟";
+      const icon=document.createElement("span");icon.className="cz-badge-icon";icon.append(createOutlineIcon(badgeIcons[item.badge_code]||"award","cz-badge-outline"));
       const copy=document.createElement("div");copy.className="cz-badge-copy";
       const title=document.createElement("strong");title.textContent=item.badge_name;
       const description=document.createElement("small");description.textContent=item.badge_description;
@@ -2390,7 +2422,7 @@ async function sendOnlineMove() {
           if(saved!==null){
             const previous=new Set(JSON.parse(saved)||[]);
             const newlyEarned=rows.filter(item=>item&&item.earned&&!previous.has(item.badge_code)).map(item=>item.badge_name).filter(Boolean);
-            if(newlyEarned.length)msg("Badge unlocked: "+newlyEarned.slice(0,2).join(", ")+(newlyEarned.length>2?" +"+(newlyEarned.length-2)+" more":""));
+            if(newlyEarned.length)msg("Achievement unlocked: "+newlyEarned.slice(0,2).join(", ")+(newlyEarned.length>2?" +"+(newlyEarned.length-2)+" more":""));
           }
           localStorage.setItem(seenKey,JSON.stringify(earned));
         }catch(storageError){console.warn("Could not save badge notification state:",storageError);}
