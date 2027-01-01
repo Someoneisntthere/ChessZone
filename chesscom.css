@@ -935,3 +935,14 @@ body[data-site-mode="chesscom"] .cz-match-tab{color:#b4c8b8}
 body[data-site-mode="chesscom"] .cz-match-tab:hover{background:#1b3c29;color:#fff}
 body[data-site-mode="chesscom"] .cz-match-tab.is-active{border-color:#a9c95b;background:linear-gradient(145deg,#326e3d,#204b2d);color:#fff;box-shadow:0 3px 12px #0004}
 body[data-site-mode="chesscom"] .cz-match-tab:focus-visible{outline-color:#d6e77b}
+
+
+/* Chess.com Mode: achievement cards and progress use green with gold highlights. */
+body[data-site-mode="chesscom"] .cz-achievement-overview{background:linear-gradient(145deg,#193c29,#10271b);border-color:#42694d}
+body[data-site-mode="chesscom"] .cz-achievement-count strong{color:#f2df68}
+body[data-site-mode="chesscom"] .cz-achievement-progress{background:#10271b;border-color:#42694d}
+body[data-site-mode="chesscom"] .cz-achievement-progress span{background:linear-gradient(90deg,#347c47,#f0d65a)}
+body[data-site-mode="chesscom"] .cz-achievement-filters{background:#0d2117;border-color:#42694d}
+body[data-site-mode="chesscom"] .cz-achievement-filters button:hover{background:#1b3c29;color:#fff}
+body[data-site-mode="chesscom"] .cz-achievement-filters button.is-active{background:linear-gradient(135deg,#326e3d,#204b2d);border-color:#d6c24d;color:#fff}
+body[data-site-mode="chesscom"] .cz-player-country{background:#10271b;border-color:#56865a;color:#f2df68}
